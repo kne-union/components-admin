@@ -46,3 +46,15 @@ Webhook 组件是面向平台方与开发者的 Webhook 管理后台，用来管
 - **入站与扩展分发**：接入来源与只读 Inbox，事件流 + 多类型数据汇，轮询端点，运维事件订阅。
 - **自助与品牌**：客户 Portal 链接生成、落地页跳转、能力说明，自定义域名及 DNS / TLS 状态。
 - **调试与运维**：临时接收地址与响应行为配置、请求历史查看，数据保留清理与手动触发投递调度。
+
+#### 配套包（1.0.0）
+
+本管理后台对接 `@kne/fastify-webhook@1.0.0` 全量引擎。相关客户端与内网转发包：
+
+| 包 | 版本 | 用途 |
+| --- | --- | --- |
+| [`@kne/fastify-webhook`](https://github.com/kne-union/fastify-webhook) | 1.0.0 | Fastify 引擎：应用/端点/投递/Ingest/Stream/Polling/Portal/Play |
+| [`@kne/webhook-sdk`](https://github.com/kne-union/webhook-sdk) | 1.0.0 | JS/TS SDK：管理 API、发送 API、Standard Webhooks 验签与类型生成（浏览器可用） |
+| [`@kne/webhook-bridge`](https://github.com/kne-union/webhook-bridge) | 1.0.0 | 内网转发：Polling 拉取后转发到本机 HTTP / Kafka REST / RabbitMQ Management / `@kne/fastify-mq` |
+
+无法暴露公网 URL 时：在管理台创建轮询端点并签发凭证 → 本机运行 `webhook-bridge`（或同进程注入 `publish`）→ 写入本机 `@kne/fastify-mq` 或内网 HTTP。接收方验签与发送请使用 `@kne/webhook-sdk`。
