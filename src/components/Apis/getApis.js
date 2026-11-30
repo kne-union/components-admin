@@ -1,3 +1,5 @@
+import { getWebhookApis } from './webhook';
+
 const getApis = options => {
   const { prefix, oidcPrefix, mcpAdminPrefix } = Object.assign(
     {},
@@ -128,32 +130,9 @@ const getApis = options => {
         url: '/open-api.json'
       }
     },
-    webhook: {
-      list: {
-        url: `${prefix}/webhook/list`,
-        method: 'GET'
-      },
-      create: {
-        url: `${prefix}/webhook/create`,
-        method: 'POST'
-      },
-      setStatus: {
-        url: `${prefix}/webhook/set-status`,
-        method: 'POST'
-      },
-      invoke: {
-        url: `${prefix}/webhook/invoke`,
-        method: 'POST'
-      },
-      invokeRecord: {
-        url: `${prefix}/webhook/invoke-record`,
-        method: 'GET'
-      },
-      remove: {
-        url: `${prefix}/webhook/remove`,
-        method: 'POST'
-      }
-    },
+    // 对齐 @kne/fastify-webhook；旧版单资源 webhook CRUD 已由下列分组替代
+    ...getWebhookApis(),
+
     task: {
       complete: {
         url: `${prefix}/task/complete`,
