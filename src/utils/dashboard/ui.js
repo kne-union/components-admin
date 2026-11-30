@@ -23,7 +23,7 @@ export const Panel = ({ title, subtitle, extra, className, children }) => (
 
 export const Dot = ({ color }) => <span className={style.dot} style={{ background: color }} />;
 
-const toRgba = (hex, alpha) => {
+export const toRgba = (hex, alpha) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 };

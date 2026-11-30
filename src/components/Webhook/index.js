@@ -1,173 +1,88 @@
-import { createWithRemoteLoader } from '@kne/remote-loader';
-import Fetch from '@kne/react-fetch';
-import { useState } from 'react';
-import { App } from 'antd';
-import getColumns from './getColumns';
-import FormInner from './FormInner';
-import Record from './Record';
+import AppChildrenRouter from '@kne/app-children-router';
+import Overview from './Overview';
+import Applications from './Applications';
+import Endpoints from './Endpoints';
+import EndpointDetail from './Endpoints/Detail';
+import Messages from './Messages';
+import MessageDetail from './Messages/Detail';
+import EventCatalog from './EventCatalog';
+import Channels from './Channels';
+import IngestSources from './IngestSources';
+import Inbox from './Inbox';
+import Streams from './Streams';
+import StreamSinks from './Streams/Sinks';
+import PollingEndpoints from './PollingEndpoints';
+import OperationalWebhooks from './OperationalWebhooks';
+import PortalSettings from './PortalSettings';
+import CustomDomains from './CustomDomains';
+import Tools from './Tools';
 
-const Webhook = createWithRemoteLoader({
-  modules: [
-    'components-core:Global@usePreset',
-    'components-core:Layout@TablePage',
-    'components-core:Layout@Menu',
-    'components-core:FormInfo@useFormModal',
-    'components-core:LoadingButton',
-    'components-core:Modal@useModal'
-  ]
-})(({ remoteModules, ...props }) => {
-  const [usePreset, TablePage, Menu, useFormModal, LoadingButton, useModal] = remoteModules;
-  const { apis, ajax } = usePreset();
-  const [current, setCurrent] = useState('');
-  const formModal = useFormModal();
-  const modal = useModal();
-  const { message } = App.useApp();
+/**
+ * Webhook 管理模块（远程模块 components-admin:Webhook），按 baseUrl 挂载子路由
+ */
+const Webhook = ({ baseUrl = '', children, ...props }) => {
+  const pageProps = Object.assign({}, props, { baseUrl });
   return (
-    <Fetch
-      {...Object.assign({}, apis.webhook.list)}
-      render={({ data, reload }) => {
-        const list = Object.keys(data);
-        !(current && data[current]) && setCurrent(list[0]);
-        return (
-          <TablePage
-            isNext
-            {...props}
-            params={{ current, data }}
-            loader={({ params }) => {
-              return { pageData: params.data[params.current] };
-            }}
-            columns={[
-              ...getColumns({
-                renderCopyInvokeUrl: () => {
-                  return (
-                    <LoadingButton
-                      type="link"
-                      className="btn-no-padding"
-                      onClick={async () => {
-                        await navigator.clipboard.writeText(`${window.location.origin}${apis.webhook.invoke.url}/${current}`);
-                        message.success('复制成功');
-                      }}
-                    >
-                      复制
-                    </LoadingButton>
-                  );
-                },
-                renderCopySignature: item => {
-                  return (
-                    <LoadingButton
-                      type="link"
-                      className="btn-no-padding"
-                      onClick={async () => {
-                        await navigator.clipboard.writeText(item.signature);
-                        message.success('复制成功');
-                      }}
-                    >
-                      复制
-                    </LoadingButton>
-                  );
-                }
-              }),
-              {
-                name: 'options',
-                renderType: 'options',
-                title: '操作',
-                fixed: 'right',
-                getValueOf: item => {
-                  return [
-                    {
-                      children: '调用记录',
-                      onClick: async () => {
-                        modal({
-                          title: '调用记录',
-                          footer: null,
-                          children: <Record id={item.id} />
-                        });
-                      }
-                    },
-                    {
-                      children: '删除',
-                      confirm: true,
-                      onClick: async () => {
-                        const { data: resData } = await ajax(
-                          Object.assign({}, apis.webhook.remove, {
-                            data: { id: item.id }
-                          })
-                        );
-                        if (resData.code !== 0) {
-                          return;
-                        }
-                        message.success('删除成功');
-                        reload();
-                      }
-                    }
-                  ];
-                }
-              }
-            ]}
-            buttonGroup={{
-              list: [
-                {
-                  type: 'primary',
-                  children: '添加',
-                  onClick: () => {
-                    formModal({
-                      title: '添加Webhook调用端',
-                      size: 'small',
-                      autoClose: true,
-                      formProps: {
-                        onSubmit: async formData => {
-                          const { data: resData } = await ajax(
-                            Object.assign({}, apis.webhook.create, {
-                              data: Object.assign({}, formData, {
-                                type: current
-                              })
-                            })
-                          );
-
-                          if (resData.code !== 0) {
-                            return false;
-                          }
-
-                          message.success('添加成功');
-                          reload();
-                        }
-                      },
-                      children: <FormInner />
-                    });
-                  }
-                },
-                {
-                  children: '失败记录',
-                  onClick: () => {
-                    modal({
-                      title: '失败记录',
-                      footer: null,
-                      children: <Record type={current} />
-                    });
-                  }
-                }
-              ]
-            }}
-            page={{
-              menu: list.length > 0 && (
-                <Menu
-                  currentKey={current}
-                  onChange={setCurrent}
-                  items={list.map(name => {
-                    return {
-                      key: name,
-                      label: name
-                    };
-                  })}
-                />
-              ),
-              title: 'Webhook'
-            }}
-          />
-        );
-      }}
-    />
+    <AppChildrenRouter
+      list={[
+        { index: true, element: <Overview {...pageProps} /> },
+        { path: 'applications', element: <Applications {...pageProps} /> },
+        { path: 'endpoints', element: <Endpoints {...pageProps} /> },
+        { path: 'endpoints/detail', element: <EndpointDetail {...pageProps} /> },
+        { path: 'messages', element: <Messages {...pageProps} /> },
+        { path: 'messages/detail', element: <MessageDetail {...pageProps} /> },
+        { path: 'event-types', element: <EventCatalog {...pageProps} /> },
+        { path: 'channels', element: <Channels {...pageProps} /> },
+        { path: 'ingest', element: <IngestSources {...pageProps} /> },
+        { path: 'inbox', element: <Inbox {...pageProps} /> },
+        { path: 'streams', element: <Streams {...pageProps} /> },
+        { path: 'streams/sinks', element: <StreamSinks {...pageProps} /> },
+        { path: 'polling', element: <PollingEndpoints {...pageProps} /> },
+        { path: 'operational', element: <OperationalWebhooks {...pageProps} /> },
+        { path: 'portal', element: <PortalSettings {...pageProps} /> },
+        { path: 'domains', element: <CustomDomains {...pageProps} /> },
+        { path: 'tools', element: <Tools {...pageProps} /> }
+      ]}
+    >
+      {children}
+    </AppChildrenRouter>
   );
-});
+};
 
 export default Webhook;
+
+export {
+  Overview,
+  Applications,
+  Endpoints,
+  EndpointDetail,
+  Messages,
+  MessageDetail,
+  EventCatalog,
+  Channels,
+  IngestSources,
+  Inbox,
+  Streams,
+  StreamSinks,
+  PollingEndpoints,
+  OperationalWebhooks,
+  PortalSettings,
+  CustomDomains,
+  Tools
+};
+
+export { default as Menu, getMenuItems } from './Menu';
+export {
+  MESSAGE_STATUS,
+  ATTEMPT_STATUS,
+  ENDPOINT_STATUS,
+  RESOURCE_STATUS,
+  DOMAIN_STATUS,
+  TLS_STATUS,
+  ENDPOINT_KIND,
+  DOMAIN_SERVICES,
+  INGEST_PROVIDERS,
+  SINK_TYPES,
+  OPERATIONAL_EVENTS,
+  getStatus
+} from './enums';

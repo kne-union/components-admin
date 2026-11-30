@@ -29,6 +29,7 @@ import { buildTaskStatisticsOverview } from './task-statistics';
 import { enums as mailGatewayEnums } from '@components/MailGateway';
 import fileManagerMock from './file-manager';
 import fileList from './file-list.json';
+import webhookMock from './webhook';
 import { createPlatformLinkAjax } from './withPlatformLinkAjax';
 
 export {
@@ -241,7 +242,7 @@ const mcpCatalogMock = [
   }
 ];
 
-const apis = merge({}, getApis(), {
+const apis = merge({}, getApis(), webhookMock, {
   fileManager: fileManagerMock,
   mcp: {
     catalog: {

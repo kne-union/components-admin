@@ -1,0 +1,345 @@
+{
+  "environments": [{ "id": 1, "name": "默认环境", "region": "default", "uid": "env_default", "settings": { "retentionPolicy": "keep" } }],
+  "applications": [
+    {
+      "id": 101,
+      "uid": "app_shop",
+      "name": "商城订单中心",
+      "description": "订单、支付与发货事件",
+      "throttleRate": 50,
+      "status": "active",
+      "region": "default"
+    },
+    {
+      "id": 102,
+      "uid": "app_billing",
+      "name": "计费系统",
+      "description": "账单与发票事件",
+      "throttleRate": 10,
+      "status": "active",
+      "region": "default"
+    },
+    {
+      "id": 103,
+      "uid": "app_account",
+      "name": "账号中心",
+      "description": "用户注册与资料变更",
+      "throttleRate": null,
+      "status": "active",
+      "region": "default"
+    },
+    {
+      "id": 104,
+      "uid": "app_legacy_crm",
+      "name": "旧版 CRM",
+      "description": "已迁移至账号中心，停止使用",
+      "throttleRate": 5,
+      "status": "disabled",
+      "region": "default"
+    }
+  ],
+  "endpoints": [
+    {
+      "id": 201,
+      "applicationId": 101,
+      "name": "ERP 订单同步",
+      "url": "https://erp.acme.com/webhooks/orders",
+      "kind": "http",
+      "direction": "outbound",
+      "eventTypes": ["order.created", "order.paid", "order.shipped"],
+      "channels": [],
+      "status": "active",
+      "throttleRate": null,
+      "secret": "whsec_RVJQLW9yZGVyLXN5bmMtc2VjcmV0"
+    },
+    {
+      "id": 202,
+      "applicationId": 101,
+      "name": "仓储顺序投递",
+      "url": "https://wms.acme.com/hooks/fifo",
+      "kind": "fifo",
+      "direction": "outbound",
+      "eventTypes": ["order.paid", "order.shipped"],
+      "channels": [],
+      "status": "active",
+      "throttleRate": 20,
+      "secret": "whsec_V01TLWZpZm8tc2VjcmV0LXZhbHVl"
+    },
+    {
+      "id": 203,
+      "applicationId": 101,
+      "name": "数据分析平台",
+      "url": "https://analytics.example.net/ingest/shop",
+      "kind": "http",
+      "direction": "outbound",
+      "eventTypes": [],
+      "channels": [],
+      "status": "disabled",
+      "throttleRate": null,
+      "secret": "whsec_YW5hbHl0aWNzLXNlY3JldC0wMDE="
+    },
+    {
+      "id": 204,
+      "applicationId": 102,
+      "name": "财务对账",
+      "url": "https://finance.acme.com/api/invoice-callback",
+      "kind": "http",
+      "direction": "outbound",
+      "eventTypes": ["invoice.created", "invoice.paid"],
+      "channels": [],
+      "status": "active",
+      "throttleRate": null,
+      "secret": "whsec_ZmluYW5jZS1yZWNvbmNpbGUtMDA="
+    },
+    {
+      "id": 205,
+      "applicationId": 102,
+      "name": "催缴提醒",
+      "url": "https://notify.acme.com/billing/overdue",
+      "kind": "http",
+      "direction": "outbound",
+      "eventTypes": ["invoice.overdue"],
+      "channels": ["sms"],
+      "status": "paused",
+      "throttleRate": 2,
+      "secret": "whsec_b3ZlcmR1ZS1ub3RpZnktc2VjcmV0"
+    },
+    {
+      "id": 206,
+      "applicationId": 103,
+      "name": "营销系统",
+      "url": "https://crm.example.org/hooks/user",
+      "kind": "http",
+      "direction": "outbound",
+      "eventTypes": ["user.signup", "user.updated"],
+      "channels": ["email"],
+      "status": "active",
+      "throttleRate": null,
+      "secret": "whsec_bWFya2V0aW5nLXVzZXItc2VjcmV0"
+    }
+  ],
+  "eventTypes": [
+    {
+      "id": 501,
+      "name": "order.created",
+      "displayName": "订单创建",
+      "groupName": "order",
+      "description": "用户提交订单后触发",
+      "status": "active",
+      "featureFlags": [],
+      "schema": {
+        "type": "object",
+        "required": ["orderId", "amount"],
+        "properties": { "orderId": { "type": "string" }, "amount": { "type": "number" }, "currency": { "type": "string" } }
+      },
+      "examples": [{ "orderId": "SO20261130001", "amount": 299, "currency": "CNY" }]
+    },
+    {
+      "id": 502,
+      "name": "order.paid",
+      "displayName": "订单支付成功",
+      "groupName": "order",
+      "description": "支付渠道确认到账后触发",
+      "status": "active",
+      "featureFlags": [],
+      "schema": { "type": "object", "properties": { "orderId": { "type": "string" }, "paidAt": { "type": "string", "format": "date-time" } } },
+      "examples": [{ "orderId": "SO20261130001", "paidAt": "2026-11-30T08:00:00Z" }]
+    },
+    {
+      "id": 503,
+      "name": "order.shipped",
+      "displayName": "订单已发货",
+      "groupName": "order",
+      "description": "仓库出库并生成运单后触发",
+      "status": "active",
+      "featureFlags": [],
+      "schema": { "type": "object", "properties": { "orderId": { "type": "string" }, "trackingNo": { "type": "string" } } },
+      "examples": [{ "orderId": "SO20261130001", "trackingNo": "SF1234567890" }]
+    },
+    {
+      "id": 504,
+      "name": "invoice.created",
+      "displayName": "账单生成",
+      "groupName": "billing",
+      "description": "账期结束生成账单",
+      "status": "active",
+      "featureFlags": ["billing"],
+      "schema": { "type": "object", "properties": { "invoiceId": { "type": "string" }, "total": { "type": "number" } } },
+      "examples": [{ "invoiceId": "INV-202611-0012", "total": 12800 }]
+    },
+    {
+      "id": 505,
+      "name": "invoice.paid",
+      "displayName": "账单已支付",
+      "groupName": "billing",
+      "description": "账单完成付款",
+      "status": "active",
+      "featureFlags": ["billing"],
+      "schema": { "type": "object" },
+      "examples": []
+    },
+    {
+      "id": 506,
+      "name": "invoice.overdue",
+      "displayName": "账单逾期",
+      "groupName": "billing",
+      "description": "超过付款期限仍未支付",
+      "status": "active",
+      "featureFlags": ["billing", "beta"],
+      "schema": { "type": "object" },
+      "examples": []
+    },
+    {
+      "id": 507,
+      "name": "user.signup",
+      "displayName": "用户注册",
+      "groupName": "user",
+      "description": "新用户完成注册",
+      "status": "active",
+      "featureFlags": [],
+      "schema": { "type": "object", "properties": { "userId": { "type": "string" }, "email": { "type": "string", "format": "email" } } },
+      "examples": [{ "userId": "u_10086", "email": "demo@example.com" }]
+    },
+    {
+      "id": 508,
+      "name": "user.updated",
+      "displayName": "用户资料变更",
+      "groupName": "user",
+      "description": "昵称、手机号等资料变更",
+      "status": "active",
+      "featureFlags": [],
+      "schema": { "type": "object" },
+      "examples": []
+    },
+    {
+      "id": 509,
+      "name": "user.deleted",
+      "displayName": "用户注销",
+      "groupName": "user",
+      "description": "已下线，保留用于历史消息展示",
+      "status": "disabled",
+      "featureFlags": [],
+      "schema": { "type": "object" },
+      "examples": []
+    }
+  ],
+  "channels": [
+    { "id": 601, "applicationId": 103, "name": "email", "description": "邮件营销相关事件" },
+    { "id": 602, "applicationId": 102, "name": "sms", "description": "短信提醒相关事件" },
+    { "id": 603, "applicationId": 101, "name": "vip", "description": "大客户订单" }
+  ],
+  "ingestSources": [
+    {
+      "id": 701,
+      "name": "GitHub 代码仓库",
+      "uid": "src_github",
+      "type": "github",
+      "status": "active",
+      "ingestUrl": "https://hooks.example.com/api/v1/webhook/ingest/source/src_github/in/tk_8f2a91c0"
+    },
+    {
+      "id": 702,
+      "name": "Stripe 支付回调",
+      "uid": "src_stripe",
+      "type": "stripe",
+      "status": "active",
+      "ingestUrl": "https://hooks.example.com/api/v1/webhook/ingest/source/src_stripe/in/tk_51bd77e3"
+    },
+    {
+      "id": 703,
+      "name": "Shopify 店铺",
+      "uid": "src_shopify",
+      "type": "shopify",
+      "status": "disabled",
+      "ingestUrl": "https://hooks.example.com/api/v1/webhook/ingest/source/src_shopify/in/tk_0c6e4d12"
+    }
+  ],
+  "streams": [
+    { "id": 801, "name": "审计日志", "description": "全部投递结果归档", "status": "active" },
+    { "id": 802, "name": "数据仓库同步", "description": "订单事件进入数仓", "status": "active" }
+  ],
+  "sinks": [
+    {
+      "id": 901,
+      "streamId": 801,
+      "type": "datadog",
+      "status": "active",
+      "batchSize": 100,
+      "maxWaitSecs": 5,
+      "config": { "url": "https://http-intake.logs.datadoghq.com/v1/input", "apiKey": "dd_***" }
+    },
+    {
+      "id": 902,
+      "streamId": 801,
+      "type": "amazonS3",
+      "status": "active",
+      "batchSize": 500,
+      "maxWaitSecs": 60,
+      "config": { "bucket": "acme-webhook-audit", "region": "ap-east-1" }
+    },
+    {
+      "id": 903,
+      "streamId": 802,
+      "type": "clickHouse",
+      "status": "disabled",
+      "batchSize": 200,
+      "maxWaitSecs": 10,
+      "config": { "url": "https://dw.acme.com/collect" }
+    }
+  ],
+  "pollingEndpoints": [
+    {
+      "id": 1001,
+      "applicationId": 101,
+      "name": "内网 ERP 拉取",
+      "kind": "polling",
+      "status": "active",
+      "url": "https://hooks.example.com/api/v1/webhook/polling/poll_erp_intranet"
+    },
+    {
+      "id": 1002,
+      "applicationId": 102,
+      "name": "离线对账任务",
+      "kind": "polling",
+      "status": "active",
+      "url": "https://hooks.example.com/api/v1/webhook/polling/poll_finance_batch"
+    }
+  ],
+  "operationalSubscriptions": [
+    {
+      "id": 1101,
+      "url": "https://ops.acme.com/hooks/webhook-alerts",
+      "eventTypes": ["endpoint.disabled", "message.attempt.exhausted"],
+      "status": "active"
+    },
+    { "id": 1102, "url": "https://oncall.acme.com/pager", "eventTypes": ["message.attempt.exhausted", "endpoint.enabled"], "status": "active" }
+  ],
+  "customDomains": [
+    {
+      "id": 1201,
+      "service": "portal",
+      "domain": "webhooks.acme.com",
+      "region": "default",
+      "cnameTarget": "portal.hooks.example.com",
+      "status": "verified",
+      "tlsStatus": "issued"
+    },
+    {
+      "id": 1202,
+      "service": "ingest",
+      "domain": "in.acme.com",
+      "region": "default",
+      "cnameTarget": "ingest.hooks.example.com",
+      "status": "pending",
+      "tlsStatus": "pending"
+    }
+  ],
+  "transformations": {
+    "201": {
+      "endpointId": 201,
+      "enabled": true,
+      "code": "function handler(webhook) {\n  webhook.payload.source = 'shop';\n  return webhook;\n}",
+      "variables": {}
+    }
+  }
+}

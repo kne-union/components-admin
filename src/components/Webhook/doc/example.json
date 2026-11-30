@@ -1,0 +1,48 @@
+{
+  "isFull": true,
+  "list": [
+    {
+      "title": "完整模块",
+      "description": "左侧分组菜单 + 子路由：概览、应用、端点（含详情与变换脚本）、消息（含投递记录与重放）、事件目录、接收、集成与设置。",
+      "isFull": true,
+      "code": "./base.js",
+      "scope": [
+        { "name": "_Webhook", "packageName": "@components/Webhook" },
+        { "name": "_mockPreset", "packageName": "@root/mockPreset" },
+        { "name": "remoteLoader", "packageName": "@kne/remote-loader" },
+        { "name": "reactRouterDom", "packageName": "react-router-dom" }
+      ]
+    },
+    {
+      "title": "详情页面",
+      "description": "集中验收详情类页面：端点详情、消息详情、事件流数据汇、客户 Portal、调试与运维，以及事件 Schema、入站内容两个详情弹窗。顶部切换直达对应页面。",
+      "isFull": true,
+      "code": "./detail-pages.js",
+      "scope": [
+        { "name": "_Webhook", "packageName": "@components/Webhook" },
+        { "name": "_mockPreset", "packageName": "@root/mockPreset" },
+        { "name": "remoteLoader", "packageName": "@kne/remote-loader" },
+        { "name": "reactRouterDom", "packageName": "react-router-dom" },
+        { "name": "antd", "packageName": "antd" }
+      ]
+    },
+    {
+      "title": "接入宿主菜单",
+      "description": "使用 getMenuItems 生成分组菜单项，交给宿主后台自己的侧边栏渲染，支持中英文。",
+      "code": "./menu.js",
+      "scope": [
+        { "name": "_Webhook", "packageName": "@components/Webhook" },
+        { "name": "antd", "packageName": "antd" }
+      ]
+    },
+    {
+      "title": "状态枚举",
+      "description": "导出的状态枚举及其展示类型，便于宿主页面保持一致的状态标签。",
+      "code": "./enums.js",
+      "scope": [
+        { "name": "_Webhook", "packageName": "@components/Webhook" },
+        { "name": "antd", "packageName": "antd" }
+      ]
+    }
+  ]
+}
