@@ -34,5 +34,6 @@ npm run start
 | [TenantAdmin](docs/TenantAdmin.md) | 租户管理 |
 | [UserSelect](docs/UserSelect.md) | 用户选择组件，用于在表单中选择用户。支持单选和多选模式，支持按用户状态筛选，支持搜索用户。基于 SuperSelectUser 封装，自动处理用户数据的转换和加载。 |
 | [UserTool](docs/UserTool.md) | 用户工具组件，显示用户头像和名称，点击展开下拉菜单，包含用户信息、自定义操作列表和退出登录功能。适用于系统顶部导航栏的用户区域。同时提供 RightOptions 组合组件，包含语言切换和用户工具。 |
+| [Webhook](docs/Webhook.md) | Webhook 组件是面向平台方与开发者的 Webhook 管理后台，用来管理「把平台事件推送给客户」和「接收第三方事件」两条完整链路。对象模型参考 Svix… |
 
 <!--END_SECTION:DOC_MD-->
