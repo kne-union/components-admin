@@ -35,7 +35,8 @@ const getWebhookApis = () => ({
     clearResponseBody: { url: `${prefix}/attempt/clear-response-body`, method: 'POST' }
   }),
   webhookStats: {
-    overview: { url: `${prefix}/stats/overview`, method: 'POST' }
+    overview: { url: `${prefix}/stats/overview`, method: 'POST' },
+    endpoint: { url: `${prefix}/stats/endpoint`, method: 'POST' }
   },
   webhookEventType: Object.assign(crud('event-type'), {
     catalog: { url: `${prefix}/event-type/catalog`, method: 'GET' },
@@ -57,6 +58,7 @@ const getWebhookApis = () => ({
       save: { url: `${prefix}/stream/{streamId}/sink/save`, method: 'POST' },
       remove: { url: `${prefix}/stream/{streamId}/sink/remove`, method: 'POST' },
       list: { url: `${prefix}/stream/{streamId}/sink/list`, method: 'GET' },
+      detail: { url: `${prefix}/stream/{streamId}/sink/detail`, method: 'GET' },
       saveHeaders: { url: `${prefix}/stream/{streamId}/sink/headers/save`, method: 'POST' },
       saveTransformation: { url: `${prefix}/stream/{streamId}/sink/transformation/save`, method: 'POST' }
     },
@@ -98,7 +100,10 @@ const getWebhookApis = () => ({
     cleanup: { url: `${prefix}/retention/cleanup`, method: 'POST' }
   },
   webhookDomain: crud('custom-domain'),
-  webhookEnvironment: crud('environment'),
+  webhookEnvironment: Object.assign(crud('environment'), {
+    export: { url: `${prefix}/environment/export`, method: 'POST' },
+    import: { url: `${prefix}/environment/import`, method: 'POST' }
+  }),
   webhookChannel: crud('channel')
 });
 

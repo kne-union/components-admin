@@ -286,6 +286,87 @@ const webhookMock = {
           state.environments = state.environments.filter(item => String(item.id) !== id);
           return {};
         }
+      },
+      export: {
+        loader: ({ data } = {}) => {
+          const environment = findById(state.environments, data?.id);
+          if (!environment) throw new Error('环境不存在');
+          const applications = state.applications.filter(item => String(item.environmentId) === String(environment.id));
+          const appIds = new Set(applications.map(item => String(item.id)));
+          const endpoints = state.endpoints.filter(item => appIds.has(String(item.applicationId)));
+          return {
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            environment: {
+              name: environment.name,
+              region: environment.region,
+              uid: environment.uid,
+              settings: environment.settings || {}
+            },
+            applications: applications.map(item => ({
+              uid: item.uid || null,
+              name: item.name,
+              description: item.description || null,
+              throttleRate: item.throttleRate,
+              region: item.region,
+              status: item.status,
+              metadata: item.metadata || {}
+            })),
+            endpoints: endpoints.map(item => ({
+              applicationUid: findById(state.applications, item.applicationId)?.uid || null,
+              applicationName: findById(state.applications, item.applicationId)?.name || null,
+              uid: item.uid || null,
+              name: item.name || null,
+              url: item.url,
+              secret: '***',
+              eventTypes: item.eventTypes || [],
+              channels: item.channels || [],
+              headers: item.headers || {},
+              kind: item.kind || 'http',
+              status: item.status
+            })),
+            transformations: [],
+            channels: []
+          };
+        }
+      },
+      import: {
+        loader: ({ data } = {}) => {
+          if (data?.dryRun) {
+            return {
+              dryRun: true,
+              mode: data?.mode || 'create',
+              plan: { environment: { action: 'create' }, applications: [], endpoints: [] },
+              secrets: []
+            };
+          }
+          const snapshot = data?.snapshot || {};
+          const envMeta = snapshot.environment || {};
+          const environment = Object.assign(
+            { id: nextId(), region: 'default', settings: {} },
+            envMeta,
+            data?.targetEnvironmentId ? findById(state.environments, data.targetEnvironmentId) || {} : {}
+          );
+          if (!data?.targetEnvironmentId) {
+            state.environments.unshift(environment);
+          }
+          const secrets = [];
+          (snapshot.applications || []).forEach(appItem => {
+            const app = Object.assign({ id: nextId(), environmentId: environment.id, status: 'active' }, appItem);
+            state.applications.unshift(app);
+            (snapshot.endpoints || [])
+              .filter(item => item.applicationUid === app.uid || item.applicationName === app.name)
+              .forEach(epItem => {
+                const secret = randomKey('whsec_', 24);
+                const endpoint = Object.assign({ id: nextId(), applicationId: app.id, status: 'active', secret }, epItem, {
+                  secret
+                });
+                state.endpoints.unshift(endpoint);
+                secrets.push({ endpointId: endpoint.id, endpointName: endpoint.name, secret });
+              });
+          });
+          return { dryRun: false, mode: data?.mode || 'create', environmentId: environment.id, plan: {}, secrets };
+        }
       }
     }
   ),
@@ -407,6 +488,20 @@ const webhookMock = {
             failedMessages: messages.filter(item => item.status === 'failed').slice(0, 8),
             unhealthyEndpoints: endpoints.filter(item => item.status && item.status !== 'active').slice(0, 20)
           }
+        };
+      }
+    },
+    endpoint: {
+      loader: ({ data } = {}) => {
+        if (!has(data?.endpointId)) {
+          throw new Error('缺少端点 ID');
+        }
+        const overview = webhookMock.webhookStats.overview.loader({ data });
+        return {
+          endpointId: data.endpointId,
+          startTime: overview.startTime,
+          endTime: overview.endTime,
+          attempts: overview.attempts
         };
       }
     }
@@ -623,9 +718,18 @@ const webhookMock = {
         list: {
           loader: ({ urlParams } = {}) => pageOf(state.sinks, { data: { streamId: urlParams?.streamId, perPage: 100 } })
         },
+        detail: {
+          loader: ({ urlParams, params } = {}) => {
+            const item = findById(state.sinks, params?.id);
+            if (!item || String(item.streamId) !== String(urlParams?.streamId)) {
+              throw new Error('Sink 不存在');
+            }
+            return item;
+          }
+        },
         create: {
           loader: ({ urlParams, data } = {}) => {
-            const record = Object.assign({ id: nextId(), status: 'active' }, data || {}, {
+            const record = Object.assign({ id: nextId(), status: 'active', config: {}, transformation: null }, data || {}, {
               streamId: Number(urlParams?.streamId) || urlParams?.streamId
             });
             state.sinks.unshift(record);

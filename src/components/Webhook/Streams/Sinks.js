@@ -76,7 +76,12 @@ const SinkList = createWithRemoteLoader({
       if (!transformRes.ok) {
         throw new Error('save sink transformation failed');
       }
-      return transformRes.data;
+      // 窄写接口可能只回部分字段；再拉 detail 保证编辑回填拿到完整 config / transformation
+      const detailRes = await requestApi(ajax, apis.webhookStream.sink.detail, {
+        urlParams: { streamId: String(stream.id) },
+        params: { id: saved.data?.id ?? data.id }
+      });
+      return detailRes.ok ? detailRes.data : headerRes.data || transformRes.data || saved.data;
     }
   });
 
