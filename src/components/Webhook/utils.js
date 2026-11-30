@@ -65,3 +65,34 @@ export const getApplicationName = (applications, id) => {
   const target = (applications || []).find(item => String(item.id) === String(id));
   return target ? target.name || target.uid : id == null ? '-' : String(id);
 };
+
+/** 后端 environment/list 返回 { list }，mock 可能是 { pageData }；统一成 BizUnit 可用结构 */
+export const normalizeEnvironmentList = data => {
+  if (data?.pageData) {
+    return { pageData: data.pageData, totalCount: data.totalCount ?? data.pageData.length };
+  }
+  if (Array.isArray(data?.list)) {
+    return { pageData: data.list, totalCount: data.list.length };
+  }
+  if (Array.isArray(data)) {
+    return { pageData: data, totalCount: data.length };
+  }
+  return { pageData: [], totalCount: 0 };
+};
+
+export const environmentSettingsFromForm = formData => ({
+  autoDisable: formData.autoDisable !== false,
+  enableRetry: formData.enableRetry !== false,
+  enableTransformations: formData.enableTransformations !== false,
+  retentionPolicy: formData.retentionPolicy || 'keep'
+});
+
+export const environmentFormFromRecord = data => ({
+  name: data?.name,
+  region: data?.region || 'default',
+  uid: data?.uid,
+  autoDisable: data?.settings?.autoDisable !== false,
+  enableRetry: data?.settings?.enableRetry !== false,
+  enableTransformations: data?.settings?.enableTransformations !== false,
+  retentionPolicy: data?.settings?.retentionPolicy || 'keep'
+});

@@ -6,11 +6,13 @@ import {
   ApiOutlined,
   AppstoreOutlined,
   BranchesOutlined,
+  CloudServerOutlined,
   ClusterOutlined,
   DashboardOutlined,
   GlobalOutlined,
   ImportOutlined,
   InboxOutlined,
+  KeyOutlined,
   LinkOutlined,
   ProfileOutlined,
   SendOutlined,
@@ -20,6 +22,8 @@ import {
   UnorderedListOutlined
 } from '@ant-design/icons';
 import withLocale, { createFormatMessage } from './withLocale';
+import EnvironmentSwitcher from './components/EnvironmentSwitcher';
+import style from './style.module.scss';
 
 const MENU_LIST = [
   { key: 'overview', path: '/', labelId: 'Overview', Icon: DashboardOutlined },
@@ -59,6 +63,8 @@ const MENU_LIST = [
     labelId: 'GroupSettings',
     Icon: SettingOutlined,
     children: [
+      { key: 'environments', path: '/environments', labelId: 'Environments', Icon: CloudServerOutlined },
+      { key: 'api-keys', path: '/api-keys', labelId: 'ApiKeys', Icon: KeyOutlined },
       { key: 'portal', path: '/portal', labelId: 'Portal', Icon: LinkOutlined },
       { key: 'domains', path: '/domains', labelId: 'CustomDomains', Icon: GlobalOutlined },
       { key: 'tools', path: '/tools', labelId: 'Tools', Icon: ToolOutlined }
@@ -89,10 +95,13 @@ const Menu = createWithRemoteLoader({
     const [Menu] = remoteModules;
     const { formatMessage } = useIntl();
     return (
-      <Menu
-        defaultOpenKeys={MENU_LIST.filter(item => item.children).map(item => item.key)}
-        items={getMenuItems({ formatMessage, rootPath: baseUrl || '' })}
-      />
+      <div className={style['menu-with-env']}>
+        <EnvironmentSwitcher />
+        <Menu
+          defaultOpenKeys={MENU_LIST.filter(item => item.children).map(item => item.key)}
+          items={getMenuItems({ formatMessage, rootPath: baseUrl || '' })}
+        />
+      </div>
     );
   })
 );

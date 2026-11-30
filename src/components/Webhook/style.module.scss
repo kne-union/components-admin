@@ -7,6 +7,25 @@ $line: #e8e8ec;
 $soft: #f7f7f8;
 $mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
 
+.menu-with-env {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.env-switcher {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 4px 8px;
+  border-bottom: 1px solid $line;
+}
+
+.env-switcher-label {
+  font-size: 12px;
+}
+
 .muted {
   color: $muted;
 }

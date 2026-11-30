@@ -3,7 +3,7 @@ import { App } from 'antd';
 import openCrudForm from '../openCrudForm';
 import { toPlainOptions } from '../enums';
 import { parseJsonText, requestApi } from '../utils';
-import { getEndpointFields, toEndpointPayload } from './endpointForm';
+import { endpointFormFromRecord, getEndpointFields, toEndpointPayload } from './endpointForm';
 
 /**
  * 端点的表单与操作（列表页、详情页共用）
@@ -20,7 +20,7 @@ const useEndpointActions = ({ apis, ajax, formModal, applications, eventTypes, o
       size: 'default',
       title: formatMessage({ id: item ? 'EditEndpoint' : 'CreateEndpoint' }),
       api: item ? apis.webhookEndpoint.save : apis.webhookEndpoint.create,
-      data: item,
+      data: item ? endpointFormFromRecord(item) : { outboundAuthType: 'none' },
       successText: formatMessage({ id: item ? 'SaveSuccess' : 'CreateSuccess' }),
       onSuccess,
       transformSubmit: (formData, current) => Object.assign(toEndpointPayload(formData), current?.id != null ? { id: current.id } : {}),

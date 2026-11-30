@@ -156,12 +156,12 @@ const pageOf = (rows, props = {}) => {
   const currentPage = Math.max(1, Number(args.currentPage) || 1);
   const perPage = Math.min(100, Math.max(1, Number(args.perPage) || 20));
   let list = rows;
-  ['applicationId', 'messageId', 'endpointId', 'streamId'].forEach(key => {
+  ['applicationId', 'messageId', 'endpointId', 'streamId', 'environmentId'].forEach(key => {
     if (has(args[key])) {
       list = list.filter(item => String(item[key]) === String(args[key]));
     }
   });
-  ['status', 'type', 'kind'].forEach(key => {
+  ['status', 'type', 'kind', 'region'].forEach(key => {
     if (has(args[key])) {
       list = list.filter(item => item[key] === args[key]);
     }
@@ -264,8 +264,27 @@ const buildPlayRequest = (token, index) => ({
 });
 
 const webhookMock = {
-  webhookEnvironment: crudMock('environments'),
-  webhookApplication: Object.assign(crudMock('applications', { createDefaults: () => ({ uid: randomKey('app_', 8), region: 'default' }) }), {
+  webhookEnvironment: Object.assign(crudMock('environments', { createDefaults: () => ({ region: 'default', settings: { retentionPolicy: 'keep', autoDisable: true, enableRetry: true, enableTransformations: true } }) }), {
+    list: {
+      // 对齐后端 { list }，前端 normalizeEnvironmentList 兼容 pageData
+      loader: props => {
+        const result = pageOf(state.environments, props);
+        return { list: result.pageData };
+      }
+    },
+    remove: {
+      loader: ({ data } = {}) => {
+        const id = String(data?.id);
+        const bound = state.applications.filter(item => String(item.environmentId) === id).length;
+        if (bound > 0) {
+          throw new Error(`环境下仍有 ${bound} 个应用，无法删除`);
+        }
+        state.environments = state.environments.filter(item => String(item.id) !== id);
+        return {};
+      }
+    }
+  }),
+  webhookApplication: Object.assign(crudMock('applications', { createDefaults: data => ({ uid: randomKey('app_', 8), region: data?.region || 'default', environmentId: data?.environmentId }) }), {
     remove: {
       loader: ({ data } = {}) => {
         const id = String(data?.id);

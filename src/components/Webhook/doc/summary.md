@@ -10,7 +10,7 @@ Webhook 组件是面向平台方与开发者的 Webhook 管理后台，用来管
 
 | 对象 | 意义 | 关键字段与关系 |
 | --- | --- | --- |
-| 环境 Environment | 资源隔离的顶层单元，对应 `region`；生产、预发、开发或不同地域各用一套 | 应用与自定义域名按 `region` 归属；有 API 但无独立页面 |
+| 环境 Environment | 资源隔离的顶层单元，对应 `region`；生产、预发、开发或不同地域各用一套 | 应用按 `environmentId` / `region` 归属；侧栏可切换当前环境，应用列表随之过滤；设置页可创建与编辑 |
 | 应用 Application | 事件的业务归属方，通常一个客户一个应用，对应 Svix 的 Consumer Application | `uid` 填自有客户 ID，接口中可与 `id` 互换；`throttleRate` 限制每秒投递数，留空不限；下属端点、消息、Channel、轮询端点 |
 | 端点 Endpoint | 出站 Webhook 的接收地址与订阅配置，一个应用可有多个端点 | `url` 要求公网 HTTPS；`kind` 区分 http、fifo、polling、sink；`eventTypes` 留空表示订阅全部事件；`channels` 用于更细的分流；`status` 为 active、paused 或 disabled；`secret` 是签名密钥，`throttleRate` 留空时跟随应用；一个端点对应一个变换脚本和多条投递记录 |
 | 事件类型 EventType | 事件的契约与标识，决定消息的 `type` 和端点可订阅的事件 | 名称建议「资源.动作」且创建后不可改；含 JSON Schema、示例、`featureFlags`（仅持有对应标签的 Portal 可见）和状态；可由 OpenAPI 的 `webhooks` 段导入，并可生成 TypeScript 类型定义 |
@@ -20,7 +20,8 @@ Webhook 组件是面向平台方与开发者的 Webhook 管理后台，用来管
 | 变换脚本 Transformation | 端点级的投递前改写逻辑 | `handler(webhook)` 可改写 method、url、payload，或置 `webhook.cancel = true` 跳过本次投递；支持启用、保存与试运行 |
 | 接入来源 IngestSource / 入站记录 Inbox | 接收第三方 Webhook 的入口与结果 | 来源含服务商类型与带 token 的 `ingestUrl`，令牌轮换后旧地址失效；Inbox 为只读记录，含 `webhookId`、事件类型、来源、接收时间与 payload |
 | 事件流 Stream / 数据汇 Sink | 把事件批量转发到外部系统 | 一个事件流下可建多个数据汇，支持 Amazon S3 / SQS、Snowflake、BigQuery、RabbitMQ、Datadog、ClickHouse、EventBridge、Azure Blob、Google Cloud Storage 等，配置批次大小、最长等待与连接配置 |
-| 轮询端点 PollingEndpoint | 客户无法暴露公网地址时，改为主动拉取事件 | 复用端点模型，`kind` 固定为 polling；签发凭证时一次性返回拉取地址与 API Key |
+| 轮询端点 PollingEndpoint | 客户无法暴露公网地址时，改为主动拉取事件 | 复用端点模型，`kind` 固定为 polling；签发凭证时一次性返回拉取地址与 API Key；亦可在「凭证中心」统一签发 |
+| 凭证中心 | 运营侧统一凭证入口 | 轮询 API Key 签发与入站令牌轮换（**不是**调用平台的管理 API Key）；明文仅展示一次 |
 | 运维订阅 OperationalSubscription | 把平台级事件推送到运维系统 | 订阅 `message.attempt.exhausted`、`endpoint.disabled` 等运维事件，不挂具体应用 |
 | 自定义域名 CustomDomain | 把 ingest、portal、catalog、polling、mcp 等服务挂到自有域名 | 填域名后复制 CNAME 记录值到 DNS，跟踪 DNS 验证状态与 TLS 证书状态 |
 | Portal 会话 / 调试 Token | 运行时生成的临时凭证 | Portal 链接带 `applicationId`、`featureFlags`、`sessionId` 与落地页，可按需失效；调试 Token 对应一个临时接收地址，可配置固定响应码、随机失败率与回显 |

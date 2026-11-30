@@ -26,6 +26,8 @@ Webhook 管理模块主组件，内部用子路由组织全部页面，每个页
 | `/streams/sinks?streamId=` | StreamSinks | 事件流下的数据汇管理 |
 | `/polling` | PollingEndpoints | 轮询端点与凭证签发 |
 | `/operational` | OperationalWebhooks | 运维事件订阅 |
+| `/environments` | Environments | 环境创建 / 编辑 / 切换；侧栏 Select 持久化当前环境 |
+| `/api-keys` | ApiKeys | 凭证中心：轮询 API Key 签发与入站令牌轮换（非平台管理 API Key） |
 | `/portal` | PortalSettings | 生成客户 Portal 免登录链接、失效会话，`?applicationId=` 预选应用 |
 | `/domains` | CustomDomains | 自定义域名与证书状态 |
 | `/tools` | Tools | 调试接收地址、数据保留清理、手动触发投递调度 |
@@ -89,6 +91,7 @@ Webhook 管理模块主组件，内部用子路由组织全部页面，每个页
 | webhookOperational | 运维事件订阅 |
 | webhookPortal | `access` 生成链接、`expireAll` 失效会话 |
 | webhookDomain | 自定义域名 |
+| webhookEnvironment | 环境 list / create / save |
 | webhookTransformation | 变换脚本 `get` / `save` / `test` |
 | webhookPlay | 调试接收地址 `generate` / `configure` / `history` / `clear` |
 | webhookRetention | `cleanup` |

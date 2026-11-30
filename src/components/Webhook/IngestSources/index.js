@@ -1,5 +1,6 @@
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import { useIntl } from '@kne/react-intl';
+import { useNavigate } from 'react-router-dom';
 import BizUnit from '@components/BizUnit';
 import withLocale from '../withLocale';
 import Menu from '../Menu';
@@ -21,6 +22,7 @@ const IngestSources = createWithRemoteLoader({
     const { apis, ajax } = usePreset();
     const { formatMessage } = useIntl();
     const modal = useModal();
+    const navigate = useNavigate();
 
     const rotateToken = async ({ data, onSuccess }) => {
       const { ok, data: result } = await requestApi(ajax, apis.webhookIngest.rotateToken, { data: { sourceId: data.id } });
@@ -91,6 +93,13 @@ const IngestSources = createWithRemoteLoader({
             children: formatMessage({ id: 'RotateToken' }),
             confirm: formatMessage({ id: 'RotateTokenConfirm' }),
             onAction: rotateToken
+          },
+          {
+            ...props,
+            data,
+            buttonComponent: ActionButton,
+            children: formatMessage({ id: 'OpenApiKeysPage' }),
+            onAction: () => navigate(`${baseUrl}/api-keys`)
           }
         ]}
         filter={{
