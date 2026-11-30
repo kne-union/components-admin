@@ -16,6 +16,7 @@ import createCardRenders from '../components/cardRenders';
 import useTableReload from '../components/useTableReload';
 import { RESOURCE_STATUS, getStatus, toOptions } from '../enums';
 import { crudApis, mapListFilter, parseJsonText, requestApi, splitList, toJsonText, COLUMN_WIDTH } from '../utils';
+import { waitWebhookTask } from '../utils/pollTask';
 import style from '../style.module.scss';
 
 const toEventTypePayload = formData => {
@@ -58,8 +59,16 @@ const EventCatalog = createWithRemoteLoader({
         size: 'default',
         title: formatMessage({ id: 'ImportOpenApi' }),
         api: eventTypeApis.importOpenApi,
-        successText: formatMessage({ id: 'ImportSuccess' }),
-        onSuccess: reload,
+        onSuccess: async data => {
+          try {
+            // 异步任务要等真正执行完再提示「导入完成」，否则入队即提示会误导
+            await waitWebhookTask({ ajax, apis, result: data });
+            message.success(formatMessage({ id: 'ImportSuccess' }));
+          } catch (error) {
+            message.error(error.message || formatMessage({ id: 'ImportFailed' }));
+          }
+          reload();
+        },
         transformSubmit: formData => ({ document: parseJsonText(formData.document, {}) }),
         fields: [
           {

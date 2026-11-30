@@ -264,38 +264,129 @@ const buildPlayRequest = (token, index) => ({
 });
 
 const webhookMock = {
-  webhookEnvironment: Object.assign(crudMock('environments', { createDefaults: () => ({ region: 'default', settings: { retentionPolicy: 'keep', autoDisable: true, enableRetry: true, enableTransformations: true } }) }), {
-    list: {
-      // 对齐后端 { list }，前端 normalizeEnvironmentList 兼容 pageData
-      loader: props => {
-        const result = pageOf(state.environments, props);
-        return { list: result.pageData };
-      }
-    },
-    remove: {
-      loader: ({ data } = {}) => {
-        const id = String(data?.id);
-        const bound = state.applications.filter(item => String(item.environmentId) === id).length;
-        if (bound > 0) {
-          throw new Error(`环境下仍有 ${bound} 个应用，无法删除`);
+  webhookEnvironment: Object.assign(
+    crudMock('environments', {
+      createDefaults: () => ({
+        region: 'default',
+        settings: { retentionPolicy: 'keep', autoDisable: true, enableRetry: true, enableTransformations: true }
+      })
+    }),
+    {
+      list: {
+        // 与后端保持一致：统一返回 { pageData, totalCount }
+        loader: props => pageOf(state.environments, props)
+      },
+      remove: {
+        loader: ({ data } = {}) => {
+          const id = String(data?.id);
+          const bound = state.applications.filter(item => String(item.environmentId) === id).length;
+          if (bound > 0) {
+            throw new Error(`环境下仍有 ${bound} 个应用，无法删除`);
+          }
+          state.environments = state.environments.filter(item => String(item.id) !== id);
+          return {};
         }
-        state.environments = state.environments.filter(item => String(item.id) !== id);
-        return {};
+      },
+      export: {
+        loader: ({ data } = {}) => {
+          const environment = findById(state.environments, data?.id);
+          if (!environment) throw new Error('环境不存在');
+          const applications = state.applications.filter(item => String(item.environmentId) === String(environment.id));
+          const appIds = new Set(applications.map(item => String(item.id)));
+          const endpoints = state.endpoints.filter(item => appIds.has(String(item.applicationId)));
+          return {
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            environment: {
+              name: environment.name,
+              region: environment.region,
+              uid: environment.uid,
+              settings: environment.settings || {}
+            },
+            applications: applications.map(item => ({
+              uid: item.uid || null,
+              name: item.name,
+              description: item.description || null,
+              throttleRate: item.throttleRate,
+              region: item.region,
+              status: item.status,
+              metadata: item.metadata || {}
+            })),
+            endpoints: endpoints.map(item => ({
+              applicationUid: findById(state.applications, item.applicationId)?.uid || null,
+              applicationName: findById(state.applications, item.applicationId)?.name || null,
+              uid: item.uid || null,
+              name: item.name || null,
+              url: item.url,
+              secret: '***',
+              eventTypes: item.eventTypes || [],
+              channels: item.channels || [],
+              headers: item.headers || {},
+              kind: item.kind || 'http',
+              status: item.status
+            })),
+            transformations: [],
+            channels: []
+          };
+        }
+      },
+      import: {
+        loader: ({ data } = {}) => {
+          if (data?.dryRun) {
+            return {
+              dryRun: true,
+              mode: data?.mode || 'create',
+              plan: { environment: { action: 'create' }, applications: [], endpoints: [] },
+              secrets: []
+            };
+          }
+          const snapshot = data?.snapshot || {};
+          const envMeta = snapshot.environment || {};
+          const environment = Object.assign(
+            { id: nextId(), region: 'default', settings: {} },
+            envMeta,
+            data?.targetEnvironmentId ? findById(state.environments, data.targetEnvironmentId) || {} : {}
+          );
+          if (!data?.targetEnvironmentId) {
+            state.environments.unshift(environment);
+          }
+          const secrets = [];
+          (snapshot.applications || []).forEach(appItem => {
+            const app = Object.assign({ id: nextId(), environmentId: environment.id, status: 'active' }, appItem);
+            state.applications.unshift(app);
+            (snapshot.endpoints || [])
+              .filter(item => item.applicationUid === app.uid || item.applicationName === app.name)
+              .forEach(epItem => {
+                const secret = randomKey('whsec_', 24);
+                const endpoint = Object.assign({ id: nextId(), applicationId: app.id, status: 'active', secret }, epItem, {
+                  secret
+                });
+                state.endpoints.unshift(endpoint);
+                secrets.push({ endpointId: endpoint.id, endpointName: endpoint.name, secret });
+              });
+          });
+          return { dryRun: false, mode: data?.mode || 'create', environmentId: environment.id, plan: {}, secrets };
+        }
       }
     }
-  }),
-  webhookApplication: Object.assign(crudMock('applications', { createDefaults: data => ({ uid: randomKey('app_', 8), region: data?.region || 'default', environmentId: data?.environmentId }) }), {
-    remove: {
-      loader: ({ data } = {}) => {
-        const id = String(data?.id);
-        state.applications = state.applications.filter(item => String(item.id) !== id);
-        state.endpoints = state.endpoints.filter(item => String(item.applicationId) !== id);
-        state.messages = state.messages.filter(item => String(item.applicationId) !== id);
-        state.attempts = state.attempts.filter(item => String(item.applicationId) !== id);
-        return {};
+  ),
+  webhookApplication: Object.assign(
+    crudMock('applications', {
+      createDefaults: data => ({ uid: randomKey('app_', 8), region: data?.region || 'default', environmentId: data?.environmentId })
+    }),
+    {
+      remove: {
+        loader: ({ data } = {}) => {
+          const id = String(data?.id);
+          state.applications = state.applications.filter(item => String(item.id) !== id);
+          state.endpoints = state.endpoints.filter(item => String(item.applicationId) !== id);
+          state.messages = state.messages.filter(item => String(item.applicationId) !== id);
+          state.attempts = state.attempts.filter(item => String(item.applicationId) !== id);
+          return {};
+        }
       }
     }
-  }),
+  ),
   webhookEndpoint: Object.assign(
     crudMock('endpoints', {
       view: endpointView,
@@ -330,11 +421,128 @@ const webhookMock = {
           });
           return { ok: true, messageId: message.id };
         }
+      },
+      saveHeaders: {
+        loader: ({ data } = {}) => {
+          const item = findById(state.endpoints, data?.id);
+          if (!item) return {};
+          item.headers = data?.mode === 'replace' ? data.headers || {} : Object.assign({}, item.headers || {}, data?.headers || {});
+          return endpointView(item);
+        }
       }
     }
   ),
+  webhookStats: {
+    overview: {
+      loader: ({ data } = {}) => {
+        const endTime = data?.endTime ? new Date(data.endTime).getTime() : Date.now();
+        const startTime = data?.startTime ? new Date(data.startTime).getTime() : endTime - 24 * HOUR;
+        const inWindow = item => {
+          const ts = new Date(item.createdAt).getTime();
+          return ts >= startTime && ts <= endTime;
+        };
+        const matchApp = item => !has(data?.applicationId) || String(item.applicationId) === String(data.applicationId);
+        const matchEndpoint = item => !has(data?.endpointId) || String(item.endpointId || item.id) === String(data.endpointId);
+        const messages = state.messages.filter(item => inWindow(item) && matchApp(item));
+        // 与后端一致：时间窗内 attempt；applicationId / endpointId 过滤
+        const filteredAttempts = state.attempts.filter(item => inWindow(item) && matchApp(item) && matchEndpoint(item));
+        const endpoints = state.endpoints.filter(item => matchApp(item) && (!has(data?.endpointId) || String(item.id) === String(data.endpointId)));
+        const applications = state.applications.filter(item => !has(data?.applicationId) || String(item.id) === String(data.applicationId));
+
+        const byStatus = (list, key = 'status') =>
+          list.reduce((acc, item) => {
+            const status = item[key] || 'pending';
+            acc[status] = (acc[status] || 0) + 1;
+            return acc;
+          }, {});
+        const messageByStatus = byStatus(messages);
+        const attemptByStatus = byStatus(filteredAttempts);
+        const endpointByStatus = byStatus(endpoints);
+        // retrying 仍会再投，不算已结束
+        const finished = (attemptByStatus.success || 0) + (attemptByStatus.failed || 0);
+        const eventMap = messages.reduce((acc, item) => {
+          const type = item.type || '-';
+          acc[type] = (acc[type] || 0) + 1;
+          return acc;
+        }, {});
+        return {
+          startTime: new Date(startTime).toISOString(),
+          endTime: new Date(endTime).toISOString(),
+          messages: { byStatus: messageByStatus, total: messages.length },
+          attempts: {
+            byStatus: attemptByStatus,
+            total: filteredAttempts.length,
+            finished,
+            successCount: attemptByStatus.success || 0,
+            successRatio: finished > 0 ? (attemptByStatus.success || 0) / finished : null
+          },
+          events: {
+            top: Object.entries(eventMap)
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 6)
+              .map(([key, value]) => ({ key, label: key, value }))
+          },
+          endpoints: { total: endpoints.length, byStatus: endpointByStatus },
+          applications: { total: applications.length },
+          attention: {
+            failedMessages: messages.filter(item => item.status === 'failed').slice(0, 8),
+            unhealthyEndpoints: endpoints.filter(item => item.status && item.status !== 'active').slice(0, 20)
+          }
+        };
+      }
+    },
+    endpoint: {
+      loader: ({ data } = {}) => {
+        if (!has(data?.endpointId)) {
+          throw new Error('缺少端点 ID');
+        }
+        const overview = webhookMock.webhookStats.overview.loader({ data });
+        return {
+          endpointId: data.endpointId,
+          startTime: overview.startTime,
+          endTime: overview.endTime,
+          attempts: overview.attempts
+        };
+      }
+    }
+  },
   webhookMessage: Object.assign(crudMock('messages'), {
-    create: { loader: ({ data } = {}) => createMessage(data || {}) }
+    create: { loader: ({ data } = {}) => createMessage(data || {}) },
+    expunge: {
+      loader: ({ data } = {}) => {
+        const item = findById(state.messages, data?.id);
+        if (item) {
+          item.payload = null;
+          item.rawBody = null;
+        }
+        return { id: data?.id, expunged: !!item };
+      }
+    },
+    expungeBatch: {
+      loader: ({ data } = {}) => {
+        const ids = data?.ids || [];
+        let expunged = 0;
+        ids.forEach(id => {
+          const item = findById(state.messages, id);
+          if (item) {
+            item.payload = null;
+            item.rawBody = null;
+            expunged += 1;
+          }
+        });
+        return { expunged, requested: ids.length };
+      }
+    },
+    expungeByApplication: {
+      loader: ({ data } = {}) => {
+        const targets = state.messages.filter(item => String(item.applicationId) === String(data?.applicationId));
+        targets.forEach(item => {
+          item.payload = null;
+          item.rawBody = null;
+        });
+        return { expunged: targets.length, applicationId: data?.applicationId };
+      }
+    }
   }),
   webhookAttempt: Object.assign(crudMock('attempts'), {
     resend: {
@@ -369,7 +577,44 @@ const webhookMock = {
         return { recovered: targets.length };
       }
     },
-    replayMissing: { loader: () => ({ replayed: 0 }) }
+    replayMissing: { loader: () => ({ replayed: 0 }) },
+    bulkReplay: {
+      loader: ({ data } = {}) => {
+        const msgIds = data?.msgIds || [];
+        let replayed = 0;
+        msgIds.forEach(messageId => {
+          const attempts = state.attempts.filter(
+            item => String(item.messageId) === String(messageId) && (!has(data?.endpointId) || String(item.endpointId) === String(data.endpointId))
+          );
+          attempts.forEach(item => {
+            Object.assign(item, { status: 'pending', responseBody: null, retryCount: (item.retryCount || 0) + 1 });
+            replayed += 1;
+          });
+          const message = findById(state.messages, messageId);
+          if (message && message.status === 'aborted') {
+            message.status = 'pending';
+          }
+        });
+        return { replayed, messages: msgIds.length };
+      }
+    },
+    clearResponseBody: {
+      loader: ({ data } = {}) => {
+        let targets = state.attempts;
+        if (Array.isArray(data?.ids) && data.ids.length) {
+          targets = targets.filter(item => data.ids.map(String).includes(String(item.id)));
+        } else if (data?.messageId) {
+          targets = targets.filter(item => String(item.messageId) === String(data.messageId));
+        } else if (data?.applicationId) {
+          targets = targets.filter(item => String(item.applicationId) === String(data.applicationId));
+        }
+        targets.forEach(item => {
+          item.responseBody = null;
+          item.responseHeaders = {};
+        });
+        return { cleared: targets.length };
+      }
+    }
   }),
   webhookEventType: Object.assign(crudMock('eventTypes', { createDefaults: () => ({ featureFlags: [], examples: [] }) }), {
     catalog: { loader: () => state.eventTypes.filter(item => item.status === 'active') },
@@ -473,9 +718,18 @@ const webhookMock = {
         list: {
           loader: ({ urlParams } = {}) => pageOf(state.sinks, { data: { streamId: urlParams?.streamId, perPage: 100 } })
         },
+        detail: {
+          loader: ({ urlParams, params } = {}) => {
+            const item = findById(state.sinks, params?.id);
+            if (!item || String(item.streamId) !== String(urlParams?.streamId)) {
+              throw new Error('Sink 不存在');
+            }
+            return item;
+          }
+        },
         create: {
           loader: ({ urlParams, data } = {}) => {
-            const record = Object.assign({ id: nextId(), status: 'active' }, data || {}, {
+            const record = Object.assign({ id: nextId(), status: 'active', config: {}, transformation: null }, data || {}, {
               streamId: Number(urlParams?.streamId) || urlParams?.streamId
             });
             state.sinks.unshift(record);
@@ -487,6 +741,24 @@ const webhookMock = {
             const index = state.sinks.findIndex(item => String(item.id) === String(data?.id));
             if (index === -1) throw new Error('记录不存在');
             state.sinks[index] = Object.assign({}, state.sinks[index], data);
+            return state.sinks[index];
+          }
+        },
+        saveHeaders: {
+          loader: ({ data } = {}) => {
+            const index = state.sinks.findIndex(item => String(item.id) === String(data?.id));
+            if (index === -1) throw new Error('记录不存在');
+            const config = Object.assign({}, state.sinks[index].config || {});
+            config.headers = data?.mode === 'replace' ? data.headers || {} : Object.assign({}, config.headers || {}, data?.headers || {});
+            state.sinks[index] = Object.assign({}, state.sinks[index], { config });
+            return state.sinks[index];
+          }
+        },
+        saveTransformation: {
+          loader: ({ data } = {}) => {
+            const index = state.sinks.findIndex(item => String(item.id) === String(data?.id));
+            if (index === -1) throw new Error('记录不存在');
+            state.sinks[index] = Object.assign({}, state.sinks[index], { transformation: data?.transformation });
             return state.sinks[index];
           }
         },
@@ -525,11 +797,47 @@ const webhookMock = {
   },
   webhookOperational: {
     list: { loader: props => pageOf(state.operationalSubscriptions, props) },
+    detail: {
+      loader: ({ params } = {}) => {
+        const item = findById(state.operationalSubscriptions, params?.id);
+        return item ? Object.assign({}, item, { secret: item.secret ? `${String(item.secret).slice(0, 9)}***` : item.secret }) : {};
+      }
+    },
     subscribe: {
       loader: ({ data } = {}) => {
-        const record = Object.assign({ id: nextId(), status: 'active' }, data || {});
+        const record = Object.assign({ id: nextId(), status: 'active', headers: {}, secret: randomKey('whsec_', 24) }, data || {});
         state.operationalSubscriptions.unshift(record);
-        return record;
+        return Object.assign({}, record, { secret: `${String(record.secret).slice(0, 9)}***` });
+      }
+    },
+    save: {
+      loader: ({ data } = {}) => {
+        const item = findById(state.operationalSubscriptions, data?.id);
+        if (!item) return {};
+        Object.assign(item, data);
+        return Object.assign({}, item, { secret: item.secret ? `${String(item.secret).slice(0, 9)}***` : item.secret });
+      }
+    },
+    remove: {
+      loader: ({ data } = {}) => {
+        state.operationalSubscriptions = state.operationalSubscriptions.filter(item => String(item.id) !== String(data?.id));
+        return {};
+      }
+    },
+    rotateSecret: {
+      loader: ({ data } = {}) => {
+        const item = findById(state.operationalSubscriptions, data?.id);
+        const secret = randomKey('whsec_', 24);
+        if (item) item.secret = secret;
+        return { id: data?.id, secret };
+      }
+    },
+    saveHeaders: {
+      loader: ({ data } = {}) => {
+        const item = findById(state.operationalSubscriptions, data?.id);
+        if (!item) return {};
+        item.headers = data?.mode === 'replace' ? data.headers || {} : Object.assign({}, item.headers || {}, data?.headers || {});
+        return Object.assign({}, item, { secret: item.secret ? `${String(item.secret).slice(0, 9)}***` : item.secret });
       }
     }
   },

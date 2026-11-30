@@ -3,7 +3,7 @@ import { App } from 'antd';
 import openCrudForm from '../openCrudForm';
 import { toPlainOptions } from '../enums';
 import { parseJsonText, requestApi } from '../utils';
-import { endpointFormFromRecord, getEndpointFields, toEndpointPayload } from './endpointForm';
+import { endpointFormFromRecord, getEndpointFields, parseEndpointHeaders, toEndpointPayload } from './endpointForm';
 
 /**
  * 端点的表单与操作（列表页、详情页共用）
@@ -11,6 +11,7 @@ import { endpointFormFromRecord, getEndpointFields, toEndpointPayload } from './
 const useEndpointActions = ({ apis, ajax, formModal, applications, eventTypes, onSuccess }) => {
   const { formatMessage } = useIntl();
   const { message } = App.useApp();
+  const lastHeadersRef = { current: undefined };
 
   const openForm = item =>
     openCrudForm({
@@ -22,8 +23,25 @@ const useEndpointActions = ({ apis, ajax, formModal, applications, eventTypes, o
       api: item ? apis.webhookEndpoint.save : apis.webhookEndpoint.create,
       data: item ? endpointFormFromRecord(item) : { outboundAuthType: 'none' },
       successText: formatMessage({ id: item ? 'SaveSuccess' : 'CreateSuccess' }),
-      onSuccess,
-      transformSubmit: (formData, current) => Object.assign(toEndpointPayload(formData), current?.id != null ? { id: current.id } : {}),
+      onSuccess: async (saved, modalApi) => {
+        const endpointId = item?.id ?? saved?.id;
+        // headers 走窄接口，避免与其它字段整单覆盖；清空表单里的 headers 时用 {} 真正覆盖
+        if (endpointId != null && (item?.id != null || lastHeadersRef.current !== undefined)) {
+          await requestApi(ajax, apis.webhookEndpoint.saveHeaders, {
+            data: { id: endpointId, headers: lastHeadersRef.current || {}, mode: 'replace' }
+          });
+        }
+        onSuccess?.(saved, modalApi);
+      },
+      transformSubmit: (formData, current) => {
+        lastHeadersRef.current = parseEndpointHeaders(formData);
+        const payload = Object.assign(toEndpointPayload(formData), current?.id != null ? { id: current.id } : {});
+        // 创建时 headers 仍随 create；编辑时改走 saveHeaders
+        if (!current?.id && lastHeadersRef.current) {
+          payload.headers = lastHeadersRef.current;
+        }
+        return payload;
+      },
       fields: getEndpointFields({ formatMessage, applications, eventTypes, isEdit: !!item })
     });
 

@@ -35,6 +35,10 @@ const locale = {
   Success: '成功',
   Failed: '失败',
   Canceled: '已取消',
+  // Default task types
+  TaskTypeWebhookRecoverFailed: '失败投递恢复',
+  TaskTypeWebhookReplayMissing: '补投缺失消息',
+  TaskTypeWebhookImportOpenApi: 'OpenAPI 导入事件',
   // Messages
   ConfirmCancelTask: '确定要取消任务吗?',
   CancelTaskSuccess: '取消任务成功',

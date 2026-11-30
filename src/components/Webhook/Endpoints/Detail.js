@@ -35,7 +35,7 @@ const DetailContent = createWithRemoteLoader({
     'components-core:ConfirmButton',
     'components-core:LoadingButton'
   ]
-})(({ remoteModules, baseUrl, pageProps = {}, data, reload, attempts, reloadAttempts, applications, eventTypes }) => {
+})(({ remoteModules, baseUrl, pageProps = {}, data, reload, attempts, reloadAttempts, health, reloadHealth, applications, eventTypes }) => {
   const [Page, usePreset, useFormModal, useModal, ConfirmButton, LoadingButton] = remoteModules;
   const { apis, ajax } = usePreset();
   const { formatMessage } = useIntl();
@@ -45,6 +45,7 @@ const DetailContent = createWithRemoteLoader({
   const reloadAll = () => {
     reload();
     reloadAttempts();
+    reloadHealth?.();
   };
   const { openForm, openTest, setStatus, remove } = useEndpointActions({ apis, ajax, formModal, applications, eventTypes, onSuccess: reloadAll });
 
@@ -67,9 +68,16 @@ const DetailContent = createWithRemoteLoader({
   const throttleText = data.throttleRate
     ? formatMessage({ id: 'RatePerSecond' }, { value: data.throttleRate })
     : formatMessage({ id: 'FollowApplication' });
-  const summary = summarizeAttempts(attempts);
-  const successRatio = summary.finished ? summary.success / summary.finished : null;
-  const segments = toSegments(summary.counts, ATTEMPT_STATUS, formatMessage);
+  // 成功率/失败数用服务端聚合（全窗口）；时长仍用当前页 attempt 近似
+  const pageSummary = summarizeAttempts(attempts);
+  const byStatus = health?.attempts?.byStatus || {};
+  const finished = health?.attempts?.finished ?? (byStatus.success || 0) + (byStatus.failed || 0);
+  const successCount = health?.attempts?.successCount ?? byStatus.success ?? 0;
+  const successRatio = health?.attempts?.successRatio != null ? health.attempts.successRatio : finished > 0 ? successCount / finished : null;
+  const failedCount = byStatus.failed || 0;
+  const inFlight = (byStatus.pending || 0) + (byStatus.retrying || 0) + (byStatus.sending || 0);
+  const attemptTotal = health?.attempts?.total ?? pageSummary.total;
+  const segments = toSegments(Object.keys(byStatus).length ? byStatus : pageSummary.counts, ATTEMPT_STATUS, formatMessage);
 
   return (
     <Page {...pageProps} title={formatMessage({ id: 'EndpointDetail' })} backUrl={`${baseUrl}/endpoints`} menu={<Menu baseUrl={baseUrl} />}>
@@ -127,27 +135,27 @@ const DetailContent = createWithRemoteLoader({
             <Metric
               card
               label={formatMessage({ id: 'DeliverySuccessRate' })}
-              value={formatPercent(summary.success, summary.finished)}
+              value={formatPercent(successCount, finished)}
               state={successRatio != null && successRatio < SUCCESS_DANGER ? defaultColors.Red : undefined}
-              hint={formatMessage({ id: 'DeliverySuccessHint' }, { success: summary.success, total: summary.finished })}
+              hint={formatMessage({ id: 'DeliverySuccessHint' }, { success: successCount, total: finished })}
             />
             <Metric
               card
               label={formatMessage({ id: 'FailedAttempts' })}
-              value={summary.failed.toLocaleString()}
-              state={summary.failed > 0 ? defaultColors.Red : undefined}
-              hint={formatMessage({ id: 'RecentAttemptsHint' }, { total: summary.total })}
+              value={failedCount.toLocaleString()}
+              state={failedCount > 0 ? defaultColors.Red : undefined}
+              hint={formatMessage({ id: 'RecentAttemptsHint' }, { total: attemptTotal })}
             />
             <Metric
               card
               label={formatMessage({ id: 'InFlightAttempts' })}
-              value={summary.inFlight.toLocaleString()}
+              value={inFlight.toLocaleString()}
               hint={formatMessage({ id: 'InFlightAttemptsHint' })}
             />
             <Metric
               card
               label={formatMessage({ id: 'AvgDuration' })}
-              value={formatDuration(summary.avgDuration)}
+              value={formatDuration(pageSummary.avgDuration)}
               hint={formatMessage({ id: 'AvgDurationHint' })}
             />
           </div>
@@ -196,7 +204,7 @@ const DetailContent = createWithRemoteLoader({
                 </div>
                 <div className={style['panel-note']}>{formatMessage({ id: 'SigningSecretCaption' })}</div>
               </Panel>
-              <Panel title={formatMessage({ id: 'AttemptStatus' })} subtitle={formatMessage({ id: 'RecentAttemptsHint' }, { total: summary.total })}>
+              <Panel title={formatMessage({ id: 'AttemptStatus' })} subtitle={formatMessage({ id: 'RecentAttemptsHint' }, { total: attemptTotal })}>
                 {segments.length ? (
                   <>
                     <StackBar items={segments} />
@@ -238,15 +246,29 @@ const DetailFetch = createWithRemoteLoader({
 })(({ remoteModules, id, ...props }) => {
   const [usePreset] = remoteModules;
   const { apis } = usePreset();
+  const startTime = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   return (
     <Fetch
       {...Object.assign({}, apis.webhookEndpoint.detail, { params: { id } })}
       render={({ data, reload }) => (
-        <WithList api="webhookAttempt.list" params={{ endpointId: id }}>
-          {({ list, reload: reloadAttempts }) => (
-            <DetailContent {...props} data={data || {}} reload={reload} attempts={list} reloadAttempts={reloadAttempts} />
+        <Fetch
+          {...Object.assign({}, apis.webhookStats.endpoint, { data: { endpointId: id, startTime } })}
+          render={({ data: health, reload: reloadHealth }) => (
+            <WithList api="webhookAttempt.list" params={{ endpointId: id }}>
+              {({ list, reload: reloadAttempts }) => (
+                <DetailContent
+                  {...props}
+                  data={data || {}}
+                  reload={reload}
+                  health={health || {}}
+                  reloadHealth={reloadHealth}
+                  attempts={list}
+                  reloadAttempts={reloadAttempts}
+                />
+              )}
+            </WithList>
           )}
-        </WithList>
+        />
       )}
     />
   );

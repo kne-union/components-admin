@@ -25,6 +25,7 @@ import {
   toApplicationOptions,
   COLUMN_WIDTH
 } from '../utils';
+import { waitWebhookTask } from '../utils/pollTask';
 
 const DAY = 24 * 3600 * 1000;
 
@@ -52,8 +53,13 @@ const MessageList = createWithRemoteLoader({
       )
     });
     if (!ok) return;
-    message.success(formatMessage({ id: 'RecoverSuccess' }, { count: data?.recovered ?? 0 }));
-    reload();
+    try {
+      const result = await waitWebhookTask({ ajax, apis, result: data });
+      message.success(formatMessage({ id: 'RecoverSuccess' }, { count: result?.recovered ?? data?.recovered ?? 0 }));
+      reload();
+    } catch (error) {
+      message.error(error.message || formatMessage({ id: 'RecoverError' }));
+    }
   };
 
   return (

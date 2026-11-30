@@ -12,6 +12,15 @@ const taskStatus = ({ locale }) => {
   ];
 };
 
-const enums = { taskStatus };
+const taskType = ({ locale }) => {
+  const formatMessage = createFormatMessage(locale);
+  return [
+    { value: 'webhook.recover-failed', description: formatMessage({ id: 'TaskTypeWebhookRecoverFailed' }) },
+    { value: 'webhook.replay-missing', description: formatMessage({ id: 'TaskTypeWebhookReplayMissing' }) },
+    { value: 'webhook.import-openapi', description: formatMessage({ id: 'TaskTypeWebhookImportOpenApi' }) }
+  ];
+};
+
+const enums = { taskStatus, taskType };
 
 export default enums;
