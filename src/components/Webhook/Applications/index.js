@@ -9,6 +9,7 @@ import ActionButton from '../components/ActionButton';
 import CopyText from '../components/CopyText';
 import StatusTag from '../components/StatusTag';
 import createCardRenders from '../components/cardRenders';
+import { useEnvironment } from '../EnvironmentContext';
 import { RESOURCE_STATUS, getStatus, toOptions } from '../enums';
 import { crudApis, mapListFilter, COLUMN_WIDTH } from '../utils';
 
@@ -17,22 +18,26 @@ const Applications = createWithRemoteLoader({
 })(
   withLocale(({ remoteModules, baseUrl, pageProps = {} }) => {
     const [usePreset, Filter] = remoteModules;
-    const { SuperSelectFilterItem } = Filter.fields;
+    const { SuperSelectFilterItem, InputFilterItem } = Filter.fields;
     const { apis } = usePreset();
     const { formatMessage } = useIntl();
     const navigate = useNavigate();
+    const { current: environment } = useEnvironment();
 
     const toPage = (path, item) =>
       navigate(`${baseUrl}/${path}?applicationId=${encodeURIComponent(item.id)}&applicationName=${encodeURIComponent(item.name || '')}`);
 
     const formatThrottle = value => (value ? formatMessage({ id: 'RatePerSecond' }, { value }) : formatMessage({ id: 'Unlimited' }));
 
+    const withEnvironment = formData =>
+      Object.assign({}, formData, environment?.id != null ? { environmentId: environment.id, region: environment.region || formData.region } : {});
+
     return (
       <BizUnit
         isNext
-        name="webhook-application-list"
+        name={`webhook-application-list-${environment?.id || 'all'}`}
         page={Object.assign({ title: formatMessage({ id: 'Applications' }), menu: <Menu baseUrl={baseUrl} /> }, pageProps)}
-        apis={crudApis(apis.webhookApplication)}
+        apis={crudApis(apis.webhookApplication, { toPayload: withEnvironment })}
         getColumns={() => [
           {
             name: 'name',
@@ -102,6 +107,10 @@ const Applications = createWithRemoteLoader({
             {
               type: SuperSelectFilterItem,
               props: { name: 'status', label: formatMessage({ id: 'Status' }), single: true, options: toOptions(RESOURCE_STATUS, formatMessage) }
+            },
+            {
+              type: InputFilterItem,
+              props: { name: 'region', label: formatMessage({ id: 'Region' }), placeholder: formatMessage({ id: 'RegionTips' }) }
             }
           ]
         }}
@@ -110,7 +119,14 @@ const Applications = createWithRemoteLoader({
           createButtonProps: { children: formatMessage({ id: 'CreateApplication' }) },
           keywordFilterName: 'name',
           keywordFilterLabel: formatMessage({ id: 'ApplicationName' }),
-          mapFilterValue: mapListFilter,
+          // 侧栏环境只按 environmentId；region 留给独立筛选项，避免历史应用 region 不一致时隐身
+          mapFilterValue: (value, getFilterValue) => {
+            const params = mapListFilter(value, getFilterValue);
+            if (environment?.id != null) {
+              params.environmentId = environment.id;
+            }
+            return params;
+          },
           tableProps: createCardRenders(item => ({
             title: item.name,
             extra: <StatusTag {...getStatus(RESOURCE_STATUS, item.status, formatMessage)} />,

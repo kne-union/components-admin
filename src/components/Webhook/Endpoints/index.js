@@ -11,7 +11,7 @@ import StatusTag from '../components/StatusTag';
 import createCardRenders from '../components/cardRenders';
 import WithApplications, { WithList } from '../components/WithApplications';
 import useEndpointActions from './useEndpointActions';
-import { getEndpointFields, toEndpointPayload } from './endpointForm';
+import { endpointFormFromRecord, getEndpointFields, toEndpointPayload } from './endpointForm';
 import { ENDPOINT_KIND, ENDPOINT_STATUS, getStatus, toOptions } from '../enums';
 import { crudApis, getApplicationName, mapListFilter, toApplicationOptions, COLUMN_WIDTH } from '../utils';
 
@@ -122,6 +122,8 @@ const EndpointList = createWithRemoteLoader({
         keywordFilterName: 'name',
         keywordFilterLabel: formatMessage({ id: 'EndpointName' }),
         mapFilterValue: mapListFilter,
+        saveData: data => endpointFormFromRecord(data),
+        createFormModalProps: { formProps: { data: { outboundAuthType: 'none' } } },
         tableProps: createCardRenders(item => ({
           title: item.name || formatMessage({ id: 'UnnamedEndpoint' }),
           extra: <StatusTag {...getStatus(ENDPOINT_STATUS, item.status, formatMessage)} />,

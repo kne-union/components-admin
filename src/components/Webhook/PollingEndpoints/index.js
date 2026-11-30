@@ -95,6 +95,13 @@ const PollingList = createWithRemoteLoader({
           ...props,
           data,
           buttonComponent: ActionButton,
+          children: formatMessage({ id: 'OpenApiKeysPage' }),
+          onAction: () => navigate(`${baseUrl}/api-keys`)
+        },
+        {
+          ...props,
+          data,
+          buttonComponent: ActionButton,
           children: formatMessage({ id: 'ViewDetail' }),
           onAction: () => navigate(`${baseUrl}/endpoints/detail?id=${encodeURIComponent(data.id)}`)
         }
