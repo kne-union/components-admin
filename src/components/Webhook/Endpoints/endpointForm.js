@@ -1,5 +1,5 @@
 import { ENDPOINT_KIND, toOptions, toPlainOptions } from '../enums';
-import { splitList, toApplicationOptions } from '../utils';
+import { parseJsonText, splitList, toApplicationOptions } from '../utils';
 
 const OUTBOUND_AUTH_TYPES = formatMessage => [
   { value: 'none', label: formatMessage({ id: 'OutboundAuthNone' }) },
@@ -34,6 +34,12 @@ export const getEndpointFields = ({ formatMessage, applications, eventTypes, isE
   },
   { name: 'channels', label: formatMessage({ id: 'Channels' }), renderType: 'tags' },
   {
+    name: 'headers',
+    label: formatMessage({ id: 'RequestHeaders' }),
+    renderType: 'code',
+    json: true
+  },
+  {
     name: 'throttleRate',
     label: formatMessage({ id: 'ThrottleRate' }),
     renderType: 'number',
@@ -66,13 +72,14 @@ export const endpointFormFromRecord = record => {
   return Object.assign({}, record, {
     outboundAuthType: type,
     outboundAuthResource: auth?.resource || '',
-    outboundAuthScope: auth?.scope || ''
+    outboundAuthScope: auth?.scope || '',
+    headers: record?.headers && Object.keys(record.headers).length ? JSON.stringify(record.headers, null, 2) : ''
   });
 };
 
-/** 提交：扁平出站鉴权字段写入 options.outboundAuth */
+/** 提交：扁平出站鉴权字段写入 options.outboundAuth；headers 单独走窄接口 */
 export const toEndpointPayload = formData => {
-  const { outboundAuthType, outboundAuthResource, outboundAuthScope, options: rawOptions, eventTypes, channels, ...rest } = formData || {};
+  const { outboundAuthType, outboundAuthResource, outboundAuthScope, options: rawOptions, eventTypes, channels, headers, ...rest } = formData || {};
   const options = Object.assign({}, rawOptions || {});
   const type = outboundAuthType && outboundAuthType !== 'none' ? outboundAuthType : null;
   if (!type) {
@@ -91,10 +98,21 @@ export const toEndpointPayload = formData => {
     eventTypes: splitList(eventTypes),
     channels: splitList(channels)
   });
+  delete payload.headers;
   if (Object.keys(options).length) {
     payload.options = options;
   } else if (rawOptions !== undefined) {
     payload.options = {};
   }
   return payload;
+};
+
+export const parseEndpointHeaders = formData => {
+  if (formData?.headers == null || formData.headers === '') {
+    return undefined;
+  }
+  if (typeof formData.headers === 'object') {
+    return formData.headers;
+  }
+  return parseJsonText(formData.headers, {});
 };

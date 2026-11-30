@@ -35,6 +35,10 @@ const locale = {
   Success: 'Success',
   Failed: 'Failed',
   Canceled: 'Canceled',
+  // Default task types
+  TaskTypeWebhookRecoverFailed: 'Recover failed deliveries',
+  TaskTypeWebhookReplayMissing: 'Replay missing deliveries',
+  TaskTypeWebhookImportOpenApi: 'Import OpenAPI events',
   // Messages
   ConfirmCancelTask: 'Are you sure you want to cancel the task?',
   CancelTaskSuccess: 'Task canceled successfully',

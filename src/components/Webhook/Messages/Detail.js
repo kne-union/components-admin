@@ -2,7 +2,8 @@ import { createWithRemoteLoader } from '@kne/remote-loader';
 import Fetch from '@kne/react-fetch';
 import { useIntl } from '@kne/react-intl';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { MailOutlined } from '@ant-design/icons';
+import { App, Space } from 'antd';
+import { ClearOutlined, MailOutlined } from '@ant-design/icons';
 import { defaultColors } from '@kne/react-box';
 import JsonView from '@kne/json-view';
 import '@kne/json-view/dist/index.css';
@@ -17,16 +18,18 @@ import FieldList from '../components/FieldList';
 import WithApplications, { WithList } from '../components/WithApplications';
 import { summarizeAttempts, toSegments } from '../components/stats';
 import { ATTEMPT_STATUS, MESSAGE_STATUS, getStatus } from '../enums';
-import { formatDateTime, formatDuration, getApplicationName, COLUMN_WIDTH } from '../utils';
+import { formatDateTime, formatDuration, getApplicationName, requestApi, COLUMN_WIDTH } from '../utils';
 import { Legend, Metric, Panel, StackBar } from '../../../utils/dashboard/ui';
 import dashboardStyle from '../../../utils/dashboard/dashboard.module.scss';
 import style from '../style.module.scss';
 
 const DetailContent = createWithRemoteLoader({
-  modules: ['components-core:Layout@Page']
+  modules: ['components-core:Layout@Page', 'components-core:Global@usePreset', 'components-core:ConfirmButton']
 })(({ remoteModules, baseUrl, pageProps = {}, data, reload, attempts, reloadAttempts, applications, endpoints }) => {
-  const [Page] = remoteModules;
+  const [Page, usePreset, ConfirmButton] = remoteModules;
+  const { apis, ajax } = usePreset();
   const { formatMessage } = useIntl();
+  const { message } = App.useApp();
   const navigate = useNavigate();
   const applicationName = getApplicationName(applications, data.applicationId);
   const endpointName = id => {
@@ -36,6 +39,14 @@ const DetailContent = createWithRemoteLoader({
   const summary = summarizeAttempts(attempts);
   const segments = toSegments(summary.counts, ATTEMPT_STATUS, formatMessage);
   const targetCount = new Set(attempts.map(item => item.endpointId)).size;
+  const hasPayload = data.payload != null;
+
+  const expunge = async () => {
+    const { ok } = await requestApi(ajax, apis.webhookMessage.expunge, { data: { id: data.id } });
+    if (!ok) return;
+    message.success(formatMessage({ id: 'ExpungeSuccess' }));
+    reload();
+  };
 
   return (
     <Page {...pageProps} title={formatMessage({ id: 'MessageDetail' })} backUrl={`${baseUrl}/messages`} menu={<Menu baseUrl={baseUrl} />}>
@@ -52,8 +63,16 @@ const DetailContent = createWithRemoteLoader({
               { label: formatMessage({ id: 'Application' }), value: applicationName },
               { label: formatMessage({ id: 'CreatedAt' }), value: formatDateTime(data.createdAt) }
             ]}
+            actions={
+              hasPayload ? (
+                <Space wrap>
+                  <ConfirmButton danger icon={<ClearOutlined />} message={formatMessage({ id: 'ExpungeConfirm' })} onClick={expunge}>
+                    {formatMessage({ id: 'ExpungePayload' })}
+                  </ConfirmButton>
+                </Space>
+              ) : null
+            }
           />
-
           <div className={style['metric-strip']}>
             <Metric
               card
@@ -83,9 +102,17 @@ const DetailContent = createWithRemoteLoader({
           </div>
 
           <div className={style['detail-grid']}>
-            <Panel className={style['fill-panel']} title={formatMessage({ id: 'Payload' })} subtitle={formatMessage({ id: 'PayloadCaption' })}>
+            <Panel
+              className={style['fill-panel']}
+              title={formatMessage({ id: 'Payload' })}
+              subtitle={hasPayload ? formatMessage({ id: 'PayloadCaption' }) : formatMessage({ id: 'PayloadExpunged' })}
+            >
               <div className={style['payload-fill']}>
-                <JsonView data={data.payload || {}} collapsedFrom={3} />
+                {hasPayload ? (
+                  <JsonView data={data.payload || {}} collapsedFrom={3} />
+                ) : (
+                  <div className={style['empty-hint']}>{formatMessage({ id: 'PayloadExpunged' })}</div>
+                )}
               </div>
             </Panel>
             <div className={style['side-stack']}>

@@ -1703,15 +1703,28 @@ const mockOidcClient = {
   getIdTokenClaims: () => null
 };
 
+const demoTaskTypes = [
+  { value: 'interview_report', description: '面试报告' },
+  { value: 'data_export', description: '数据导出' },
+  { value: 'email_notification', description: '邮件通知' },
+  { value: 'video_processing', description: '视频处理' },
+  { value: 'data_sync', description: '数据同步' },
+  { value: 'report_generation', description: '报表生成' }
+];
+
+const resolveTaskTypeEnum = () => {
+  const base = typeof taskEnums.taskType === 'function' ? taskEnums.taskType({ locale: 'zh-CN' }) : taskEnums.taskType || [];
+  const merged = [...base];
+  demoTaskTypes.forEach(item => {
+    if (!merged.some(existing => String(existing.value) === String(item.value))) {
+      merged.push(item);
+    }
+  });
+  return merged;
+};
+
 const enums = Object.assign({}, taskEnums, intlAdminEnums, mailGatewayEnums, {
-  taskType: [
-    { value: 'interview_report', description: '面试报告' },
-    { value: 'data_export', description: '数据导出' },
-    { value: 'email_notification', description: '邮件通知' },
-    { value: 'video_processing', description: '视频处理' },
-    { value: 'data_sync', description: '数据同步' },
-    { value: 'report_generation', description: '报表生成' }
-  ],
+  taskType: resolveTaskTypeEnum(),
   messageStatus: [
     { value: 'PENDING', description: '等待执行', type: 'info' },
     { value: 'PROCESSING', description: '处理中', type: 'progress' },

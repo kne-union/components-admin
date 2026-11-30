@@ -4,18 +4,18 @@ import { useNavigate } from 'react-router-dom';
 import { Button, Tooltip } from 'antd';
 import { CheckCircleFilled, ReloadOutlined, SafetyCertificateFilled, WarningOutlined } from '@ant-design/icons';
 import { defaultColors } from '@kne/react-box';
+import Fetch from '@kne/react-fetch';
 import withLocale from '../withLocale';
 import Menu from '../Menu';
 import StatusTag from '../components/StatusTag';
-import WithApplications, { WithList } from '../components/WithApplications';
-import { countBy, toSegments } from '../components/stats';
+import WithApplications from '../components/WithApplications';
+import { toSegments } from '../components/stats';
 import { ENDPOINT_STATUS, MESSAGE_STATUS, getStatus } from '../enums';
 import { formatDateTime, formatPercent, getApplicationName } from '../utils';
 import { Legend, Metric, Panel, RankList, SectionIcon, StackBar } from '../../../utils/dashboard/ui';
 import dashboardStyle from '../../../utils/dashboard/dashboard.module.scss';
 import style from '../style.module.scss';
 
-const SAMPLE_SIZE = 100;
 const SUCCESS_WARN = 0.99;
 const SUCCESS_DANGER = 0.95;
 
@@ -23,17 +23,25 @@ const RANK_COLORS = [defaultColors.Blue, defaultColors.Purple, defaultColors.Gre
 
 const OverviewContent = createWithRemoteLoader({
   modules: ['components-core:Layout@Page']
-})(({ remoteModules, baseUrl, pageProps = {}, applications, endpoints, messages, attempts, reload }) => {
+})(({ remoteModules, baseUrl, pageProps = {}, data, reload, applications = [] }) => {
   const [Page] = remoteModules;
   const { formatMessage } = useIntl();
   const navigate = useNavigate();
 
-  const endpointCounts = countBy(endpoints, item => item.status || 'active');
-  const messageCounts = countBy(messages, item => item.status || 'pending');
-  const attemptCounts = countBy(attempts, item => item.status || 'pending');
+  const messagesByStatus = data?.messages?.byStatus || {};
+  const attemptsByStatus = data?.attempts?.byStatus || {};
+  const endpointsByStatus = data?.endpoints?.byStatus || {};
+  const eventRank = (data?.events?.top || []).map((item, index) => ({
+    key: item.key,
+    label: item.label || item.key,
+    value: item.value,
+    color: RANK_COLORS[index % RANK_COLORS.length]
+  }));
 
-  const finishedAttempts = (attemptCounts.success || 0) + (attemptCounts.failed || 0) + (attemptCounts.retrying || 0);
-  const successRatio = finishedAttempts > 0 ? (attemptCounts.success || 0) / finishedAttempts : null;
+  // 与后端一致：retrying 还在队列里，不算已结束
+  const finished = data?.attempts?.finished ?? (attemptsByStatus.success || 0) + (attemptsByStatus.failed || 0);
+  const successCount = data?.attempts?.successCount ?? attemptsByStatus.success ?? 0;
+  const successRatio = data?.attempts?.successRatio != null ? data.attempts.successRatio : finished > 0 ? successCount / finished : null;
   const successState =
     successRatio == null
       ? undefined
@@ -42,15 +50,14 @@ const OverviewContent = createWithRemoteLoader({
         : successRatio < SUCCESS_WARN
           ? defaultColors.Yellow
           : undefined;
-  const failedMessages = messages.filter(item => item.status === 'failed');
-  const unhealthyEndpoints = endpoints.filter(item => item.status && item.status !== 'active');
 
-  const eventRank = Object.entries(countBy(messages, item => item.type || '-'))
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([key, value], index) => ({ key, label: key, value, color: RANK_COLORS[index % RANK_COLORS.length] }));
+  const failedMessages = data?.attention?.failedMessages || [];
+  const unhealthyEndpoints = data?.attention?.unhealthyEndpoints || [];
 
-  const messageSegments = toSegments(messageCounts, MESSAGE_STATUS, formatMessage);
+  const messageSegments = toSegments(messagesByStatus, MESSAGE_STATUS, formatMessage);
+  const messageTotal = data?.messages?.total ?? Object.values(messagesByStatus).reduce((sum, value) => sum + (Number(value) || 0), 0);
+  const endpointTotal = data?.endpoints?.total ?? Object.values(endpointsByStatus).reduce((sum, value) => sum + (Number(value) || 0), 0);
+  const applicationTotal = data?.applications?.total ?? 0;
 
   const attentionItems = [
     ...unhealthyEndpoints.map(item => ({
@@ -79,7 +86,7 @@ const OverviewContent = createWithRemoteLoader({
                 <SectionIcon icon={<SafetyCertificateFilled />} tone={defaultColors.Blue} />
                 {formatMessage({ id: 'DeliveryHealth' })}
               </h3>
-              <span className={dashboardStyle.sectionCaption}>{formatMessage({ id: 'OverviewCaption' }, { count: messages.length })}</span>
+              <span className={dashboardStyle.sectionCaption}>{formatMessage({ id: 'OverviewCaption' }, { count: messageTotal })}</span>
             </div>
             <Tooltip title={formatMessage({ id: 'Refresh' })}>
               <Button type="text" size="small" icon={<ReloadOutlined />} onClick={reload} aria-label={formatMessage({ id: 'Refresh' })} />
@@ -90,34 +97,34 @@ const OverviewContent = createWithRemoteLoader({
             <Metric
               card
               label={formatMessage({ id: 'DeliverySuccessRate' })}
-              value={successRatio == null ? '-' : formatPercent(attemptCounts.success || 0, finishedAttempts)}
+              value={successRatio == null ? '-' : formatPercent(successCount, finished)}
               state={successState}
-              hint={formatMessage({ id: 'DeliverySuccessHint' }, { success: attemptCounts.success || 0, total: finishedAttempts })}
+              hint={formatMessage({ id: 'DeliverySuccessHint' }, { success: successCount, total: finished })}
             />
             <Metric
               card
               label={formatMessage({ id: 'FailedMessages' })}
-              value={failedMessages.length.toLocaleString()}
-              state={failedMessages.length > 0 ? defaultColors.Red : undefined}
-              hint={formatMessage({ id: 'FailedMessagesHint' }, { total: messages.length })}
+              value={(messagesByStatus.failed || failedMessages.length || 0).toLocaleString()}
+              state={(messagesByStatus.failed || failedMessages.length) > 0 ? defaultColors.Red : undefined}
+              hint={formatMessage({ id: 'FailedMessagesHint' }, { total: messageTotal })}
             />
             <Metric
               card
               label={formatMessage({ id: 'Endpoints' })}
-              value={endpoints.length.toLocaleString()}
-              segments={toSegments(endpointCounts, ENDPOINT_STATUS, formatMessage)}
+              value={endpointTotal.toLocaleString()}
+              segments={toSegments(endpointsByStatus, ENDPOINT_STATUS, formatMessage)}
             />
             <Metric
               card
               label={formatMessage({ id: 'Applications' })}
-              value={applications.length.toLocaleString()}
-              hint={formatMessage({ id: 'ApplicationsHint' }, { count: endpoints.length })}
+              value={applicationTotal.toLocaleString()}
+              hint={formatMessage({ id: 'ApplicationsHint' }, { count: endpointTotal })}
             />
           </div>
 
           <div className={style['overview-grid']}>
             <div className={style['side-stack']}>
-              <Panel title={formatMessage({ id: 'MessageStatus' })} subtitle={formatMessage({ id: 'MessageCount' }, { count: messages.length })}>
+              <Panel title={formatMessage({ id: 'MessageStatus' })} subtitle={formatMessage({ id: 'MessageCount' }, { count: messageTotal })}>
                 {messageSegments.length > 0 ? (
                   <>
                     <StackBar items={messageSegments} />
@@ -169,36 +176,26 @@ const OverviewContent = createWithRemoteLoader({
   );
 });
 
-const Overview = withLocale(props => (
-  <WithApplications>
-    {({ applications, reload: reloadApplications }) => (
-      <WithList api="webhookEndpoint.list" params={{ perPage: SAMPLE_SIZE }}>
-        {({ list: endpoints, reload: reloadEndpoints }) => (
-          <WithList api="webhookMessage.list" params={{ perPage: SAMPLE_SIZE }}>
-            {({ list: messages, reload: reloadMessages }) => (
-              <WithList api="webhookAttempt.list" params={{ perPage: SAMPLE_SIZE }}>
-                {({ list: attempts, reload: reloadAttempts }) => (
-                  <OverviewContent
-                    {...props}
-                    applications={applications}
-                    endpoints={endpoints}
-                    messages={messages}
-                    attempts={attempts}
-                    reload={() => {
-                      reloadApplications();
-                      reloadEndpoints();
-                      reloadMessages();
-                      reloadAttempts();
-                    }}
-                  />
-                )}
-              </WithList>
-            )}
-          </WithList>
+const Overview = withLocale(
+  createWithRemoteLoader({
+    modules: ['components-core:Global@usePreset']
+  })(({ remoteModules, ...props }) => {
+    const [usePreset] = remoteModules;
+    const { apis } = usePreset();
+    const startTime = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    return (
+      <WithApplications>
+        {({ applications }) => (
+          <Fetch
+            {...Object.assign({}, apis.webhookStats.overview, {
+              data: { startTime }
+            })}
+            render={({ data, reload }) => <OverviewContent {...props} applications={applications} data={data || {}} reload={reload} />}
+          />
         )}
-      </WithList>
-    )}
-  </WithApplications>
-));
+      </WithApplications>
+    );
+  })
+);
 
 export default Overview;

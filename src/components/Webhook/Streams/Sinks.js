@@ -14,7 +14,7 @@ import DetailHero from '../components/DetailHero';
 import createCardRenders from '../components/cardRenders';
 import style from '../style.module.scss';
 import { RESOURCE_STATUS, SINK_TYPES, getStatus, toOptions, toPlainOptions } from '../enums';
-import { crudApis, parseJsonText, toJsonText, COLUMN_WIDTH } from '../utils';
+import { crudApis, parseJsonText, requestApi, toJsonText, COLUMN_WIDTH } from '../utils';
 
 const formatWait = value => (value == null ? '-' : `${value}s`);
 
@@ -22,8 +22,63 @@ const SinkList = createWithRemoteLoader({
   modules: ['components-core:Global@usePreset']
 })(({ remoteModules, baseUrl, pageProps = {}, stream }) => {
   const [usePreset] = remoteModules;
-  const { apis } = usePreset();
+  const { apis, ajax } = usePreset();
   const { formatMessage } = useIntl();
+  const sinkApis = crudApis(apis.webhookStream.sink, {
+    extra: { urlParams: { streamId: String(stream.id) } },
+    toPayload: formData =>
+      Object.assign({}, formData, {
+        streamId: stream.id,
+        config: parseJsonText(formData.config, {}),
+        transformation: formData.transformation ? parseJsonText(formData.transformation, null) : undefined
+      })
+  });
+  // 保存时：headers / transformation 走窄接口，其它字段仍走 sink/save
+  sinkApis.save = ({ formData, data }) => ({
+    loader: async () => {
+      const payload = Object.assign({}, formData, {
+        streamId: stream.id,
+        config: parseJsonText(formData.config, {}),
+        transformation:
+          formData.transformation != null && String(formData.transformation).trim() ? parseJsonText(formData.transformation, null) : null
+      });
+      const headers = payload.config?.headers;
+      const configWithoutHeaders = Object.assign({}, payload.config);
+      if (headers) {
+        delete configWithoutHeaders.headers;
+      }
+      const saved = await requestApi(ajax, apis.webhookStream.sink.save, {
+        urlParams: { streamId: String(stream.id) },
+        data: {
+          id: data.id,
+          config: configWithoutHeaders,
+          batchSize: payload.batchSize,
+          maxWaitSecs: payload.maxWaitSecs,
+          status: payload.status,
+          eventTypes: payload.eventTypes
+        }
+      });
+      if (!saved.ok) {
+        throw new Error('save sink failed');
+      }
+      // headers 走窄接口：表单里把 headers 整个删掉时也要用 replace + {} 真正清空
+      const headerRes = await requestApi(ajax, apis.webhookStream.sink.saveHeaders, {
+        urlParams: { streamId: String(stream.id) },
+        data: { id: saved.data?.id ?? data.id, headers: headers && typeof headers === 'object' ? headers : {}, mode: 'replace' }
+      });
+      if (!headerRes.ok) {
+        throw new Error('save sink headers failed');
+      }
+      const transformRes = await requestApi(ajax, apis.webhookStream.sink.saveTransformation, {
+        urlParams: { streamId: String(stream.id) },
+        data: { id: data.id, transformation: payload.transformation }
+      });
+      if (!transformRes.ok) {
+        throw new Error('save sink transformation failed');
+      }
+      return transformRes.data;
+    }
+  });
 
   return (
     <BizUnit
@@ -38,10 +93,7 @@ const SinkList = createWithRemoteLoader({
         },
         pageProps
       )}
-      apis={crudApis(apis.webhookStream.sink, {
-        extra: { urlParams: { streamId: String(stream.id) } },
-        toPayload: formData => Object.assign({}, formData, { streamId: stream.id, config: parseJsonText(formData.config, {}) })
-      })}
+      apis={sinkApis}
       getColumns={() => [
         { name: 'type', width: COLUMN_WIDTH.name, title: formatMessage({ id: 'SinkType' }), renderType: 'main' },
         { name: 'batchSize', width: COLUMN_WIDTH.number, title: formatMessage({ id: 'BatchSize' }) },
@@ -72,6 +124,12 @@ const SinkList = createWithRemoteLoader({
               renderType: 'code',
               json: true,
               tips: formatMessage({ id: 'SinkConfigTips' })
+            },
+            {
+              name: 'transformation',
+              label: formatMessage({ id: 'EnableTransformation' }),
+              renderType: 'code',
+              json: true
             }
           ]}
         />
@@ -84,7 +142,7 @@ const SinkList = createWithRemoteLoader({
         createButtonProps: { children: formatMessage({ id: 'CreateSink' }) },
         formSize: 'default',
         createFormModalProps: { formProps: { data: { batchSize: 100, maxWaitSecs: 5, status: 'active' } } },
-        saveData: item => Object.assign({}, item, { config: toJsonText(item.config) }),
+        saveData: item => Object.assign({}, item, { config: toJsonText(item.config), transformation: toJsonText(item.transformation) }),
         tableProps: Object.assign(
           {
             topArea: tableData => {
