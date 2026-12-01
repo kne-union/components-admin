@@ -6,7 +6,6 @@ import { Space, Tag } from 'antd';
 import { ApiOutlined, KeyOutlined } from '@ant-design/icons';
 import { defaultColors } from '@kne/react-box';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import CopyText from '../components/CopyText';
 import TagList from '../components/TagList';
 import StatusTag from '../components/StatusTag';
@@ -80,7 +79,7 @@ const DetailContent = createWithRemoteLoader({
   const segments = toSegments(Object.keys(byStatus).length ? byStatus : pageSummary.counts, ATTEMPT_STATUS, formatMessage);
 
   return (
-    <Page {...pageProps} title={formatMessage({ id: 'EndpointDetail' })} backUrl={`${baseUrl}/endpoints`} menu={<Menu baseUrl={baseUrl} />}>
+    <Page {...pageProps} title={formatMessage({ id: 'EndpointDetail' })} backUrl={`${baseUrl}/endpoints`}>
       <div className={dashboardStyle.dashboardRoot}>
         <div className={dashboardStyle.section}>
           <DetailHero

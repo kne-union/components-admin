@@ -8,7 +8,6 @@ import { defaultColors } from '@kne/react-box';
 import JsonView from '@kne/json-view';
 import '@kne/json-view/dist/index.css';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import CopyText from '../components/CopyText';
 import TagList from '../components/TagList';
 import StatusTag from '../components/StatusTag';
@@ -49,7 +48,7 @@ const DetailContent = createWithRemoteLoader({
   };
 
   return (
-    <Page {...pageProps} title={formatMessage({ id: 'MessageDetail' })} backUrl={`${baseUrl}/messages`} menu={<Menu baseUrl={baseUrl} />}>
+    <Page {...pageProps} title={formatMessage({ id: 'MessageDetail' })} backUrl={`${baseUrl}/messages`}>
       <div className={dashboardStyle.dashboardRoot}>
         <div className={dashboardStyle.section}>
           <DetailHero

@@ -19,35 +19,41 @@ import CustomDomains from './CustomDomains';
 import Tools from './Tools';
 import Environments from './Environments';
 import ApiKeys from './ApiKeys';
+import Menu from './Menu';
 
 /**
- * Webhook 管理模块（远程模块 components-admin:Webhook），按 baseUrl 挂载子路由
+ * Webhook 管理模块（远程模块 components-admin:Webhook），按 baseUrl 挂载子路由。
+ * 左栏菜单与平台管理一致：根上创建一次，经 sharedPageProps.menu 下发给各子页。
  */
-const Webhook = ({ baseUrl = '', children, ...props }) => {
-  const pageProps = Object.assign({}, props, { baseUrl });
+const Webhook = ({ baseUrl = '', children, pageProps = {}, ...props }) => {
+  const root = (baseUrl || '').replace(/\/$/, '');
+  const menu = <Menu baseUrl={root} />;
+  const sharedPageProps = Object.assign({ menuFixed: true }, props, pageProps, { menu });
+  const shared = { baseUrl: root, pageProps: sharedPageProps };
+
   return (
     <EnvironmentProvider>
       <AppChildrenRouter
         list={[
-          { index: true, element: <Overview {...pageProps} /> },
-          { path: 'applications', element: <Applications {...pageProps} /> },
-          { path: 'endpoints', element: <Endpoints {...pageProps} /> },
-          { path: 'endpoints/detail', element: <EndpointDetail {...pageProps} /> },
-          { path: 'messages', element: <Messages {...pageProps} /> },
-          { path: 'messages/detail', element: <MessageDetail {...pageProps} /> },
-          { path: 'event-types', element: <EventCatalog {...pageProps} /> },
-          { path: 'channels', element: <Channels {...pageProps} /> },
-          { path: 'ingest', element: <IngestSources {...pageProps} /> },
-          { path: 'inbox', element: <Inbox {...pageProps} /> },
-          { path: 'streams', element: <Streams {...pageProps} /> },
-          { path: 'streams/sinks', element: <StreamSinks {...pageProps} /> },
-          { path: 'polling', element: <PollingEndpoints {...pageProps} /> },
-          { path: 'operational', element: <OperationalWebhooks {...pageProps} /> },
-          { path: 'environments', element: <Environments {...pageProps} /> },
-          { path: 'api-keys', element: <ApiKeys {...pageProps} /> },
-          { path: 'portal', element: <PortalSettings {...pageProps} /> },
-          { path: 'domains', element: <CustomDomains {...pageProps} /> },
-          { path: 'tools', element: <Tools {...pageProps} /> }
+          { index: true, element: <Overview {...shared} /> },
+          { path: 'applications', element: <Applications {...shared} /> },
+          { path: 'endpoints', element: <Endpoints {...shared} /> },
+          { path: 'endpoints/detail', element: <EndpointDetail {...shared} /> },
+          { path: 'messages', element: <Messages {...shared} /> },
+          { path: 'messages/detail', element: <MessageDetail {...shared} /> },
+          { path: 'event-types', element: <EventCatalog {...shared} /> },
+          { path: 'channels', element: <Channels {...shared} /> },
+          { path: 'ingest', element: <IngestSources {...shared} /> },
+          { path: 'inbox', element: <Inbox {...shared} /> },
+          { path: 'streams', element: <Streams {...shared} /> },
+          { path: 'streams/sinks', element: <StreamSinks {...shared} /> },
+          { path: 'polling', element: <PollingEndpoints {...shared} /> },
+          { path: 'operational', element: <OperationalWebhooks {...shared} /> },
+          { path: 'environments', element: <Environments {...shared} /> },
+          { path: 'api-keys', element: <ApiKeys {...shared} /> },
+          { path: 'portal', element: <PortalSettings {...shared} /> },
+          { path: 'domains', element: <CustomDomains {...shared} /> },
+          { path: 'tools', element: <Tools {...shared} /> }
         ]}
       >
         {children}

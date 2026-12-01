@@ -13,8 +13,10 @@
       "gender": "M"
     },
     "setting": {
+      "appManagerEnabled": true,
       "appOpsEnabled": true,
-      "mcpEnabled": true
+      "mcpEnabled": true,
+      "webhookEnabled": true
     }
   }
 }

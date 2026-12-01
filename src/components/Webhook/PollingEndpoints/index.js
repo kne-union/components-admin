@@ -3,7 +3,6 @@ import { useIntl } from '@kne/react-intl';
 import { useNavigate } from 'react-router-dom';
 import BizUnit from '@components/BizUnit';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import FormFields from '../FormFields';
 import ActionButton from '../components/ActionButton';
 import CopyText from '../components/CopyText';
@@ -43,7 +42,7 @@ const PollingList = createWithRemoteLoader({
     <BizUnit
       isNext
       name="webhook-polling-list"
-      page={Object.assign({ title: formatMessage({ id: 'PollingEndpoints' }), menu: <Menu baseUrl={baseUrl} /> }, pageProps)}
+      page={Object.assign({}, pageProps, { title: formatMessage({ id: 'PollingEndpoints' }) })}
       apis={Object.assign(
         crudApis(apis.webhookEndpoint, {
           toPayload: formData => Object.assign({}, formData, { kind: 'polling', eventTypes: splitList(formData.eventTypes) })

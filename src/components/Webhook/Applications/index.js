@@ -3,7 +3,6 @@ import { useIntl } from '@kne/react-intl';
 import { useNavigate } from 'react-router-dom';
 import BizUnit from '@components/BizUnit';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import FormFields from '../FormFields';
 import ActionButton from '../components/ActionButton';
 import CopyText from '../components/CopyText';
@@ -36,7 +35,7 @@ const Applications = createWithRemoteLoader({
       <BizUnit
         isNext
         name={`webhook-application-list-${environment?.id || 'all'}`}
-        page={Object.assign({ title: formatMessage({ id: 'Applications' }), menu: <Menu baseUrl={baseUrl} /> }, pageProps)}
+        page={Object.assign({}, pageProps, { title: formatMessage({ id: 'Applications' }) })}
         apis={crudApis(apis.webhookApplication, { toPayload: withEnvironment })}
         getColumns={() => [
           {

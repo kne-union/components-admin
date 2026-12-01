@@ -4,7 +4,6 @@ import { useIntl } from '@kne/react-intl';
 import { useSearchParams } from 'react-router-dom';
 import BizUnit from '@components/BizUnit';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import FormFields from '../FormFields';
 import { PartitionOutlined } from '@ant-design/icons';
 import { defaultColors } from '@kne/react-box';
@@ -90,14 +89,7 @@ const SinkList = createWithRemoteLoader({
       isNext
       name="webhook-sink-list"
       allowKeywordSearch={false}
-      page={Object.assign(
-        {
-          title: formatMessage({ id: 'StreamSinksTitle' }, { name: stream.name || stream.id }),
-          backUrl: `${baseUrl}/streams`,
-          menu: <Menu baseUrl={baseUrl} />
-        },
-        pageProps
-      )}
+      page={Object.assign({}, pageProps, { title: formatMessage({ id: 'StreamSinksTitle' }, { name: stream.name || stream.id }), backUrl: `${baseUrl}/streams` })}
       apis={sinkApis}
       getColumns={() => [
         { name: 'type', width: COLUMN_WIDTH.name, title: formatMessage({ id: 'SinkType' }), renderType: 'main' },

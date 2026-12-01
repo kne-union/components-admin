@@ -2,7 +2,6 @@ import { createWithRemoteLoader } from '@kne/remote-loader';
 import { useIntl } from '@kne/react-intl';
 import BizUnit from '@components/BizUnit';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import FormFields from '../FormFields';
 import createCardRenders from '../components/cardRenders';
 import WithApplications from '../components/WithApplications';
@@ -20,7 +19,7 @@ const ChannelList = createWithRemoteLoader({
     <BizUnit
       isNext
       name="webhook-channel-list"
-      page={Object.assign({ title: formatMessage({ id: 'Channels' }), menu: <Menu baseUrl={baseUrl} /> }, pageProps)}
+      page={Object.assign({}, pageProps, { title: formatMessage({ id: 'Channels' }) })}
       apis={crudApis(apis.webhookChannel)}
       getColumns={() => [
         { name: 'name', width: COLUMN_WIDTH.name, title: formatMessage({ id: 'ChannelName' }), renderType: 'main' },

@@ -3,7 +3,6 @@ import { useIntl } from '@kne/react-intl';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import BizUnit from '@components/BizUnit';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import FormFields from '../FormFields';
 import ActionButton from '../components/ActionButton';
 import CopyText from '../components/CopyText';
@@ -39,7 +38,7 @@ const EndpointList = createWithRemoteLoader({
     <BizUnit
       isNext
       name="webhook-endpoint-list"
-      page={Object.assign({ title: formatMessage({ id: 'Endpoints' }), menu: <Menu baseUrl={baseUrl} /> }, pageProps)}
+      page={Object.assign({}, pageProps, { title: formatMessage({ id: 'Endpoints' }) })}
       apis={Object.assign(crudApis(endpointApis, { toPayload: toEndpointPayload }), {
         setStatus: ({ data }) =>
           Object.assign({}, endpointApis.setStatus, { data: { id: data.id, status: data.status === 'active' ? 'disabled' : 'active' } })
