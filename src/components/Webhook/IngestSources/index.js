@@ -3,7 +3,6 @@ import { useIntl } from '@kne/react-intl';
 import { useNavigate } from 'react-router-dom';
 import BizUnit from '@components/BizUnit';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import FormFields from '../FormFields';
 import ActionButton from '../components/ActionButton';
 import CopyText from '../components/CopyText';
@@ -43,7 +42,7 @@ const IngestSources = createWithRemoteLoader({
       <BizUnit
         isNext
         name="webhook-ingest-source-list"
-        page={Object.assign({ title: formatMessage({ id: 'IngestSources' }), menu: <Menu baseUrl={baseUrl} /> }, pageProps)}
+        page={Object.assign({}, pageProps, { title: formatMessage({ id: 'IngestSources' }) })}
         apis={crudApis(apis.webhookIngest.source)}
         getColumns={() => [
           { name: 'name', width: COLUMN_WIDTH.name, title: formatMessage({ id: 'SourceName' }), renderType: 'main' },

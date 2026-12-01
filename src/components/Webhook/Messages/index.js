@@ -6,7 +6,6 @@ import { App } from 'antd';
 import { RedoOutlined, SendOutlined } from '@ant-design/icons';
 import BizUnit from '@components/BizUnit';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import FormFields from '../FormFields';
 import ActionButton from '../components/ActionButton';
 import CopyText from '../components/CopyText';
@@ -66,7 +65,7 @@ const MessageList = createWithRemoteLoader({
     <BizUnit
       isNext
       name="webhook-message-list"
-      page={Object.assign({ title: formatMessage({ id: 'Messages' }), menu: <Menu baseUrl={baseUrl} /> }, pageProps)}
+      page={Object.assign({}, pageProps, { title: formatMessage({ id: 'Messages' }) })}
       apis={{
         list: apis.webhookMessage.list,
         create: ({ formData }) =>

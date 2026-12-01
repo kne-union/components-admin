@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import Fetch from '@kne/react-fetch';
 import { useIntl } from '@kne/react-intl';
@@ -7,7 +8,9 @@ import { useEnvironment } from '../EnvironmentContext';
 import { normalizeEnvironmentList } from '../utils';
 import style from '../style.module.scss';
 
-/** 侧栏顶部环境切换；选项来自 environment/list */
+const EMPTY_DATA = {};
+
+/** 侧栏顶部环境切换；选项来自 environment/list（外层占位 + 稳定请求配置，避免切页闪跳） */
 const EnvironmentSwitcher = createWithRemoteLoader({
   modules: ['components-core:Global@usePreset']
 })(({ remoteModules }) => {
@@ -15,26 +18,38 @@ const EnvironmentSwitcher = createWithRemoteLoader({
   const { apis } = usePreset();
   const { formatMessage } = useIntl();
   const { current, select, clear } = useEnvironment();
+  const listApi = useMemo(
+    () =>
+      Object.assign({}, apis.webhookEnvironment.list, {
+        transformData: normalizeEnvironmentList
+      }),
+    [apis.webhookEnvironment.list]
+  );
 
   return (
-    <Fetch
-      {...Object.assign({}, apis.webhookEnvironment.list, {
-        transformData: data => normalizeEnvironmentList(data)
-      })}
-      data={{}}
-      render={({ data }) => {
-        const list = data?.pageData || [];
-        const options = list.map(item => ({
-          value: String(item.id),
-          label: item.name || item.uid || String(item.id),
-          env: item
-        }));
-        return (
-          <div className={style['env-switcher']}>
-            <Space size={6} className={style['env-switcher-label']}>
-              <CloudServerOutlined />
-              <Typography.Text type="secondary">{formatMessage({ id: 'CurrentEnvironment' })}</Typography.Text>
-            </Space>
+    <div className={style['env-switcher']}>
+      <Space size={6} className={style['env-switcher-label']}>
+        <CloudServerOutlined />
+        <Typography.Text type="secondary">{formatMessage({ id: 'CurrentEnvironment' })}</Typography.Text>
+      </Space>
+      <Fetch
+        {...listApi}
+        data={EMPTY_DATA}
+        loading={
+          <Select
+            disabled
+            placeholder={formatMessage({ id: 'AllEnvironments' })}
+            style={{ width: '100%' }}
+          />
+        }
+        render={({ data }) => {
+          const list = data?.pageData || [];
+          const options = list.map(item => ({
+            value: String(item.id),
+            label: item.name || item.uid || String(item.id),
+            env: item
+          }));
+          return (
             <Select
               allowClear
               placeholder={formatMessage({ id: 'AllEnvironments' })}
@@ -49,10 +64,10 @@ const EnvironmentSwitcher = createWithRemoteLoader({
               }}
               style={{ width: '100%' }}
             />
-          </div>
-        );
-      }}
-    />
+          );
+        }}
+      />
+    </div>
   );
 });
 

@@ -18,8 +18,8 @@ const Dashboard = createWithRemoteLoader({
     return (
       <Page
         {...pageProps}
-        title={formatMessage({ id: 'Dashboard' })}
-        menu={<MessageMenu baseUrl={baseUrl} />}
+        title={pageProps.title || formatMessage({ id: 'Dashboard' })}
+        menu={pageProps.menu || <MessageMenu baseUrl={baseUrl} />}
         children={
           <div className={style.dashboardRoot}>
             <RealtimeSection apis={apis} ajax={ajax} />

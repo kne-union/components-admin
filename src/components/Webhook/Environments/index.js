@@ -4,7 +4,6 @@ import { App } from 'antd';
 import { DownloadOutlined, UploadOutlined } from '@ant-design/icons';
 import BizUnit from '@components/BizUnit';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import FormFields from '../FormFields';
 import ActionButton from '../components/ActionButton';
 import CopyText from '../components/CopyText';
@@ -138,7 +137,7 @@ const Environments = createWithRemoteLoader({
       <BizUnit
         isNext
         name="webhook-environment-list"
-        page={Object.assign({ title: formatMessage({ id: 'Environments' }), menu: <Menu baseUrl={baseUrl} /> }, pageProps)}
+        page={Object.assign({}, pageProps, { title: formatMessage({ id: 'Environments' }) })}
         apis={Object.assign(crudApis(apis.webhookEnvironment, { toPayload }), {
           list: Object.assign({}, apis.webhookEnvironment.list, {
             transformData: data => normalizeEnvironmentList(data)

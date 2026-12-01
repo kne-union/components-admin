@@ -4,7 +4,6 @@ import { App, Flex, Typography } from 'antd';
 import { CodeOutlined, ImportOutlined } from '@ant-design/icons';
 import BizUnit from '@components/BizUnit';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import FormFields from '../FormFields';
 import openCrudForm from '../openCrudForm';
 import ActionButton from '../components/ActionButton';
@@ -143,7 +142,7 @@ const EventCatalog = createWithRemoteLoader({
       <BizUnit
         isNext
         name="webhook-event-type-list"
-        page={Object.assign({ title: formatMessage({ id: 'EventTypes' }), menu: <Menu baseUrl={baseUrl} /> }, pageProps)}
+        page={Object.assign({}, pageProps, { title: formatMessage({ id: 'EventTypes' }) })}
         apis={crudApis(eventTypeApis, { toPayload: toEventTypePayload })}
         getColumns={() => [
           {

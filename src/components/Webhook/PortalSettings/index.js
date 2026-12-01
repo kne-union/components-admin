@@ -16,7 +16,6 @@ import {
 } from '@ant-design/icons';
 import { defaultColors } from '@kne/react-box';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import FormFields from '../FormFields';
 import FieldList from '../components/FieldList';
 import LinkField from '../components/LinkField';
@@ -103,7 +102,7 @@ const PortalContent = createWithRemoteLoader({
     });
 
   return (
-    <Page {...pageProps} title={formatMessage({ id: 'Portal' })} menu={<Menu baseUrl={baseUrl} />}>
+    <Page {...pageProps} title={formatMessage({ id: 'Portal' })}>
       <div className={dashboardStyle.dashboardRoot}>
         <div className={dashboardStyle.section}>
           <div className={dashboardStyle.sectionHead}>

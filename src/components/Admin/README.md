@@ -2,11 +2,11 @@
 
 ### 概述
 
-超管后台的入口组件：初始化系统、管超级管理员账号，以及用 `AdminLayout` 搭一整套通用后台壳。业务只要把自己的菜单和页面挂上去，用户、文件、消息、平台管理这些公共能力已经内置好了。
+超管后台的入口组件：初始化系统、管超级管理员账号，以及用 `AdminLayout` 搭一整套通用后台壳。业务只要把自己的菜单和页面挂上去，用户管理与平台管理（含文件、消息、认证、密钥、应用等）这些公共能力已经内置好了。
 
 **核心特性**
 
-- **AdminLayout 统一壳**：顶栏内置用户 / 文件 / 消息 / 平台管理；平台管理左栏是「认证管理」（原 OIDC 菜单作二级）、「平台关联」（需 `appOpsEnabled`）和「MCP」（需 `mcpEnabled`：开放能力 allowlist + 当前用户密钥）
+- **AdminLayout 统一壳**：顶栏内置用户 / 平台管理 / Webhook（Webhook 需 `webhookEnabled`）；平台管理左栏为「文件 / 消息 / 认证 / 密钥 / 应用管理 / 平台关联 / MCP」（应用管理需 `appManagerEnabled`，平台关联需 `appOpsEnabled`，MCP 需 `mcpEnabled`）
 - **业务只追加自己的模块**：任务、租户等用 `navigation.list` + `list` 挂上即可，不必再手写公共导航和路由
 - **系统初始化 InitAdmin**：首次部署时引导创建超级管理员，完成后自动进入后台
 - **用户管理**：列表、加用户、改资料与密码、设超管、启停账号，走统一账号接口
@@ -19,7 +19,7 @@
 
 **技术亮点**
 
-- 导航项可按 `getSuperAdminInfo` 下发的 `setting` 显隐（平台关联 `appOpsEnabled`、MCP `mcpEnabled`）
+- 导航项可按 `getSuperAdminInfo` 下发的 `setting` 显隐（Webhook `webhookEnabled`、应用管理 `appManagerEnabled`、平台关联 `appOpsEnabled`、MCP `mcpEnabled`）
 - 与 `AfterAdminUserLoginLayout` 配套：登录态、顶栏、业务页一层布局，避免再套一层 Layout
 
 
@@ -213,18 +213,21 @@ render(<InitAdminExample />);
 | key | 说明 | 远程模块 / 实现 | 显隐 |
 | --- | --- | --- | --- |
 | user | 用户管理 | 本包 `Admin.User` | 始终 |
-| file | 文件管理 | `components-file-manager:FileListPage` | 始终 |
-| message | 消息管理 | `components-admin:MessageManger` | 始终 |
-| platform | 平台管理 | 本包 `PlatformManagement`（左栏：认证管理 / 平台关联 / MCP） | 始终；「平台关联」受 `setting.appOpsEnabled`；「MCP」受 `setting.mcpEnabled` |
+| platform | 平台管理 | 本包 `PlatformManagement` | 始终；左栏子项见下 |
+| webhook | Webhook | 本包 `Webhook` | `setting.webhookEnabled` |
 
-平台管理路由：`{baseUrl}/platform/oidc/*`（原 OidcAdmin 子页）、`{baseUrl}/platform/link/*`（`components-app-manager:PlatformLink`）、`{baseUrl}/platform/mcp`（开放能力 / allowlist）、`{baseUrl}/platform/mcp/keys`（当前用户 MCP 密钥，可被业务客户端复用）。认证管理、MCP 下的子项为二级。`PlatformManagement` 可传 `mcpServerName`（默认 `mcp`）用于安装配置里的 server 名。
+平台管理左栏顺序：文件管理 → 消息管理 → 认证管理 → 密钥管理 → 应用管理 → 平台关联 → MCP。子项显隐：`setting.appManagerEnabled`（应用管理）、`setting.appOpsEnabled`（平台关联）、`setting.mcpEnabled`（MCP）。顶栏 Webhook 在平台管理之后，受 `setting.webhookEnabled` 控制。
+
+平台管理路由：`{baseUrl}/platform/file/*`（`components-file-manager:FileListPage`）、`{baseUrl}/platform/message/*`（本包 `MessageManger`）、`{baseUrl}/platform/oidc/*`（原 OidcAdmin 子页）、`{baseUrl}/platform/signature`（本包 `Signature`）、`{baseUrl}/platform/app-manager/*`（`components-app-manager:List/Detail`）、`{baseUrl}/platform/link/*`（`components-app-manager:PlatformLink`）、`{baseUrl}/platform/mcp` / `mcp/keys`。文件、消息、认证、MCP 下的子项为二级。`PlatformManagement` 可传 `mcpServerName`（默认 `mcp`）用于安装配置里的 server 名。
 
 依赖：`getSuperAdminInfo` 返回 `{ userInfo, setting }`（`@kne/fastify-account` ≥ 2.0.13 + 宿主 `getAdminSetting` / `adminSetting`）。宿主示例：
 
 ```js
 getAdminSetting: ({ fastify }) => ({
+  appManagerEnabled: !!fastify.config.APP_MANAGER_ENABLED,
   appOpsEnabled: !!fastify.config.APP_OPS_ENABLED,
-  mcpEnabled: !!fastify.mcp // 已注册 @kne/fastify-mcp（默认 name=mcp）
+  mcpEnabled: !!fastify.mcp, // 已注册 @kne/fastify-mcp（默认 name=mcp）
+  webhookEnabled: !!fastify.webhook // 已注册 @kne/fastify-webhook
 })
 ```
 

@@ -6,7 +6,6 @@ import { CheckCircleFilled, ReloadOutlined, SafetyCertificateFilled, WarningOutl
 import { defaultColors } from '@kne/react-box';
 import Fetch from '@kne/react-fetch';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import StatusTag from '../components/StatusTag';
 import WithApplications from '../components/WithApplications';
 import { toSegments } from '../components/stats';
@@ -77,7 +76,7 @@ const OverviewContent = createWithRemoteLoader({
   ];
 
   return (
-    <Page {...pageProps} title={formatMessage({ id: 'Overview' })} menu={<Menu baseUrl={baseUrl} />}>
+    <Page {...pageProps} title={formatMessage({ id: 'Overview' })}>
       <div className={dashboardStyle.dashboardRoot}>
         <div className={dashboardStyle.section}>
           <div className={dashboardStyle.sectionHead}>

@@ -2,7 +2,6 @@ import { createWithRemoteLoader } from '@kne/remote-loader';
 import { useIntl } from '@kne/react-intl';
 import BizUnit from '@components/BizUnit';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import FormFields from '../FormFields';
 import CopyText from '../components/CopyText';
 import StatusTag from '../components/StatusTag';
@@ -23,7 +22,7 @@ const CustomDomains = createWithRemoteLoader({
         isNext
         name="webhook-domain-list"
         allowKeywordSearch={false}
-        page={Object.assign({ title: formatMessage({ id: 'CustomDomains' }), menu: <Menu baseUrl={baseUrl} /> }, pageProps)}
+        page={Object.assign({}, pageProps, { title: formatMessage({ id: 'CustomDomains' }) })}
         apis={crudApis(apis.webhookDomain)}
         getColumns={() => [
           { name: 'domain', width: COLUMN_WIDTH.name, title: formatMessage({ id: 'Domain' }), renderType: 'main' },

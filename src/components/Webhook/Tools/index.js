@@ -18,7 +18,6 @@ import { defaultColors } from '@kne/react-box';
 import JsonView from '@kne/json-view';
 import '@kne/json-view/dist/index.css';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import FormFields from '../FormFields';
 import StatusTag from '../components/StatusTag';
 import LinkField from '../components/LinkField';
@@ -170,7 +169,7 @@ const ToolsContent = createWithRemoteLoader({
   );
 
   return (
-    <Page {...pageProps} title={formatMessage({ id: 'Tools' })} menu={<Menu baseUrl={baseUrl} />}>
+    <Page {...pageProps} title={formatMessage({ id: 'Tools' })}>
       <div className={dashboardStyle.dashboardRoot}>
         <div className={dashboardStyle.section}>
           <div className={dashboardStyle.sectionHead}>

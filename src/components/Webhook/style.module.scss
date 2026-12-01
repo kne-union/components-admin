@@ -20,6 +20,8 @@ $mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   gap: 6px;
   padding: 0 4px 8px;
   border-bottom: 1px solid $line;
+  // 占位，避免 Fetch 短暂 loading 时侧栏高度塌缩造成「跳一下」
+  min-height: 68px;
 }
 
 .env-switcher-label {

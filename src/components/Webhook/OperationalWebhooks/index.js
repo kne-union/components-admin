@@ -4,7 +4,6 @@ import { App } from 'antd';
 import { KeyOutlined } from '@ant-design/icons';
 import BizUnit from '@components/BizUnit';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import FormFields from '../FormFields';
 import ActionButton from '../components/ActionButton';
 import CopyText from '../components/CopyText';
@@ -57,7 +56,7 @@ const OperationalWebhooks = createWithRemoteLoader({
         isNext
         name="webhook-operational-list"
         allowKeywordSearch={false}
-        page={Object.assign({ title: formatMessage({ id: 'OperationalWebhooks' }), menu: <Menu baseUrl={baseUrl} /> }, pageProps)}
+        page={Object.assign({}, pageProps, { title: formatMessage({ id: 'OperationalWebhooks' }) })}
         apis={{
           list: operationalApis.list,
           create: ({ formData }) => Object.assign({}, operationalApis.subscribe, { data: toSubmitData(formData) }),

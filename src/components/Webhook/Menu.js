@@ -88,19 +88,23 @@ const toItem = ({ key, path, labelId, Icon, children }, formatMessage, rootPath)
 export const getMenuItems = ({ locale, formatMessage = createFormatMessage(locale || 'zh-CN'), rootPath } = {}) =>
   MENU_LIST.map(item => toItem(item, formatMessage, rootPath));
 
+/**
+ * Webhook 左侧菜单：与 PlatformMenu 相同，根模块创建一次经 pageProps.menu 下发；
+ * 顶部环境切换 + components-core:Menu（不传 defaultOpenKeys，避免切页重绘时分组开合跳动）
+ */
 const Menu = createWithRemoteLoader({
   modules: ['components-core:Menu']
 })(
   withLocale(({ remoteModules, baseUrl }) => {
     const [Menu] = remoteModules;
     const { formatMessage } = useIntl();
+    const root = (baseUrl || '').replace(/\/$/, '');
+    const items = getMenuItems({ formatMessage, rootPath: root });
+
     return (
       <div className={style['menu-with-env']}>
         <EnvironmentSwitcher />
-        <Menu
-          defaultOpenKeys={MENU_LIST.filter(item => item.children).map(item => item.key)}
-          items={getMenuItems({ formatMessage, rootPath: baseUrl || '' })}
-        />
+        <Menu items={items} />
       </div>
     );
   })

@@ -2,7 +2,6 @@ import { createWithRemoteLoader } from '@kne/remote-loader';
 import { useIntl } from '@kne/react-intl';
 import BizUnit from '@components/BizUnit';
 import withLocale from '../withLocale';
-import Menu from '../Menu';
 import ActionButton from '../components/ActionButton';
 import CopyText from '../components/CopyText';
 import RecordDetail from '../components/RecordDetail';
@@ -42,7 +41,7 @@ const Inbox = createWithRemoteLoader({
         isNext
         name="webhook-inbox-list"
         allowKeywordSearch={false}
-        page={Object.assign({ title: formatMessage({ id: 'Inbox' }), menu: <Menu baseUrl={baseUrl} /> }, pageProps)}
+        page={Object.assign({}, pageProps, { title: formatMessage({ id: 'Inbox' }) })}
         apis={{ list: apis.webhookInbox.list }}
         getColumns={() => [
           {
