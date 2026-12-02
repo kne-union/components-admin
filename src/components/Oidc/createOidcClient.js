@@ -336,6 +336,16 @@ const createOidcClient = options => {
     window.location.assign(url.toString());
   };
 
+  /** 回调失败「重新登录」：清本地令牌与未完成授权态，再强制进交互登录页 */
+  const restartLogin = ({ returnTo = '/' } = {}) => {
+    loggingOut = false;
+    unauthorizedHandled = false;
+    setTokenSet(null);
+    window.sessionStorage.removeItem(txKey);
+    window.sessionStorage.removeItem(reloginKey);
+    return login({ returnTo, prompt: 'login' });
+  };
+
   const switchTenant = (tenantId, { returnTo } = {}) => login({ prompt: 'none', tenantId, returnTo });
 
   const getClaims = () => (tokenSet?.accessToken ? decodeJwtPayload(tokenSet.accessToken) : null);
@@ -360,6 +370,7 @@ const createOidcClient = options => {
     config,
     discover,
     login,
+    restartLogin,
     handleCallback,
     refresh,
     logout,

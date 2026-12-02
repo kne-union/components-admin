@@ -378,7 +378,13 @@ const Interaction = createWithRemoteLoader({
           title={title}
           description={formatMessage({ id: 'OidcInvalidInteractionDesc' })}
           actionText={formatMessage({ id: 'OidcBackToLogin' })}
-          onAction={() => (oidc?.login ? oidc.login({ returnTo: '/' }) : window.location.assign(withPublicUrl('/')))}
+          onAction={() =>
+            oidc?.restartLogin
+              ? oidc.restartLogin({ returnTo: '/' })
+              : oidc?.login
+                ? oidc.login({ returnTo: '/', prompt: 'login' })
+                : window.location.assign(withPublicUrl('/'))
+          }
         />
       );
 
