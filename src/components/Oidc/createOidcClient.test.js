@@ -169,6 +169,28 @@ describe('createOidcClient', () => {
     expect(url.searchParams.get('tenant_id')).toBe('tenant-3');
   });
 
+  test('restartLogin clears local tokens and forces interactive login', async () => {
+    window.localStorage.setItem(
+      'kne-oidc:hr-portal:token',
+      JSON.stringify({ accessToken: 'at-1', tokenType: 'bearer', refreshToken: 'rt-1', expiresAt: Date.now() + 60000 })
+    );
+    window.sessionStorage.setItem('kne-oidc:hr-portal:tx', JSON.stringify({ state: 'old' }));
+    window.sessionStorage.setItem('kne-oidc:hr-portal:relogin-at', '1');
+    const client = createClient();
+    expect(client.isAuthenticated()).toBe(true);
+    client.restartLogin({ returnTo: '/home' });
+    await flush();
+    expect(client.isAuthenticated()).toBe(false);
+    expect(window.localStorage.getItem('kne-oidc:hr-portal:token')).toBeNull();
+    expect(window.sessionStorage.getItem('kne-oidc:hr-portal:relogin-at')).toBeNull();
+    const url = new URL(assign.mock.calls[0][0]);
+    expect(url.searchParams.get('prompt')).toBe('login');
+    expect(JSON.parse(window.sessionStorage.getItem('kne-oidc:hr-portal:tx'))).toMatchObject({
+      prompt: 'login',
+      returnTo: '/home'
+    });
+  });
+
   test('refreshes expired access token once for concurrent callers', async () => {
     window.localStorage.setItem(
       'kne-oidc:hr-portal:token',

@@ -69,7 +69,7 @@ const Callback = withOidcClient(
               title={formatMessage({ id: messageIds[0] })}
               description={formatMessage({ id: messageIds[1] })}
               actionText={formatMessage({ id: 'OidcRetryLogin' })}
-              onAction={() => client.login({ returnTo: '/' })}
+              onAction={() => (client.restartLogin ? client.restartLogin({ returnTo: '/' }) : client.login({ returnTo: '/', prompt: 'login' }))}
             />
           ) : (
             <div className={style['callback-loading']}>
