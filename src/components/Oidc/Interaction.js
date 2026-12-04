@@ -26,13 +26,67 @@ const ACCOUNT_STATUS_MESSAGES = {
   12: 'OidcAccountClosed'
 };
 
-const useInteractionSubmit = ({ ajax, uid }) => {
+/** 与 @kne/fastify-oidc messageId 对齐；响应体暂可能只有 msg，故同时匹配中英文文案 */
+const INTERACTION_SESSION_MESSAGE_IDS = ['interactionExpired', 'interactionMismatch', 'interactionPromptMismatch'];
+const INTERACTION_SESSION_MSG_RE =
+  /登录会话已失效|登录会话不匹配|不能执行|login session has expired|login session does not match|cannot perform/i;
+
+const isInteractionSessionLost = resData => {
+  if (resData?.messageId && INTERACTION_SESSION_MESSAGE_IDS.includes(resData.messageId)) {
+    return true;
+  }
+  return INTERACTION_SESSION_MSG_RE.test(String(resData?.msg || resData?.message || ''));
+};
+
+const resumeLogin = oidc => {
+  if (oidc?.restartLogin) {
+    return oidc.restartLogin({ returnTo: '/' });
+  }
+  if (oidc?.login) {
+    return oidc.login({ returnTo: '/', prompt: 'login' });
+  }
+  window.location.assign(withPublicUrl('/'));
+};
+
+/** details 失败或缺少 uid：自动 restartLogin，按钮仅作跳转失败时的兜底 */
+const ExpiredRecovery = ({ title, description, actionText, oidc }) => {
+  const startedRef = useRef(false);
+  useEffect(() => {
+    if (startedRef.current) {
+      return;
+    }
+    startedRef.current = true;
+    resumeLogin(oidc);
+  }, [oidc]);
+  return (
+    <ResultPanel
+      icon={<ExpiredIcon />}
+      title={title}
+      description={description}
+      actionText={actionText}
+      onAction={() => resumeLogin(oidc)}
+    />
+  );
+};
+
+const useInteractionSubmit = ({ ajax, uid, oidc }) => {
   const [loading, setLoading] = useState(false);
+  const { message } = App.useApp();
   const submit = async (api, data) => {
     setLoading(true);
     try {
-      const { data: resData } = await ajax(Object.assign({}, api, { urlParams: { uid }, data: data || {} }));
+      const { data: resData } = await ajax(
+        Object.assign({}, api, { urlParams: { uid }, data: data || {}, showError: false })
+      );
       if (resData.code !== 0) {
+        // 旧 uid / cookie 已失效：不要停在表单上重试，直接开新授权（用户无需清缓存）
+        if (isInteractionSessionLost(resData)) {
+          resumeLogin(oidc);
+          return null;
+        }
+        if (resData.msg) {
+          message.error(resData.msg);
+        }
         return null;
       }
       if (resData.data?.redirectTo) {
@@ -307,7 +361,7 @@ const InteractionInner = createWithRemoteLoader({
   const { ajax, apis: presetApis, oidc } = usePreset();
   const { formatMessage } = useIntl();
   const apis = presetApis.oidc.interaction;
-  const { loading, submit } = useInteractionSubmit({ ajax, uid });
+  const { loading, submit } = useInteractionSubmit({ ajax, uid, oidc });
   const stepProps = { data, apis, submit, loading };
   const promptName = data.prompt?.name;
   // 本系统自己登录：不提示「登录到 xx」，也不提供取消（取消只对其它 client / 子项目跳转过来有意义）
@@ -371,20 +425,13 @@ const Interaction = createWithRemoteLoader({
       const { formatMessage } = useIntl();
       const [searchParams] = useSearchParams();
       const uid = uidProp || searchParams.get('uid');
-      // 会话已失效时无法得知发起登录的 client：有本系统 oidc 客户端就重新发起登录，否则回首页由应用自行拉起登录
+      // 会话已失效：自动 restartLogin 开新授权；按钮仅兜底。勿让用户停在旧 uid 上重试或手动清缓存
       const renderExpired = title => (
-        <ResultPanel
-          icon={<ExpiredIcon />}
+        <ExpiredRecovery
           title={title}
           description={formatMessage({ id: 'OidcInvalidInteractionDesc' })}
           actionText={formatMessage({ id: 'OidcBackToLogin' })}
-          onAction={() =>
-            oidc?.restartLogin
-              ? oidc.restartLogin({ returnTo: '/' })
-              : oidc?.login
-                ? oidc.login({ returnTo: '/', prompt: 'login' })
-                : window.location.assign(withPublicUrl('/'))
-          }
+          oidc={oidc}
         />
       );
 
@@ -393,7 +440,7 @@ const Interaction = createWithRemoteLoader({
           <LoginOuterContainer title={systemName} logo={systemLogo} leftInner={loginLeftInner}>
             {uid ? (
               <Fetch
-                {...Object.assign({}, apis.oidc.interaction.details)}
+                {...Object.assign({}, apis.oidc.interaction.details, { showError: false })}
                 urlParams={{ uid }}
                 error={() => renderExpired(formatMessage({ id: 'OidcInvalidInteraction' }))}
                 render={({ data }) => (
