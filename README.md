@@ -6688,7 +6688,7 @@ IdP 登录交互页，路由路径需与 fastify-oidc 的 `interactionPage`（�
 
 租户开启短信 MFA 时（prompt 为 `mfa`），交互详情带 `mfa: { method, tenantId, maxAge, phoneMissing, phoneMasked, resendAfter }`：进入该步骤时自动向脱敏手机号发送验证码（`resendAfter` 大于 0 说明刚发过，不再重复发送），用 6 位 OTP 输入框填写，填满即自动验证（也可手动点「验证」），未收到可在倒计时结束后「重新发送」；`phoneMissing` 为 `true` 时提示未绑定手机号，点「返回应用」以 `access_denied` 结束本次登录。
 
-登录会话失效（uid 过期 / 已使用）或缺少 uid 时显示「登录会话已失效」与「返回登录」：有 `preset.oidc` 时调用 `oidc.login({ returnTo: '/' })` 重新发起登录，否则跳回应用首页。
+登录会话失效（uid 过期 / 已使用）或缺少 uid，以及在交互页提交 login/tenant/mfa/consent 时服务端返回会话失效类错误时：自动调用 `oidc.restartLogin({ returnTo: '/' })`（清本地令牌与未完成授权态并 `prompt=login` 重新授权）；无 `restartLogin` 时回退为 `oidc.login({ returnTo: '/', prompt: 'login' })`；无 oidc 客户端则跳回应用首页。失效页仍保留「返回登录」按钮作跳转失败时的兜底。用户无需手动清 cookie / 缓存。
 
 #### Callback
 
