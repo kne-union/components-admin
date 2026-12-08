@@ -21,6 +21,8 @@ const InstallMcp = createWithRemoteLoader({
     const { formatMessage } = useIntl();
     const { global: userInfo } = useGlobalContext('userInfo');
     const selfName = userInfo?.nickname || userInfo?.email || userInfo?.phone || '';
+    // preset.apiUrl 优先；否则用 ajax baseURL（同源空串时由 buildMcpUrl 补 origin+/api/v1）
+    const resolvedApiUrl = apiUrl || ajax?.defaults?.baseURL || '';
 
     return (
       <Button
@@ -35,7 +37,7 @@ const InstallMcp = createWithRemoteLoader({
               <InstallMcpContent
                 ajax={ajax}
                 createApi={createApi || apis.mcp?.keys?.create}
-                apiUrl={apiUrl}
+                apiUrl={resolvedApiUrl}
                 message={message}
                 serverName={serverName}
                 selectUser={selectUser}
