@@ -1,6 +1,20 @@
 export const TOKEN_PLACEHOLDER = 'YOUR_MCP_TOKEN';
 
-export const buildMcpUrl = apiUrl => `${String(apiUrl || '').replace(/\/+$/, '')}/mcp`;
+/**
+ * 组装客户端可直连的 MCP Streamable HTTP 地址。
+ * Cursor 等远程 MCP 需要绝对 URL；apiUrl 为空或相对路径时用当前页 origin 补全，默认挂在 /api/v1。
+ * @param {string} [apiUrl] 接口根（通常含 /api/v1），可为空、相对或绝对
+ */
+export const buildMcpUrl = apiUrl => {
+  let base = String(apiUrl || '').trim().replace(/\/+$/, '');
+  const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '';
+  if (!base) {
+    base = origin ? `${origin}/api/v1` : '/api/v1';
+  } else if (base.startsWith('/') && origin) {
+    base = `${origin}${base}`;
+  }
+  return `${base}/mcp`;
+};
 
 /** MCP 凭证：Bearer <keyId>.<secret> */
 export const buildMcpToken = ({ id, secret, keyId, appId, secretKey }) => `${id || keyId || appId}.${secret || secretKey}`;

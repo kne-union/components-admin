@@ -35,7 +35,7 @@ export const getBuiltinAdminNav = (baseUrl, formatMessage, { webhookEnabled } = 
     }
   ].filter(Boolean);
 
-export const getBuiltinAdminRoutes = (baseUrl, pageProps) => [
+export const getBuiltinAdminRoutes = (baseUrl, pageProps, { mcpServerName } = {}) => [
   {
     path: 'user/*',
     element: (
@@ -46,7 +46,7 @@ export const getBuiltinAdminRoutes = (baseUrl, pageProps) => [
   },
   {
     path: 'platform/*',
-    element: <PlatformManagement baseUrl={`${baseUrl}/platform`} pageProps={pageProps} />
+    element: <PlatformManagement baseUrl={`${baseUrl}/platform`} pageProps={pageProps} mcpServerName={mcpServerName} />
   },
   {
     path: 'webhook/*',
@@ -57,7 +57,7 @@ export const getBuiltinAdminRoutes = (baseUrl, pageProps) => [
 const AdminLayout = createWithRemoteLoader({
   modules: ['components-core:Global@useGlobalContext']
 })(
-  withLocale(({ remoteModules, baseUrl = '/admin', defaultTitle, indexPath = 'user', navigation, list = [], pageProps, children, ...props }) => {
+  withLocale(({ remoteModules, baseUrl = '/admin', defaultTitle, indexPath = 'user', navigation, list = [], pageProps, mcpServerName, children, ...props }) => {
     const [useGlobalContext] = remoteModules;
     const { formatMessage } = useIntl();
     const { global } = useGlobalContext('userInfo');
@@ -82,7 +82,7 @@ const AdminLayout = createWithRemoteLoader({
         element: <Navigate to={targetIndex} replace />
       },
       ...list.filter(Boolean),
-      ...getBuiltinAdminRoutes(baseUrl, pageProps)
+      ...getBuiltinAdminRoutes(baseUrl, pageProps, { mcpServerName })
     ];
 
     return (
