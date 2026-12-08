@@ -56,6 +56,10 @@ const ExpiredRecovery = ({ title, description, actionText, oidc }) => {
       return;
     }
     startedRef.current = true;
+    // 用户已 SPA 离开交互页（如点了注册）：勿再 restartLogin，否则会把注册页打回登录
+    if (!window.location.pathname.includes('oidc-interaction')) {
+      return;
+    }
     resumeLogin(oidc);
   }, [oidc]);
   return (
