@@ -1,11 +1,20 @@
 import style from './style.module.scss';
 import { Checkbox, Col, Row, Space, Button, Flex } from 'antd';
 import { useState } from 'react';
-import useNavigate from '@kne/use-refer-navigate';
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import commonStyle from '../style.module.scss';
 import { useIntl } from '@kne/react-intl';
 import withLocale from '../withLocale';
+import { withPublicUrl } from '../../../utils/publicUrl';
+
+/** OIDC 交互页内 SPA 跳到 /account/* 会卸载 Interaction 并触发重新授权；注册/找回须整页打开 */
+const goPublicAccountPage = url => {
+  if (!url) {
+    return;
+  }
+  const target = /^https?:\/\//i.test(url) ? url : withPublicUrl(url);
+  window.location.assign(target);
+};
 
 export const LOGIN_REMEMBER_ACCOUNT = 'LOGIN_REMEMBER_ACCOUNT';
 const LoginInner = createWithRemoteLoader({
@@ -23,7 +32,6 @@ const LoginInner = createWithRemoteLoader({
     p
   );
   const [rememberUser, setRememberUser] = useState(false);
-  const navigate = useNavigate();
   const [FormInfo] = remoteModules;
   const { Form, SubmitButton, fields } = FormInfo;
   const { Input } = fields;
@@ -70,7 +78,7 @@ const LoginInner = createWithRemoteLoader({
                   type="link"
                   size="small"
                   onClick={() => {
-                    navigate(registerUrl);
+                    goPublicAccountPage(registerUrl);
                   }}>
                   {formatMessage({ id: 'RegisterBtn' })}
                 </Button>
@@ -81,7 +89,7 @@ const LoginInner = createWithRemoteLoader({
                   type="link"
                   size="small"
                   onClick={() => {
-                    navigate(forgetUrl);
+                    goPublicAccountPage(forgetUrl);
                   }}>
                   {formatMessage({ id: 'ForgetPassword' })}
                 </Button>

@@ -6,6 +6,13 @@ import { registerOidcClient } from '../../utils/accountLogout';
 const SILENT_LOGIN_ERRORS = ['login_required', 'interaction_required', 'consent_required', 'account_selection_required'];
 const RELOGIN_GUARD_MS = 10 * 1000;
 const AUTH_FLOW_PATHS = ['/oidc-callback', '/oidc-interaction'];
+/** 未登录可访问的账号页：401 时不要自动 login()，否则注册/找回会被打回交互登录页 */
+const PUBLIC_ACCOUNT_PATH_RE = /\/account\/(register|forget|reset-password)(\/|$)/;
+
+const isAuthFlowOrPublicAccountPath = () => {
+  const path = window.location.pathname;
+  return AUTH_FLOW_PATHS.some(item => path.endsWith(item)) || PUBLIC_ACCOUNT_PATH_RE.test(path);
+};
 
 const readJson = (storage, key) => {
   try {
@@ -275,7 +282,7 @@ const createOidcClient = options => {
    * - 登录流程页（回调 / 交互）自身的 401 不处理，避免打断正在进行的登录，仅屏蔽报错
    */
   const relogin = () => {
-    if (unauthorizedHandled || AUTH_FLOW_PATHS.some(path => window.location.pathname.endsWith(path))) {
+    if (unauthorizedHandled || isAuthFlowOrPublicAccountPath()) {
       return true;
     }
     unauthorizedHandled = true;
