@@ -57,9 +57,13 @@ const Login = () => {
   };
 
   return (
-    <LoginOuterContainer title={systemName} logo={systemLogo} leftInner={loginLeftInner}>
+    <LoginOuterContainer
+      title={systemName}
+      logo={systemLogo}
+      leftInner={loginLeftInner}
+      contentAlign="center"
+      overlay={allowLanguageSwitch ? <Language colorful={false} /> : null}>
       {renderInner()}
-      {allowLanguageSwitch && <Language colorful={false} className={style['language']} />}
     </LoginOuterContainer>
   );
 };

@@ -105,7 +105,7 @@ const CustomComponents = createWithRemoteLoader({
     'components-thirdparty:LiveComponentView'
   ]
 })(
-  withLocale(({ remoteModules, tenant, reload }) => {
+  withLocale(({ remoteModules, tenant, reload, readOnly = false }) => {
     const [usePreset, Table, FormInfo, useModal, LiveComponentView] = remoteModules;
     const { formatMessage } = useIntl();
     const { apis, ajax } = usePreset();
@@ -132,55 +132,57 @@ const CustomComponents = createWithRemoteLoader({
 
     return (
       <Flex vertical gap={8}>
-        <Flex justify="flex-end">
-          <Button
-            type="primary"
-            size="small"
-            onClick={() => {
-              const modalApi = modal({
-                title: formatMessage({ id: 'AddCustomComponent' }),
-                size: 'large',
-                wrapClassName: style['modal-wrap'],
-                classNames: {
-                  wrapper: style['modal-wrap']
-                },
-                children: ({ childrenRef }) => <LiveComponent ref={childrenRef} />,
-                onConfirm: async (e, { childrenRef }) => {
-                  const content = childrenRef.current.getValue();
-                  formModal({
-                    title: formatMessage({ id: 'AddCustomComponent' }),
-                    size: 'small',
-                    formProps: {
-                      onSubmit: async formData => {
-                        const { data: resData } = await ajax(
-                          Object.assign({}, apis.tenantAdmin.appendCustomComponent, {
-                            data: {
-                              tenantId: tenant.id,
-                              customComponent: Object.assign({}, formData, {
-                                content
-                              })
-                            }
-                          })
-                        );
+        {!readOnly && (
+          <Flex justify="flex-end">
+            <Button
+              type="primary"
+              size="small"
+              onClick={() => {
+                const modalApi = modal({
+                  title: formatMessage({ id: 'AddCustomComponent' }),
+                  size: 'large',
+                  wrapClassName: style['modal-wrap'],
+                  classNames: {
+                    wrapper: style['modal-wrap']
+                  },
+                  children: ({ childrenRef }) => <LiveComponent ref={childrenRef} />,
+                  onConfirm: async (e, { childrenRef }) => {
+                    const content = childrenRef.current.getValue();
+                    formModal({
+                      title: formatMessage({ id: 'AddCustomComponent' }),
+                      size: 'small',
+                      formProps: {
+                        onSubmit: async formData => {
+                          const { data: resData } = await ajax(
+                            Object.assign({}, apis.tenantAdmin.appendCustomComponent, {
+                              data: {
+                                tenantId: tenant.id,
+                                customComponent: Object.assign({}, formData, {
+                                  content
+                                })
+                              }
+                            })
+                          );
 
-                        if (resData.code !== 0) {
-                          return false;
+                          if (resData.code !== 0) {
+                            return false;
+                          }
+                          message.success(formatMessage({ id: 'AddSuccess' }));
+                          modalApi.close();
+                          reload();
                         }
-                        message.success(formatMessage({ id: 'AddSuccess' }));
-                        modalApi.close();
-                        reload();
-                      }
-                    },
-                    children: <CustomComponentFormInner />
-                  });
-                  return false;
-                }
-              });
-            }}
-          >
-            {formatMessage({ id: 'AddCustomComponent' })}
-          </Button>
-        </Flex>
+                      },
+                      children: <CustomComponentFormInner />
+                    });
+                    return false;
+                  }
+                });
+              }}
+            >
+              {formatMessage({ id: 'AddCustomComponent' })}
+            </Button>
+          </Flex>
+        )}
         <Table
           rowKey="key"
           dataSource={customComponents}
@@ -224,6 +226,7 @@ const CustomComponents = createWithRemoteLoader({
                   },
                   {
                     children: formatMessage({ id: 'Edit' }),
+                    hidden: readOnly,
                     onClick: () =>
                       openWithDetail(item, ({ data, close }) => ({
                         title: formatMessage({ id: 'Edit' }),
@@ -265,6 +268,7 @@ const CustomComponents = createWithRemoteLoader({
                   },
                   {
                     children: formatMessage({ id: 'Copy' }),
+                    hidden: readOnly,
                     onClick: async () => {
                       const { data: resData } = await ajax(
                         Object.assign({}, apis.tenantAdmin.copyCustomComponent, {
@@ -284,6 +288,7 @@ const CustomComponents = createWithRemoteLoader({
                   {
                     children: formatMessage({ id: 'Delete' }),
                     confirm: true,
+                    hidden: readOnly,
                     onClick: async () => {
                       const { data: resData } = await ajax(
                         Object.assign({}, apis.tenantAdmin.removeCustomComponent, {

@@ -3,6 +3,7 @@ import { useState, useMemo } from 'react';
 import { Flex } from 'antd';
 import get from 'lodash/get';
 import { isManagedTenant } from '@components/Tenant';
+import ManagedTenantAlert from '@components/Tenant/ManagedTenantAlert';
 import withLocale from '../../withLocale';
 import { useIntl } from '@kne/react-intl';
 import Args from './Args';
@@ -130,9 +131,11 @@ const Setting = createWithRemoteLoader({
             />
           </div>
           <div className={style['setting-content']}>
+            {managed && <ManagedTenantAlert />}
             <Content
               tenant={tenant}
               reload={reload}
+              readOnly={managed}
               languageOptionsApi={languageOptionsApi}
               showBuiltinLanguageOptions={showBuiltinLanguageOptions}
             />

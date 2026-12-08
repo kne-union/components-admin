@@ -149,7 +149,35 @@ const SmtpView = createWithRemoteLoader({
 
   return (
     <Flex vertical gap={12}>
-      {!data.enabled && <Alert type="warning" showIcon message={formatMessage({ id: 'SmtpDisabledTips' })} />}
+      <Flex align="flex-start" justify="space-between" gap={12}>
+        <div style={{ flex: 1, minWidth: 0 }}>{!data.enabled && <Alert type="warning" showIcon message={formatMessage({ id: 'SmtpDisabledTips' })} />}</div>
+        {hasEdit ? (
+          <Flex gap={8} flex="none">
+            <Button
+              danger
+              onClick={() => {
+                confirmModal({
+                  danger: true,
+                  title: formatMessage({ id: 'RemoveSmtp' }),
+                  message: formatMessage({ id: 'RemoveSmtpConfirm' }),
+                  onConfirm: async () => {
+                    const { data: resData } = await ajax(createRequest(apis.smtpRemove, tenantId));
+                    if (resData.code !== 0) {
+                      return false;
+                    }
+                    message.success(formatMessage({ id: 'RemoveSuccess' }));
+                    onSuccess && onSuccess();
+                  }
+                });
+              }}>
+              {formatMessage({ id: 'RemoveSmtp' })}
+            </Button>
+            <Button type="primary" icon={<FormOutlined />} onClick={onEdit}>
+              {formatMessage({ id: 'Edit' })}
+            </Button>
+          </Flex>
+        ) : null}
+      </Flex>
       <Descriptions
         column={1}
         size="small"
@@ -168,33 +196,6 @@ const SmtpView = createWithRemoteLoader({
           { key: 'fromAddress', label: formatMessage({ id: 'FromAddress' }), children: data.fromAddress || '-' }
         ]}
       />
-      {hasEdit && (
-        <Flex justify="flex-end" gap={8}>
-          <Button
-            danger
-            onClick={() => {
-              confirmModal({
-                danger: true,
-                title: formatMessage({ id: 'RemoveSmtp' }),
-                message: formatMessage({ id: 'RemoveSmtpConfirm' }),
-                onConfirm: async () => {
-                  const { data: resData } = await ajax(createRequest(apis.smtpRemove, tenantId));
-                  if (resData.code !== 0) {
-                    return false;
-                  }
-                  message.success(formatMessage({ id: 'RemoveSuccess' }));
-                  onSuccess && onSuccess();
-                }
-              });
-            }}
-          >
-            {formatMessage({ id: 'RemoveSmtp' })}
-          </Button>
-          <Button type="primary" icon={<FormOutlined />} onClick={onEdit}>
-            {formatMessage({ id: 'Edit' })}
-          </Button>
-        </Flex>
-      )}
     </Flex>
   );
 });

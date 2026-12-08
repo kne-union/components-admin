@@ -102,6 +102,8 @@ const TenantSelectContent = createWithRemoteLoader({
   const { apis, ajax, oidc } = usePreset();
   const { global: userInfo } = useGlobalContext('userInfo');
   const [switchingId, setSwitchingId] = useState(null);
+  // mock oidc.switchTenant 不整页跳转时，用来触发重渲染以刷新「当前租户」角标
+  const [, setTenantTick] = useState(0);
 
   return (
     <Flex vertical gap={24} className={classnames(style.content, { [style.contentEmbedded]: embedded })}>
@@ -127,18 +129,22 @@ const TenantSelectContent = createWithRemoteLoader({
             if (item.status !== 'open' || switchingId) {
               return;
             }
+            setSwitchingId(item.tenantId);
+            // 始终写默认租户（幂等）。令牌已是「当前租户」时也不能跳过：
+            // session/token 与 tenant_user_default 可能不一致（如默认指向已软删租户）。
+            const { data: resData } = await ajax(Object.assign({}, apis.tenant.switchDefaultTenant, { data: { tenantId: item.tenantId } }));
+            if (resData.code !== 0) {
+              setSwitchingId(null);
+              return;
+            }
             if (isCurrentTenant(item)) {
               window.location.href = withPublicUrl(tenantPath);
               return;
             }
-            setSwitchingId(item.tenantId);
-            // OIDC 下当前租户由令牌决定，换租户需重新签发令牌
             if (usesTokenTenant(oidc, item)) {
-              oidc.switchTenant(item.tenantId, { returnTo: withPublicUrl(tenantPath) });
-              return;
-            }
-            const { data: resData } = await ajax(Object.assign({}, apis.tenant.switchDefaultTenant, { data: { tenantId: item.tenantId } }));
-            if (resData.code !== 0) {
+              await Promise.resolve(oidc.switchTenant(item.tenantId, { returnTo: withPublicUrl(tenantPath) }));
+              // 真实 OIDC 会导航离开；mock 留在页内时结束 loading 并刷新角标
+              setTenantTick(v => v + 1);
               setSwitchingId(null);
               return;
             }

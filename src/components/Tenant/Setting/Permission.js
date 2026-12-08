@@ -42,10 +42,10 @@ const PermissionInner = createWithRemoteLoader({
   };
   const sharedGroupPermissions = {
     list: true,
-    create: allowSharedGroupCreate,
-    save: allowSharedGroupEdit,
-    setStatus: allowSharedGroupEdit,
-    remove: allowSharedGroupRemove,
+    create: !managed && allowSharedGroupCreate,
+    save: !managed && allowSharedGroupEdit,
+    setStatus: !managed && allowSharedGroupEdit,
+    remove: !managed && allowSharedGroupRemove,
     permissionList: true,
     orgList: true,
     userList: true
@@ -94,7 +94,9 @@ const PermissionInner = createWithRemoteLoader({
         )}
         {activeKey === 'sharedGroup' && (
           <Permissions request={['setting:permission:shared-group:view']} type="error">
+            {managed && <ManagedTenantAlert />}
             <SharedGroup
+              readOnly={managed}
               apis={transform(
                 Object.assign({}, apis.tenant.sharedGroup, {
                   permissionList: apis.tenant.permission.list,

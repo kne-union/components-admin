@@ -8,12 +8,6 @@
   align-self: center;
 }
 
-.language {
-  position: absolute;
-  top: 16px;
-  right: 24px;
-}
-
 .current-user {
   padding: 8px 12px;
   border-radius: 8px;
@@ -22,6 +16,14 @@
 
 .scope-list {
   margin-top: 8px;
+}
+
+.consent {
+  width: 100%;
+}
+
+.consent-actions {
+  width: 100%;
 }
 
 .tenant-list {

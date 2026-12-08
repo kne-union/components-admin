@@ -2,12 +2,24 @@ import { renderTemplate } from '@kne/message-template';
 import { buildExampleProps, getTemplateVariables } from '@components/MessageManger/utils';
 import messageMangerData from './message-manger-data.json';
 
+// 示例默认已配置 SMTP，便于直接看详情态；移除后仍可回到空态
+const DEFAULT_SMTP = {
+  enabled: true,
+  host: 'smtp.exmail.qq.com',
+  port: 465,
+  secure: true,
+  user: 'noreply@leapin-ai.com',
+  pass: 'mock-smtp-pass',
+  fromName: 'Leapin',
+  fromAddress: 'noreply@leapin-ai.com'
+};
+
 // 示例内按租户保存 SMTP 与自定义模版，刷新页面后重置
 const stores = {};
 const getStore = tenantId => {
   const key = tenantId || 'current';
   if (!stores[key]) {
-    stores[key] = { smtp: null, templates: {} };
+    stores[key] = { smtp: Object.assign({}, DEFAULT_SMTP), templates: {} };
   }
   return stores[key];
 };

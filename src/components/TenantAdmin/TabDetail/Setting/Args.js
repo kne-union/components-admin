@@ -82,7 +82,7 @@ const parseEnvTextToArgs = text => {
 const Args = createWithRemoteLoader({
   modules: ['components-core:Global@usePreset', 'components-core:TablePage@Table', 'components-core:FormInfo']
 })(
-  withLocale(({ remoteModules, tenant, reload }) => {
+  withLocale(({ remoteModules, tenant, reload, readOnly = false }) => {
     const [usePreset, Table, FormInfo] = remoteModules;
     const { formatMessage } = useIntl();
     const { apis, ajax } = usePreset();
@@ -141,50 +141,52 @@ const Args = createWithRemoteLoader({
 
     return (
       <Flex vertical gap={8}>
-        <Flex justify="flex-end">
-          <Button
-            type="primary"
-            size="small"
-            onClick={() => {
-              formModal({
-                title: formatMessage({ id: 'AddEnvironmentVariable' }),
-                size: 'large',
-                children: <EnvTextField />,
-                formProps: {
-                  data: { envText: '' },
-                  onSubmit: async formData => {
-                    const nextArgs = parseEnvTextToArgs(formData.envText);
-                    if (!nextArgs.length) {
-                      message.error(formatMessage({ id: 'EnvTextEmpty' }));
-                      return false;
+        {!readOnly && (
+          <Flex justify="flex-end">
+            <Button
+              type="primary"
+              size="small"
+              onClick={() => {
+                formModal({
+                  title: formatMessage({ id: 'AddEnvironmentVariable' }),
+                  size: 'large',
+                  children: <EnvTextField />,
+                  formProps: {
+                    data: { envText: '' },
+                    onSubmit: async formData => {
+                      const nextArgs = parseEnvTextToArgs(formData.envText);
+                      if (!nextArgs.length) {
+                        message.error(formatMessage({ id: 'EnvTextEmpty' }));
+                        return false;
+                      }
+                      const existingKeys = new Set((args || []).map(item => item.key));
+                      const duplicated = nextArgs.map(item => item.key).filter(key => existingKeys.has(key));
+                      if (duplicated.length) {
+                        message.error(formatMessage({ id: 'EnvKeyExists' }, { keys: duplicated.join(', ') }));
+                        return false;
+                      }
+                      const { data: resData } = await ajax(
+                        Object.assign({}, apis.tenantAdmin.appendArgs, {
+                          data: {
+                            tenantId: tenant.id,
+                            args: nextArgs
+                          }
+                        })
+                      );
+                      if (resData.code !== 0) {
+                        return false;
+                      }
+                      message.success(formatMessage({ id: 'AddSuccess' }));
+                      reload();
                     }
-                    const existingKeys = new Set((args || []).map(item => item.key));
-                    const duplicated = nextArgs.map(item => item.key).filter(key => existingKeys.has(key));
-                    if (duplicated.length) {
-                      message.error(formatMessage({ id: 'EnvKeyExists' }, { keys: duplicated.join(', ') }));
-                      return false;
-                    }
-                    const { data: resData } = await ajax(
-                      Object.assign({}, apis.tenantAdmin.appendArgs, {
-                        data: {
-                          tenantId: tenant.id,
-                          args: nextArgs
-                        }
-                      })
-                    );
-                    if (resData.code !== 0) {
-                      return false;
-                    }
-                    message.success(formatMessage({ id: 'AddSuccess' }));
-                    reload();
                   }
-                }
-              });
-            }}
-          >
-            {formatMessage({ id: 'AddEnvironmentVariable' })}
-          </Button>
-        </Flex>
+                });
+              }}
+            >
+              {formatMessage({ id: 'AddEnvironmentVariable' })}
+            </Button>
+          </Flex>
+        )}
         <Table
           rowKey="key"
           dataSource={args}
@@ -227,6 +229,7 @@ const Args = createWithRemoteLoader({
                   {
                     children: formatMessage({ id: 'Delete' }),
                     confirm: true,
+                    hidden: readOnly,
                     onClick: async () => {
                       const { data: resData } = await ajax(
                         Object.assign({}, apis.tenantAdmin.removeArg, {

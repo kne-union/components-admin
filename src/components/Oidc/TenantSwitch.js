@@ -15,19 +15,32 @@ const TenantSwitch = withOidcClient(
   })(
     withLocale(({ remoteModules, client, api, returnTo, children, ...props }) => {
       const [usePreset] = remoteModules;
-      const { apis } = usePreset();
+      const { apis, ajax } = usePreset();
       const { formatMessage } = useIntl();
       const [switching, setSwitching] = useState(false);
       const currentTenantId = client.getTenantId();
 
-      const switchTenant = tenantId => {
-        if (!tenantId || String(tenantId) === String(currentTenantId)) {
+      const switchTenant = async tenantId => {
+        if (!tenantId) {
           return;
         }
+        const alreadyCurrent = String(tenantId) === String(currentTenantId);
         setSwitching(true);
-        return Promise.resolve(client.switchTenant(tenantId, { returnTo })).finally(() => {
+        try {
+          // 始终写默认租户；令牌已是该租户时也要补齐 tenant_user_default
+          if (apis?.tenant?.switchDefaultTenant && ajax) {
+            const { data: resData } = await ajax(Object.assign({}, apis.tenant.switchDefaultTenant, { data: { tenantId } }));
+            if (resData?.code !== 0) {
+              return;
+            }
+          }
+          if (alreadyCurrent) {
+            return;
+          }
+          await Promise.resolve(client.switchTenant(tenantId, { returnTo }));
+        } finally {
           setSwitching(false);
-        });
+        }
       };
 
       return (

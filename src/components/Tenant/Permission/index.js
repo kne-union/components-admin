@@ -18,6 +18,9 @@ const Permission = createWithRemoteLoader({
   const [activeKey, setActiveKey] = useState('tenant-permission');
   const useCustomRender = typeof children === 'function';
   const roleApis = readOnly ? pick(apis.role, ['list', 'permissionList']) : apis.role;
+  const sharedGroupApis = readOnly
+    ? pick(apis.sharedGroup, ['list'])
+    : apis.sharedGroup;
 
   const stateBar = (
     <StateBar
@@ -56,7 +59,8 @@ const Permission = createWithRemoteLoader({
       )}
       {activeKey === 'sharedGroup' && (
         <SharedGroup
-          apis={merge({}, apis.sharedGroup, {
+          readOnly={readOnly}
+          apis={merge({}, sharedGroupApis, {
             permissionList: apis.permission?.list,
             orgList: apis.orgList,
             userList: apis.userList

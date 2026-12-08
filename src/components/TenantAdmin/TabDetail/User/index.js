@@ -16,13 +16,25 @@ const User = createWithRemoteLoader({
   const pluginApis = typeof getUserApis === 'function' ? getUserApis({ tenantId: tenant.id, tenant, apis }) : {};
   const managed = isManagedTenant(tenant);
   const writeApis = managed
-    ? { create: null, save: null, remove: null, setStatus: null, inviteToken: null }
+    ? {
+        create: null,
+        save: null,
+        remove: null,
+        setStatus: null,
+        inviteToken: null,
+        thirdLoginConfig: null,
+        thirdLoginBindToken: null,
+        thirdLoginUnbind: null
+      }
     : {
         create: Object.assign({}, apis.tenantAdmin.userCreate, { data: { tenantId: tenant.id } }),
         save: Object.assign({}, apis.tenantAdmin.userSave, { data: { tenantId: tenant.id } }),
         remove: Object.assign({}, apis.tenantAdmin.userRemove, { data: { tenantId: tenant.id } }),
         setStatus: Object.assign({}, apis.tenantAdmin.userSetStatus, { data: { tenantId: tenant.id } }),
-        inviteToken: Object.assign({}, apis.tenantAdmin.userInviteToken, { params: { tenantId: tenant.id } })
+        inviteToken: Object.assign({}, apis.tenantAdmin.userInviteToken, { params: { tenantId: tenant.id } }),
+        thirdLoginConfig: Object.assign({}, apis.tenantAdmin.thirdLoginConfig, { params: { tenantId: tenant.id } }),
+        thirdLoginBindToken: Object.assign({}, apis.tenantAdmin.thirdLoginBindToken, { data: { tenantId: tenant.id } }),
+        thirdLoginUnbind: Object.assign({}, apis.tenantAdmin.thirdLoginUnbind, { data: { tenantId: tenant.id } })
       };
 
   return (
@@ -37,10 +49,7 @@ const User = createWithRemoteLoader({
             roleList: Object.assign({}, apis.tenantAdmin.role.list, { params: { tenantId: tenant.id } }),
             ...writeApis,
             userInviteMessage: Object.assign({}, apis.tenantAdmin.userInviteMessage, { data: { tenantId: tenant.id } }),
-            sendOrgMessage: Object.assign({}, apis.tenantAdmin.sendOrgMessage, { data: { tenantId: tenant.id } }),
-            thirdLoginConfig: Object.assign({}, apis.tenantAdmin.thirdLoginConfig, { params: { tenantId: tenant.id } }),
-            thirdLoginBindToken: Object.assign({}, apis.tenantAdmin.thirdLoginBindToken, { data: { tenantId: tenant.id } }),
-            thirdLoginUnbind: Object.assign({}, apis.tenantAdmin.thirdLoginUnbind, { data: { tenantId: tenant.id } })
+            sendOrgMessage: Object.assign({}, apis.tenantAdmin.sendOrgMessage, { data: { tenantId: tenant.id } })
           },
           pluginApis
         )}

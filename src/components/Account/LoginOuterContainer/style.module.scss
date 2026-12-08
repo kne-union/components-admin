@@ -11,23 +11,112 @@
 }
 
 .out-right {
-  padding: 50px 25px 24px 25px;
+  // 左右不留 padding：滚动条贴白卡片右缘
+  --out-right-pad-x: 25px;
+  --out-right-scroll-max: calc(var(--out-inner-height) - 50px - 26px);
+  padding: 50px 0 24px;
   position: relative;
   height: var(--out-inner-height);
   max-height: var(--max-height);
   display: flex;
+  flex-direction: column;
   align-items: center;
   flex: 1 1 auto;
   min-width: 0;
+  box-sizing: border-box;
 }
 
-.out-right-inner {
+// 语言切换等：统一钉在白卡片右上角，不随内容滚动、不占文档流
+.out-right-overlay {
+  position: absolute;
+  top: 16px;
+  right: var(--out-right-pad-x);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.out-right-align-start {
+  align-items: stretch;
+  justify-content: flex-start;
+
+  .out-right-body {
+    margin: 0;
+  }
+}
+
+// 有 footer：滚动区占满剩余高度（height:0 + flex 让 SimpleBar 真正限高可滚）
+.out-right-with-footer {
+  align-items: stretch;
+
+  .out-right-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 0;
+    margin: 0;
+    max-height: none;
+  }
+}
+
+.out-right-body {
   width: 100%;
-  margin: auto;
-  padding: 0 25px;
-  max-height: calc(var(--out-inner-height) - 50px - 26px);
-  overflow-y: auto;
-  overflow-x: hidden;
+  margin: auto 0;
+  max-height: var(--out-right-scroll-max);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.out-right-scroll {
+  width: 100%;
+  max-height: var(--out-right-scroll-max);
+  min-height: 0;
+
+  :global {
+    .simplebar-wrapper,
+    .simplebar-mask,
+    .simplebar-offset,
+    .simplebar-content-wrapper {
+      max-height: inherit;
+    }
+  }
+}
+
+.out-right-with-footer .out-right-scroll {
+  height: 100%;
+  max-height: none;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  :global {
+    .simplebar-wrapper,
+    .simplebar-mask,
+    .simplebar-offset,
+    .simplebar-content-wrapper {
+      height: 100%;
+      max-height: 100%;
+    }
+  }
+}
+
+// 左右留白只在内容上，不顶开滚动条
+.out-right-pad {
+  box-sizing: border-box;
+  padding: 0 var(--out-right-pad-x);
+}
+
+.out-right-footer {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 12px var(--out-right-pad-x) 0;
+  box-sizing: border-box;
+  background: #ffffff;
 }
 
 .container-left-content {
@@ -81,21 +170,34 @@
     align-items: flex-start;
     justify-content: center;
     height: auto;
+    max-height: none;
   }
 
-  .out-right-inner {
-    padding: 0;
+  // 选租户 / 授权确认等：顶对齐，不被上面的 justify-content: center 盖掉
+  .out-right-align-start,
+  .out-right-with-footer {
+    justify-content: flex-start;
+  }
+
+  .out-right-body {
     margin: 0;
+    max-height: none;
     max-width: 600px;
+  }
+
+  .out-right-with-footer .out-right-body {
+    height: auto;
   }
 }
 
 @mixin login-shell-phone {
   .out-right {
-    padding: 32px 16px 20px;
+    --out-right-pad-x: 16px;
+    padding: 32px 0 20px;
   }
 
-  .out-right-inner {
+  .out-right-body,
+  .out-right-scroll {
     max-height: none;
   }
 }

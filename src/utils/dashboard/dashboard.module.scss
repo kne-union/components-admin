@@ -934,6 +934,19 @@ $shadow: 0 1px 2px rgba(28, 32, 36, 0.04), 0 4px 16px rgba(28, 32, 36, 0.04);
   .panelHead {
     margin: -16px -16px 12px;
     padding: 12px 16px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .panelHeadMain {
+    flex: none;
+    width: 100%;
+  }
+
+  .panelTitle {
+    word-break: keep-all;
+    overflow-wrap: normal;
   }
 
   .realtimeTop,
@@ -962,7 +975,6 @@ $shadow: 0 1px 2px rgba(28, 32, 36, 0.04), 0 4px 16px rgba(28, 32, 36, 0.04);
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-
   .metricStrip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -984,6 +996,14 @@ $shadow: 0 1px 2px rgba(28, 32, 36, 0.04), 0 4px 16px rgba(28, 32, 36, 0.04);
   .panelExtra,
   .durationExtra {
     width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .peakText {
+    white-space: normal;
   }
 
   .typeSelect {
@@ -1111,7 +1131,13 @@ $shadow: 0 1px 2px rgba(28, 32, 36, 0.04), 0 4px 16px rgba(28, 32, 36, 0.04);
 }
 
 @include resp.mobile-container {
+  .heatmap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
   .heatmapGrid {
+    min-width: 280px;
     gap: 2px;
   }
 

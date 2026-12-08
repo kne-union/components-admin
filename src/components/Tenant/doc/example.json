@@ -217,7 +217,7 @@
     },
     {
       "title": "加入邀请",
-      "description": "JoinInvitation 组件用于处理租户邀请加入流程，展示公司信息确认和员工信息确认步骤",
+      "description": "JoinInvitation 组件用于处理租户邀请加入流程，展示公司信息确认和员工信息确认步骤；默认带登录页外壳（TenantPageShell）",
       "code": "./join-invitation.js",
       "scope": [
         {
@@ -235,6 +235,33 @@
         {
           "name": "antd",
           "packageName": "antd"
+        }
+      ]
+    },
+    {
+      "title": "加入邀请（SystemLayout）",
+      "description": "宿主使用 @kne/system-layout 时：JoinInvitation 传 embedded，去掉登录双栏外壳；SystemLayout + Page 承载页面，步骤按钮走 Page.Footer；加入成功进入租户前会 switchDefaultTenant（必要时 oidc.switchTenant）",
+      "isFull": true,
+      "code": "./join-invitation-system-layout.js",
+      "scope": [
+        {
+          "name": "_Tenant",
+          "packageName": "@components/Tenant"
+        },
+        {
+          "name": "_mockPreset",
+          "packageName": "@root/mockPreset"
+        },
+        {
+          "name": "remoteLoader",
+          "packageName": "@kne/remote-loader"
+        },
+        {
+          "name": "_systemLayout",
+          "packageName": "@kne/system-layout"
+        },
+        {
+          "packageName": "@kne/system-layout/dist/index.css"
         }
       ]
     },

@@ -4,6 +4,8 @@ import { App, Empty, Flex, List, Switch, Typography } from 'antd';
 import merge from 'lodash/merge';
 import { useState } from 'react';
 import { useIntl } from '@kne/react-intl';
+import { isManagedTenant } from '@components/Tenant';
+import ManagedTenantAlert from '@components/Tenant/ManagedTenantAlert';
 import withLocale from '../withLocale';
 import { toggleAppCodes } from './utils';
 
@@ -22,6 +24,7 @@ const TenantApps = createWithRemoteLoader({
     const [loadingCode, setLoadingCode] = useState(null);
     const apis = Object.assign({}, presetApis.tenantAdmin?.permission, propsApis);
     const tenantId = tenant?.id;
+    const managed = isManagedTenant(tenant);
 
     return (
       <Fetch
@@ -34,6 +37,9 @@ const TenantApps = createWithRemoteLoader({
             return <Empty description={formatMessage({ id: 'NoRegisteredApps' })} />;
           }
           const onToggle = async (appModule, enabled) => {
+            if (managed) {
+              return;
+            }
             setLoadingCode(appModule.code);
             try {
               const { data: resData } = await ajax(
@@ -50,6 +56,7 @@ const TenantApps = createWithRemoteLoader({
           };
           return (
             <Flex vertical gap={8}>
+              {managed && <ManagedTenantAlert style={{ marginBottom: 0 }} />}
               <Typography.Text type="secondary">{formatMessage({ id: 'TenantAppsTips' })}</Typography.Text>
               <List
                 bordered
@@ -62,7 +69,8 @@ const TenantApps = createWithRemoteLoader({
                         <Switch
                           key="switch"
                           checked={enabled}
-                          loading={loadingCode === appModule.code}
+                          disabled={managed}
+                          loading={!managed && loadingCode === appModule.code}
                           onChange={checked => onToggle(appModule, checked)}
                         />
                       ]}

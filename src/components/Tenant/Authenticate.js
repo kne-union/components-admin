@@ -64,12 +64,13 @@ const TenantUnavailable = createWithRemoteLoader({
       return;
     }
     setSwitching(String(item.tenantId));
+    // 托管与普通租户都先写默认租户；普通租户再走 OIDC 换令牌
+    const { data: resData } = await ajax(Object.assign({}, apis.tenant.switchDefaultTenant, { data: { tenantId: item.tenantId } }));
+    if (resData.code !== 0) {
+      setSwitching(null);
+      return;
+    }
     if (isManagedTenant(item.tenant)) {
-      const { data: resData } = await ajax(Object.assign({}, apis.tenant.switchDefaultTenant, { data: { tenantId: item.tenantId } }));
-      if (resData.code !== 0) {
-        setSwitching(null);
-        return;
-      }
       window.location.reload();
       return;
     }
