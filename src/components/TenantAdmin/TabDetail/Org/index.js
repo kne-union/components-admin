@@ -44,10 +44,10 @@ const Org = createWithRemoteLoader({
                       envArgs: tenant.tenantSetting?.args || [],
                       onLinkChange: reloadLinkConfig
                     } : null}
-                    thirdLoginSettingProps={{
+                    thirdLoginSettingProps={!managed ? {
                       envArgs: tenant.tenantSetting?.args || [],
                       onChange: reloadLinkConfig
-                    }}
+                    } : null}
                     onViewUsers={org => {
                       const next = new URLSearchParams(searchParams);
                       next.set('tab', 'user');

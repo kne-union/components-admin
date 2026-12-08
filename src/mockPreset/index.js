@@ -242,6 +242,9 @@ const mcpCatalogMock = [
   }
 ];
 
+// 示例切换租户会话（availableList / switchDefaultTenant / oidc.switchTenant 共用）
+const mockOidcState = { tenantId: 'tenant-1' };
+
 const apis = merge({}, getApis(), webhookMock, {
   fileManager: fileManagerMock,
   mcp: {
@@ -709,11 +712,21 @@ const apis = merge({}, getApis(), webhookMock, {
     },
     availableList: {
       loader: () => {
-        return import('./tenant-data.json').then(({ default: data }) => data.availableTenantList);
+        return import('./tenant-data.json').then(({ default: data }) =>
+          Object.assign({}, data.availableTenantList, {
+            // 与 mockOidc / switchDefaultTenant 共用当前租户，示例里切换后角标能对上
+            defaultTenantId: mockOidcState.tenantId
+          })
+        );
       }
     },
     switchDefaultTenant: {
-      loader: () => ({ code: 0 })
+      loader: ({ data } = {}) => {
+        if (data?.tenantId) {
+          mockOidcState.tenantId = data.tenantId;
+        }
+        return {};
+      }
     },
     getUserInfo: {
       loader: () => {
@@ -1682,8 +1695,6 @@ const apis = merge({}, getApis(), webhookMock, {
   mailGateway: mailGatewayMock
 });
 
-const mockOidcState = { tenantId: 'tenant-1' };
-
 const mockOidcClient = {
   config: { clientId: 'hr-portal', issuer: 'https://hr.example.com/oidc' },
   isAuthenticated: () => true,
@@ -1691,9 +1702,11 @@ const mockOidcClient = {
   login: async () => {},
   logout: async () => {},
   handleCallback: async () => ({ returnTo: '/' }),
-  switchTenant: async tenantId => {
-    await new Promise(resolve => setTimeout(resolve, 600));
+  // 真实客户端会 login({tenantId, returnTo}) 整页跳转；示例里只更新当前租户，方便观察角标
+  switchTenant: async (tenantId, { returnTo } = {}) => {
+    await new Promise(resolve => setTimeout(resolve, 400));
     mockOidcState.tenantId = tenantId;
+    return { tenantId, returnTo };
   },
   getTenantId: () => mockOidcState.tenantId,
   getAccessToken: async () => 'mock-access-token',

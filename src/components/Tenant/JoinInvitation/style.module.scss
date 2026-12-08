@@ -4,7 +4,31 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  min-height: 100%;
+  box-sizing: border-box;
+  padding-top: 8px;
+}
+
+// 仅错误态：在右侧内容区垂直居中，不影响加入流程 / 选租户
+.errorCenter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--out-right-scroll-max, 480px);
+  box-sizing: border-box;
+}
+
+.joinEmbedded {
+  // page-inner 是纵向 flex；仅 margin:auto 会把 flex 子项收成内容宽（约 300px）
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 40px 0;
+  box-sizing: border-box;
+  // 撑满内容区并垂直居中，避免整块贴在上半屏、底栏下方大片空白
+  flex: 1 1 auto;
+  min-height: calc(var(--content-height, 100%) - var(--page-footer-height, 0px));
+  justify-content: center;
+  gap: 32px;
 }
 
 .header {
@@ -84,15 +108,14 @@
 }
 
 .company {
-  border: 1px solid var(--bg-color-grey-3, #e5e6eb);
-  border-radius: 8px;
-}
-
-.company {
   display: flex;
   flex-direction: column;
   gap: 16px;
   padding: 20px;
+  border: 1px solid var(--bg-color-grey-3, #e5e6eb);
+  border-radius: 8px;
+  // SystemLayout 玻璃底透色；卡片需不透明底，否则呈淡紫灰
+  background: #ffffff;
 }
 
 .companyHead {
@@ -220,14 +243,10 @@
 }
 
 .footer {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  margin-top: auto;
-  padding-top: 12px;
+  width: 100%;
   background: #ffffff;
 }
 
@@ -238,11 +257,19 @@
 .success {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   width: 100%;
-  max-width: 360px;
+  max-width: 440px;
   margin: 0 auto;
-  padding: 8px 0;
+  // 给 badge 外环留空，避免贴顶被 SimpleBar mask 裁切
+  padding-top: 8px;
+  gap: 28px;
+}
+
+.successHero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
 }
 
@@ -250,24 +277,32 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 64px;
-  margin-bottom: 20px;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 16px;
   border-radius: 50%;
-  font-size: 28px;
+  // 用 border 做外环，避免 box-shadow 画出 SimpleBar 被裁切
+  border: 6px solid var(--primary-color-1, #eef2ff);
+  box-sizing: content-box;
+  font-size: 22px;
   color: #ffffff;
   background: var(--primary-color, #4f46e5);
-  box-shadow: 0 0 0 8px var(--primary-color-1, #eef2ff);
 }
 
 .successTitle {
   margin: 0 !important;
+  max-width: 100%;
+  font-size: 20px !important;
+  line-height: 28px !important;
+  font-weight: 600 !important;
   word-break: break-word;
 }
 
 .successDesc {
-  margin-top: 6px;
-  font-size: 13px;
+  margin: 8px 0 0;
+  max-width: 32em;
+  font-size: 14px;
+  line-height: 22px;
   color: var(--font-color-grey, rgba(0, 0, 0, 0.45));
 }
 
@@ -275,20 +310,21 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  margin-top: 24px;
   border: 1px solid var(--bg-color-grey-3, #e5e6eb);
-  border-radius: 8px;
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
   text-align: left;
 }
 
 .successIdentityRow {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 14px;
+  padding: 16px 18px;
 
   & + & {
-    border-top: 1px dashed var(--bg-color-grey-3, #e5e6eb);
+    border-top: 1px solid var(--bg-color-grey-2, #f0f0f0);
   }
 }
 
@@ -297,33 +333,54 @@
   min-width: 0;
 }
 
+.successIdentityLabel {
+  margin-bottom: 2px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--font-color-grey, rgba(0, 0, 0, 0.45));
+}
+
 .successIdentityName {
   overflow: hidden;
+  font-size: 15px;
   font-weight: 600;
+  line-height: 22px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .successIdentityMeta {
+  margin-top: 2px;
   overflow: hidden;
   font-size: 12px;
+  line-height: 18px;
   color: var(--font-color-grey, rgba(0, 0, 0, 0.45));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.successActions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
 .successButton {
-  margin-top: 24px;
+  width: 100%;
+  min-height: 40px;
 }
 
 .successCountdown {
-  margin-top: 10px;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--font-color-grey, rgba(0, 0, 0, 0.45));
 }
 
 .countdownNum {
-  margin-right: 2px;
+  margin-right: 4px;
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--primary-color, #4f46e5);
 }
@@ -335,13 +392,6 @@
 
   .companyFields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .footer {
-    margin: auto -16px -20px;
-    padding: 12px 16px;
-    background: #ffffff;
-    border-top: 1px solid var(--bg-color-grey-3, #e5e6eb);
   }
 
   .footerBtn {

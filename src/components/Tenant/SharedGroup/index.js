@@ -33,7 +33,7 @@ const mapRowToForm = data => {
   });
 };
 
-const SharedGroup = ({ apis, ...props }) => {
+const SharedGroup = ({ apis, readOnly = false, ...props }) => {
   const { formatMessage } = useIntl();
   const columns = getColumns({ formatMessage });
   const renderMobile = useCallback(
@@ -58,7 +58,7 @@ const SharedGroup = ({ apis, ...props }) => {
       getFormInner={formProps => {
         return <FormInner {...formProps} />;
       }}
-      getActionList={() => ['remove', 'setStatusOpen', 'setStatusClose', 'save'].map(name => ({ name }))}
+      getActionList={() => (readOnly ? [] : ['remove', 'setStatusOpen', 'setStatusClose', 'save'].map(name => ({ name })))}
       name="shared-group-list"
       options={{
         bizName: formatMessage({ id: 'SharedGroup' }),

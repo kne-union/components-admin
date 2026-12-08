@@ -202,14 +202,14 @@ const TenantStep = createWithRemoteLoader({
   );
 });
 
-const ConsentStep = ({ data, apis, submit, loading }) => {
+const ConsentStep = ({ data }) => {
   const { formatMessage } = useIntl();
   const clientName = data.client?.clientName || data.params?.clientId;
   const scopes = String(data.params?.scope || '')
     .split(' ')
     .filter(Boolean);
   return (
-    <Flex vertical gap={24}>
+    <Flex vertical gap={24} className={style['consent']}>
       <div>
         <Typography.Title level={4}>{formatMessage({ id: 'OidcConsentTitle' })}</Typography.Title>
         <Typography.Text type="secondary">{formatMessage({ id: 'OidcConsentDesc' }, { clientName })}</Typography.Text>
@@ -223,14 +223,20 @@ const ConsentStep = ({ data, apis, submit, loading }) => {
           ))}
         </Flex>
       </div>
-      <Flex gap={12}>
-        <Button type="primary" size="large" block loading={loading} onClick={() => submit(apis.confirm)}>
-          {formatMessage({ id: 'OidcConsentAllow' })}
-        </Button>
-        <Button size="large" block disabled={loading} onClick={() => submit(apis.abort)}>
-          {formatMessage({ id: 'OidcConsentDeny' })}
-        </Button>
-      </Flex>
+    </Flex>
+  );
+};
+
+const ConsentActions = ({ apis, submit, loading }) => {
+  const { formatMessage } = useIntl();
+  return (
+    <Flex gap={12} className={style['consent-actions']}>
+      <Button type="primary" size="large" block loading={loading} onClick={() => submit(apis.confirm)}>
+        {formatMessage({ id: 'OidcConsentAllow' })}
+      </Button>
+      <Button size="large" block disabled={loading} onClick={() => submit(apis.abort)}>
+        {formatMessage({ id: 'OidcConsentDeny' })}
+      </Button>
     </Flex>
   );
 };
@@ -356,7 +362,7 @@ const MfaStep = ({ data, apis, submit, loading }) => {
 
 const InteractionInner = createWithRemoteLoader({
   modules: ['components-core:Global@usePreset']
-})(({ remoteModules, uid, data, accountType, registerUrl, forgetUrl, loginTitle }) => {
+})(({ remoteModules, uid, data, accountType, registerUrl, forgetUrl, loginTitle, children }) => {
   const [usePreset] = remoteModules;
   const { ajax, apis: presetApis, oidc } = usePreset();
   const { formatMessage } = useIntl();
@@ -387,12 +393,12 @@ const InteractionInner = createWithRemoteLoader({
       return <MfaStep {...stepProps} />;
     }
     if (promptName === 'consent') {
-      return <ConsentStep {...stepProps} />;
+      return <ConsentStep data={data} />;
     }
     return <Result status="warning" title={formatMessage({ id: 'OidcUnknownPrompt' }, { name: promptName })} />;
   })();
 
-  return (
+  const body = (
     <Flex vertical gap={16} className={style['interaction']}>
       {content}
       {promptName !== 'consent' && !isSelfClient && (
@@ -402,6 +408,12 @@ const InteractionInner = createWithRemoteLoader({
       )}
     </Flex>
   );
+  const footer = promptName === 'consent' ? <ConsentActions apis={apis} submit={submit} loading={loading} /> : null;
+
+  if (typeof children === 'function') {
+    return children({ promptName, body, footer });
+  }
+  return body;
 });
 
 const Interaction = createWithRemoteLoader({
@@ -435,30 +447,43 @@ const Interaction = createWithRemoteLoader({
         />
       );
 
+      // 短表单垂直居中；选租户 / 授权确认顶对齐（与 TenantPageShell 一致）
+      const resolveContentAlign = promptName => (promptName === 'tenant' || promptName === 'consent' ? 'start' : 'center');
+      const languageOverlay = allowLanguageSwitch ? <Language colorful={false} /> : null;
+      const renderShell = (contentAlign, children, footer) => (
+        <LoginOuterContainer
+          title={systemName}
+          logo={systemLogo}
+          leftInner={loginLeftInner}
+          contentAlign={contentAlign}
+          overlay={languageOverlay}
+          footer={footer}>
+          {children}
+        </LoginOuterContainer>
+      );
+
       return (
         <Layout>
-          <LoginOuterContainer title={systemName} logo={systemLogo} leftInner={loginLeftInner}>
-            {uid ? (
-              <Fetch
-                {...Object.assign({}, apis.oidc.interaction.details, { showError: false })}
-                urlParams={{ uid }}
-                error={() => renderExpired(formatMessage({ id: 'OidcInvalidInteraction' }))}
-                render={({ data }) => (
-                  <InteractionInner
-                    uid={uid}
-                    data={data}
-                    accountType={accountType}
-                    registerUrl={registerUrl}
-                    forgetUrl={forgetUrl}
-                    loginTitle={loginTitle}
-                  />
-                )}
-              />
-            ) : (
-              renderExpired(formatMessage({ id: 'OidcMissingUid' }))
-            )}
-            {allowLanguageSwitch && <Language colorful={false} className={style['language']} />}
-          </LoginOuterContainer>
+          {uid ? (
+            <Fetch
+              {...Object.assign({}, apis.oidc.interaction.details, { showError: false })}
+              urlParams={{ uid }}
+              error={() => renderShell('center', renderExpired(formatMessage({ id: 'OidcInvalidInteraction' })))}
+              render={({ data }) => (
+                <InteractionInner
+                  uid={uid}
+                  data={data}
+                  accountType={accountType}
+                  registerUrl={registerUrl}
+                  forgetUrl={forgetUrl}
+                  loginTitle={loginTitle}>
+                  {({ promptName, body, footer }) => renderShell(resolveContentAlign(promptName), body, footer)}
+                </InteractionInner>
+              )}
+            />
+          ) : (
+            renderShell('center', renderExpired(formatMessage({ id: 'OidcMissingUid' })))
+          )}
         </Layout>
       );
     }

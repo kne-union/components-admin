@@ -1,14 +1,16 @@
 import classnames from 'classnames';
 import { createWithRemoteLoader } from '@kne/remote-loader';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, Result, Typography } from 'antd';
-import { MailOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, MailOutlined } from '@ant-design/icons';
 import Fetch from '@kne/react-fetch';
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Page } from '@kne/system-layout';
 import CompanySummary from './CompanySummary';
 import EmployeeSummary from './EmployeeSummary';
 import JoinSuccess from './JoinSuccess';
 import TenantPageShell from '../TenantPageShell';
+import isManagedTenant from '../isManagedTenant';
 
 import withLocale from '../withLocale';
 import { withPublicUrl } from '../../../utils/publicUrl';
@@ -36,24 +38,99 @@ const StepProgress = withLocale(({ current }) => {
 
 const JoinInvitation = createWithRemoteLoader({
   modules: ['components-core:Global@usePreset', 'components-core:LoadingButton']
-})(({ remoteModules, baseUrl = '', token: propsToken, systemName, systemLogo, children }) => {
+})(({ remoteModules, baseUrl = '', tenantPath: propsTenantPath, token: propsToken, systemName, systemLogo, embedded, children }) => {
   const [usePreset, LoadingButton] = remoteModules;
   const [current, setCurrent] = useState(0);
+  const [entering, setEntering] = useState(false);
+  const enteringRef = useRef(false);
   const { formatMessage } = useIntl();
-  const { apis, ajax } = usePreset();
+  const { apis, ajax, oidc } = usePreset();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const token = propsToken || searchParams.get('token');
+  const tenantPath = withPublicUrl(propsTenantPath || `${baseUrl}/tenant`);
 
-  const renderError = (title, subTitle) => (
-    <TenantPageShell systemName={systemName} systemLogo={systemLogo}>
-      <Result status="error" title={title} subTitle={subTitle} />
-    </TenantPageShell>
-  );
+  // embedded：嵌入宿主 Page（如 @kne/system-layout）时只渲染内容，不带登录外壳
+  // footer 挂在 SimpleBar 外，避免操作条跟着内容滚走
+  const wrapContent = (content, footer) =>
+    embedded ? (
+      content
+    ) : (
+      <TenantPageShell systemName={systemName} systemLogo={systemLogo} footer={footer}>
+        {content}
+      </TenantPageShell>
+    );
 
-  const enterSystem = () => {
-    window.location.href = withPublicUrl(`${baseUrl}/tenant`);
+  const renderError = (title, subTitle) =>
+    wrapContent(
+      <div className={style.errorCenter}>
+        <Result status="error" title={title} subTitle={subTitle} />
+      </div>
+    );
+
+  // 与 SelectTenant 一致：先写默认租户，再按是否托管决定 OIDC 换令牌或直进
+  const enterJoinedTenant = async tenant => {
+    if (!tenant?.id || enteringRef.current) {
+      return;
+    }
+    enteringRef.current = true;
+    setEntering(true);
+    const tenantId = tenant.id;
+    const { data: resData } = await ajax(Object.assign({}, apis.tenant.switchDefaultTenant, { data: { tenantId } }));
+    if (resData.code !== 0) {
+      enteringRef.current = false;
+      setEntering(false);
+      return;
+    }
+    if (oidc && !isManagedTenant(tenant)) {
+      oidc.switchTenant(tenantId, { returnTo: tenantPath });
+      return;
+    }
+    window.location.href = tenantPath;
+  };
+
+  const renderStepActions = tenant => {
+    if (current === 0) {
+      return (
+        <Button type="primary" size="large" className={style.footerBtn} onClick={() => setCurrent(1)}>
+          {formatMessage({ id: 'NextStep' })}
+        </Button>
+      );
+    }
+    if (current === 1) {
+      return (
+        <>
+          <Button size="large" className={style.footerBtn} onClick={() => setCurrent(0)}>
+            {formatMessage({ id: 'StepBack' })}
+          </Button>
+          <LoadingButton
+            type="primary"
+            size="large"
+            className={style.footerBtn}
+            onClick={async () => {
+              const { data: resData } = await ajax(
+                Object.assign({}, apis.tenant.join, {
+                  data: { token }
+                })
+              );
+              if (resData.code !== 0) {
+                navigate(`${baseUrl}/login-tenant`);
+                return;
+              }
+              // 加入成功立刻写入默认租户，进入系统时不会落回旧租户
+              const joinedId = resData.data?.tenantId || resData.data?.tenant?.id || tenant?.id;
+              if (joinedId) {
+                await ajax(Object.assign({}, apis.tenant.switchDefaultTenant, { data: { tenantId: joinedId } }));
+              }
+              setCurrent(2);
+            }}>
+            {formatMessage({ id: 'ConfirmJoin' })}
+          </LoadingButton>
+        </>
+      );
+    }
+    return null;
   };
 
   const pageProps = {
@@ -69,81 +146,80 @@ const JoinInvitation = createWithRemoteLoader({
             return renderError(formatMessage({ id: 'InviteLinkExpired' }), formatMessage({ id: 'ContactAdmin' }));
           }
           const companyName = data.company?.name || '';
+          const onEnter = () => enterJoinedTenant(tenant);
 
           if (current === 2) {
+            const successBody = (
+              <div className={classnames(style.join, { [style.joinEmbedded]: embedded })}>
+                <JoinSuccess
+                  company={data.company}
+                  tenantUser={tenantUser}
+                  positionList={data.positionList}
+                  onEnter={onEnter}
+                  entering={entering}
+                  actionsInFooter={embedded}
+                />
+              </div>
+            );
+            if (embedded) {
+              return (
+                <>
+                  {successBody}
+                  <Page.Footer>
+                    <LoadingButton type="primary" size="large" className={style.footerBtn} loading={entering} onClick={onEnter}>
+                      {formatMessage({ id: 'EnterDirectly' })}
+                      <ArrowRightOutlined />
+                    </LoadingButton>
+                  </Page.Footer>
+                </>
+              );
+            }
+            return wrapContent(successBody);
+          }
+
+          const actions = renderStepActions(tenant);
+          const body = (
+            <div className={classnames(style.join, { [style.joinEmbedded]: embedded })}>
+              <header className={style.header}>
+                <span className={style.eyebrow}>
+                  <MailOutlined />
+                  {formatMessage({ id: 'InviteEyebrow' })}
+                </span>
+                <Typography.Title level={4} className={style.title}>
+                  {formatMessage({ id: 'InviteYouJoin' }, { name: companyName })}
+                </Typography.Title>
+                <Typography.Text type="secondary">{formatMessage({ id: 'InviteJoinSubtitle' })}</Typography.Text>
+              </header>
+
+              <StepProgress current={current} />
+
+              <main className={style.main}>
+                {current === 0 && (
+                  <>
+                    <div className={style.stepHint}>{formatMessage({ id: 'ConfirmCompanyInfoHint' })}</div>
+                    <CompanySummary data={data.company} />
+                  </>
+                )}
+                {current === 1 && (
+                  <>
+                    <div className={style.stepHint}>{formatMessage({ id: 'ConfirmEmployeeInfoHint' })}</div>
+                    <EmployeeSummary data={tenantUser} positionList={data.positionList} />
+                  </>
+                )}
+              </main>
+            </div>
+          );
+
+          if (embedded) {
             return (
-              <TenantPageShell systemName={systemName} systemLogo={systemLogo}>
-                <JoinSuccess company={data.company} tenantUser={tenantUser} positionList={data.positionList} onEnter={enterSystem} />
-              </TenantPageShell>
+              <>
+                {body}
+                {actions ? <Page.Footer>{actions}</Page.Footer> : null}
+              </>
             );
           }
 
-          return (
-            <TenantPageShell systemName={systemName} systemLogo={systemLogo}>
-              <div className={style.join}>
-                <header className={style.header}>
-                  <span className={style.eyebrow}>
-                    <MailOutlined />
-                    {formatMessage({ id: 'InviteEyebrow' })}
-                  </span>
-                  <Typography.Title level={4} className={style.title}>
-                    {formatMessage({ id: 'InviteYouJoin' }, { name: companyName })}
-                  </Typography.Title>
-                  <Typography.Text type="secondary">{formatMessage({ id: 'InviteJoinSubtitle' })}</Typography.Text>
-                </header>
-
-                <StepProgress current={current} />
-
-                <main className={style.main}>
-                  {current === 0 && (
-                    <>
-                      <div className={style.stepHint}>{formatMessage({ id: 'ConfirmCompanyInfoHint' })}</div>
-                      <CompanySummary data={data.company} />
-                    </>
-                  )}
-                  {current === 1 && (
-                    <>
-                      <div className={style.stepHint}>{formatMessage({ id: 'ConfirmEmployeeInfoHint' })}</div>
-                      <EmployeeSummary data={tenantUser} positionList={data.positionList} />
-                    </>
-                  )}
-                </main>
-
-                <footer className={style.footer}>
-                  {current === 0 && (
-                    <Button type="primary" size="large" className={style.footerBtn} onClick={() => setCurrent(1)}>
-                      {formatMessage({ id: 'NextStep' })}
-                    </Button>
-                  )}
-                  {current === 1 && (
-                    <>
-                      <Button size="large" className={style.footerBtn} onClick={() => setCurrent(0)}>
-                        {formatMessage({ id: 'StepBack' })}
-                      </Button>
-                      <LoadingButton
-                        type="primary"
-                        size="large"
-                        className={style.footerBtn}
-                        onClick={async () => {
-                          const { data: resData } = await ajax(
-                            Object.assign({}, apis.tenant.join, {
-                              data: { token }
-                            })
-                          );
-                          if (resData.code !== 0) {
-                            navigate(`${baseUrl}/login-tenant`);
-                            return;
-                          }
-                          setCurrent(2);
-                        }}>
-                        {formatMessage({ id: 'ConfirmJoin' })}
-                      </LoadingButton>
-                    </>
-                  )}
-                </footer>
-              </div>
-            </TenantPageShell>
-          );
+          return wrapContent(body, actions ? <footer className={style.footer}>{actions}</footer> : null);
         }}
       />
     )

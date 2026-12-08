@@ -70,7 +70,18 @@ const MfaView = ({ data, hasEdit, onEdit }) => {
   const { formatMessage } = useIntl();
   return (
     <Flex vertical gap={12}>
-      <Alert type="info" showIcon message={formatMessage({ id: 'MfaDescription' })} />
+      <Alert
+        type="info"
+        showIcon
+        message={formatMessage({ id: 'MfaDescription' })}
+        action={
+          hasEdit ? (
+            <Button type="primary" size="small" icon={<FormOutlined />} onClick={onEdit}>
+              {formatMessage({ id: 'Edit' })}
+            </Button>
+          ) : null
+        }
+      />
       <Descriptions
         column={1}
         size="small"
@@ -85,13 +96,6 @@ const MfaView = ({ data, hasEdit, onEdit }) => {
           { key: 'maxAge', label: formatMessage({ id: 'MaxAge' }), children: formatMaxAge(formatMessage, data?.maxAge) }
         ]}
       />
-      {hasEdit && (
-        <Flex justify="flex-end">
-          <Button type="primary" icon={<FormOutlined />} onClick={onEdit}>
-            {formatMessage({ id: 'Edit' })}
-          </Button>
-        </Flex>
-      )}
     </Flex>
   );
 };

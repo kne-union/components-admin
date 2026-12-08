@@ -61,7 +61,7 @@
 | 属性名 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
 | apis | API 配置 | object | - |
-| readOnly | 只读：租户权限树不可勾选，角色只保留列表与查看权限（共享组不受影响） | boolean | false |
+| readOnly | 只读：租户权限树不可勾选，角色与共享组只保留列表（角色可查看权限） | boolean | false |
 | children | 自定义渲染 | function | - |
 
 ### PermissionPanel 权限树
@@ -77,7 +77,7 @@
 子应用以 fastify-oidc `independent` 模式接入宿主时，宿主同步过来的租户在 `tenant.options.managedBy.hostTenantId` 上有标记，其基本信息、成员、角色、权限与组织架构均以宿主为准，后端拒绝本地修改。前端相应只读：
 
 - `isManagedTenant(tenant)`：判断是否托管租户
-- `Setting` 的组织架构、用户管理、权限管理（角色）页隐藏新建 / 编辑 / 删除 / 导入 / 组织关联，顶部提示「该租户由宿主系统同步管理，请在宿主中修改」；公司信息与共享组仍可编辑
+- `Setting` 的公司信息、组织架构、用户管理、权限管理（角色与共享组）页隐藏新建 / 编辑 / 删除 / 导入 / 组织关联，顶部提示「该租户由宿主系统同步管理，请在宿主中修改」
 - 当前租户取自 `useGlobalContext('userInfo').global.tenant`
 
 ### LoginTenant 租户登录
@@ -97,12 +97,14 @@
 | 属性名 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
 | baseUrl | 基础路径 | string | '' |
+| tenantPath | 加入成功后进入的路径；不传时为 `${baseUrl}/tenant` | string | - |
 | token | 邀请 token，不传时取 URL 的 `token` 参数 | string | - |
-| systemName | 登录页外壳左上角的系统名称 | string | - |
-| systemLogo | 登录页外壳左上角的系统 Logo | string \| ReactNode | - |
-| children | 自定义渲染 | function | - |
+| embedded | 嵌入宿主 Page（如 `@kne/system-layout`）时只渲染加入流程，不带登录页外壳；步骤按钮使用 `Page.Footer` | boolean | false |
+| systemName | 登录页外壳左上角的系统名称（非 embedded） | string | - |
+| systemLogo | 登录页外壳左上角的系统 Logo（非 embedded） | string \| ReactNode | - |
+| children | 自定义渲染，参数为 `{ children }`；配合 SystemLayout 时可 `{({ children }) => <Page>{children}</Page>}` | function | - |
 
-流程分三步：确认公司信息（公司摘要：Logo、名称、标签、行业、规模、成立日期、地址、主页、简介）→ 确认员工信息 → 完成后倒计时进入 `${baseUrl}/tenant`。
+流程分三步：确认公司信息（公司摘要：Logo、名称、标签、行业、规模、成立日期、地址、主页、简介）→ 确认员工信息 → 完成后倒计时进入 `tenantPath`。确认加入与进入系统时会调用 `switchDefaultTenant`；非托管租户在进入时再走 `oidc.switchTenant`（与 `LoginTenant` 一致）。见示例「加入邀请（SystemLayout）」。
 
 ### Setting 系统设置
 
