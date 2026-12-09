@@ -1,2 +1,0 @@
-(Array.isArray(globalThis.webpackChunk_components_admin_1_1_172)?globalThis.webpackChunk_components_admin_1_1_172:globalThis.webpackChunk_components_admin_1_1_172=[]).push([[715],{310715(n){n.exports=function(n,_){var a=n.endsWith("/");return a&&!_?n.substr(0,n.length-1):!a&&_?n+"/":n}}}]);
-//# sourceMappingURL=715.eef377ee.chunk.js.map
