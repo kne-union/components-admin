@@ -16,7 +16,7 @@ const OrgInner = createWithRemoteLoader({
     'components-core:Permissions',
     'components-core:Permissions@usePermissionsPass'
   ]
-})(({ remoteModules, menu, pageProps: originPageProps, baseUrl, children, ...props }) => {
+})(({ remoteModules, menu, pageProps: originPageProps, baseUrl, children, apis: extraApis = {}, ...props }) => {
   const [Page, usePreset, useGlobalContext, Permissions, usePermissionsPass] = remoteModules;
   const { formatMessage } = useIntl();
   const { apis } = usePreset();
@@ -81,21 +81,24 @@ const OrgInner = createWithRemoteLoader({
                               }
                             : undefined
                         }
-                        apis={{
-                          create: allowCreate && Object.assign({}, apis.tenant.orgCreate),
-                          save: allowSave && Object.assign({}, apis.tenant.orgSave),
-                          remove: allowRemove && Object.assign({}, apis.tenant.orgRemove),
-                          userList: Object.assign({}, apis.tenant.userList),
-                          orgList: Object.assign({}, apis.tenant.orgList),
-                          import: allowImport && Object.assign({}, apis.tenant.orgBatchImport),
-                          orgLinkConfig: Object.assign({}, apis.tenant.orgLinkConfig),
-                          orgLinkSave: Object.assign({}, apis.tenant.orgLinkSave),
-                          orgLinkSync: Object.assign({}, apis.tenant.orgLinkSync),
-                          orgLinkCancel: Object.assign({}, apis.tenant.orgLinkCancel),
-                          thirdLoginConfig: Object.assign({}, apis.tenant.thirdLoginConfig),
-                          thirdLoginConfigSave: Object.assign({}, apis.tenant.thirdLoginConfigSave),
-                          thirdLoginConfigCancel: Object.assign({}, apis.tenant.thirdLoginConfigCancel)
-                        }}
+                        apis={Object.assign(
+                          {
+                            create: allowCreate && Object.assign({}, apis.tenant.orgCreate),
+                            save: allowSave && Object.assign({}, apis.tenant.orgSave),
+                            remove: allowRemove && Object.assign({}, apis.tenant.orgRemove),
+                            userList: Object.assign({}, apis.tenant.userList),
+                            orgList: Object.assign({}, apis.tenant.orgList),
+                            import: allowImport && Object.assign({}, apis.tenant.orgBatchImport),
+                            orgLinkConfig: Object.assign({}, apis.tenant.orgLinkConfig),
+                            orgLinkSave: Object.assign({}, apis.tenant.orgLinkSave),
+                            orgLinkSync: Object.assign({}, apis.tenant.orgLinkSync),
+                            orgLinkCancel: Object.assign({}, apis.tenant.orgLinkCancel),
+                            thirdLoginConfig: Object.assign({}, apis.tenant.thirdLoginConfig),
+                            thirdLoginConfigSave: Object.assign({}, apis.tenant.thirdLoginConfigSave),
+                            thirdLoginConfigCancel: Object.assign({}, apis.tenant.thirdLoginConfigCancel)
+                          },
+                          extraApis || {}
+                        )}
                       />
                     </Flex>
                   );
