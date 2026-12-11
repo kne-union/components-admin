@@ -181,6 +181,18 @@
   background: var(--bg-color-grey-1, #f8f8f8);
 }
 
+.org-panel-disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  user-select: none;
+
+  .org-search,
+  .org-panel-body,
+  .org-tree {
+    pointer-events: none;
+  }
+}
+
 .org-search {
   flex-shrink: 0;
   padding: 10px 10px 4px;
@@ -605,6 +617,28 @@
   font-size: 13px;
   line-height: 1.55;
   color: rgba(0, 0, 0, 0.45);
+}
+
+.org-tree-disabled {
+  :global {
+    .ant-tree-treenode,
+    .ant-tree-node-content-wrapper {
+      cursor: not-allowed !important;
+      color: rgba(0, 0, 0, 0.35) !important;
+    }
+
+    .ant-tree-node-content-wrapper {
+      &:hover,
+      &:hover:not(:global(.ant-tree-node-selected)) {
+        background: transparent !important;
+      }
+    }
+
+    .ant-tree-switcher {
+      cursor: not-allowed !important;
+      color: rgba(0, 0, 0, 0.25) !important;
+    }
+  }
 }
 
 .org-tree {

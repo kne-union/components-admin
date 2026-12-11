@@ -344,6 +344,7 @@ const locale = {
   // SendMessage
   SendOrgMessage: '发送{type}消息',
   SendOrgMessageTitle: '发送{type}消息',
+  SendOrgMessageNoExternal: '请选择已同步外部账号的用户后再发送消息',
   SendMessageTarget: '接收人',
   SendMessageContent: '消息内容',
   SendMessageType: '消息类型',

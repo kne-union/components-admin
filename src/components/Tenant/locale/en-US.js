@@ -346,6 +346,7 @@ const locale = {
   ThirdLoginAllBound: 'All available login channels are already bound',
   ThirdLoginUnbindSelectHint: 'Select a channel to unbind (source channel cannot be unbound)',
   MessageSentToCount: 'Successfully sent to {count} people',
+  SendOrgMessageNoExternal: 'Select users with linked external accounts before sending',
   SelectedCount: '{count} selected'
 };
 
