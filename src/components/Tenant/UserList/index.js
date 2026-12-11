@@ -1,16 +1,18 @@
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import { useRef, useEffect, useMemo, useCallback, useState } from 'react';
-import { Flex, Button } from 'antd';
+import { App } from 'antd';
 import { useSearchParams } from 'react-router-dom';
+import get from 'lodash/get';
 import createGetActionList from './Actions/createGetActionList';
 import Create from './Actions/Create';
-import SendMessage from './Actions/SendMessage';
+import { filterExternalUsers, openSendOrgMessage } from './Actions/openSendOrgMessage';
 import UserMobileList from './UserMobileList';
 import withLocale from '../withLocale';
 import { useIntl } from '@kne/react-intl';
 import useRefCallback from '@kne/use-ref-callback';
 import BizUnit from '@components/BizUnit';
 import TablePageRender from '@components/BizUnit/TablePageRender';
+import { getSourceLabel } from '../constants';
 
 import useFilterList from './useFilterList';
 import useColumns from './useColumns';
@@ -31,7 +33,14 @@ const normalizeUserSearchParams = (searchParams, { allowQueryIdForUserFilter } =
 };
 
 const UserList = createWithRemoteLoader({
-  modules: ['components-core:TablePage@useSelectedRow', 'components-core:Filter', 'components-core:Global@usePreset']
+  modules: [
+    'components-core:TablePage@useSelectedRow',
+    'components-core:Filter',
+    'components-core:Global@usePreset',
+    'components-core:FormInfo@useFormModal',
+    'components-core:FormInfo',
+    'components-admin:Editor'
+  ]
 })(
   withLocale(
     ({
@@ -48,9 +57,11 @@ const UserList = createWithRemoteLoader({
       showLength,
       optionsColumn
     }) => {
-      const [useSelectedRow, Filter, usePreset] = remoteModules;
+      const [useSelectedRow, Filter, usePreset, useFormModal, FormInfo, Editor] = remoteModules;
       const mobileListRef = useRef([]);
       const { formatMessage } = useIntl();
+      const { message } = App.useApp();
+      const formModal = useFormModal();
       const {
         getFilterValue,
         createFilterValueMapper,
@@ -60,7 +71,7 @@ const UserList = createWithRemoteLoader({
         fields: filterFields
       } = Filter;
       const { InputFilterItem, SuperSelectFilterItem, SelectTreeFilterItem } = filterFields;
-      const { plugins } = usePreset();
+      const { plugins, ajax } = usePreset();
       const [searchParams, setSearchParams] = useSearchParams();
 
       const selectedRow = useSelectedRow();
@@ -193,8 +204,6 @@ const UserList = createWithRemoteLoader({
       });
       const columns = useColumns({ formatMessage, apis, plugins });
 
-      const hasExternalSelected = selectedRows.some(row => row.syncSource);
-
       const renderCardsFactory = useCallback(
         (layout, reload) =>
           ({ dataSource } = {}) => (
@@ -224,38 +233,69 @@ const UserList = createWithRemoteLoader({
               children: formatMessage({ id: 'Add' })
             });
           }
-          if (apis.sendOrgMessage && hasExternalSelected) {
+          return list;
+        },
+        [apis, topOptionsSize, formatMessage]
+      );
+
+      const buildBatchActions = useCallback(
+        reload => {
+          const list = [];
+          if (apis.sendOrgMessage) {
+            const externalUsers = filterExternalUsers(selectedRows);
+            const syncSource = externalUsers[0]?.syncSource;
+            const sourceLabel = getSourceLabel(syncSource) || formatMessage({ id: 'SourceWecom' });
             list.push({
-              buttonComponent: SendMessage,
-              size: topOptionsSize,
-              apis,
-              selectedRows,
-              onSuccess: () => {
-                clearSelection();
-                reload();
+              key: 'send-org-message',
+              label: formatMessage({ id: 'SendOrgMessage' }, { type: sourceLabel }),
+              onClick: ({ selectedRows: rows }) => {
+                openSendOrgMessage({
+                  formModal,
+                  FormInfo,
+                  Editor,
+                  ajax,
+                  apis,
+                  formatMessage,
+                  message,
+                  selectedRows: rows?.length ? rows : selectedRows,
+                  onSuccess: () => {
+                    clearSelection();
+                    reload();
+                  }
+                });
               }
             });
           }
-          if (selectedRowKeys.length > 0) {
-            list.push(({ key, className }) => (
-              <Flex key={key} align="center" className={className} style={{ fontSize: 14, color: '#666', whiteSpace: 'nowrap' }}>
-                {formatMessage({ id: 'SelectedCount' }, { count: selectedRowKeys.length })}
-                <Button type="link" size="small" onClick={clearSelection}>
-                  {formatMessage({ id: 'DeselectAll' })}
-                </Button>
-              </Flex>
-            ));
+          const getBatchActions = get(plugins, 'tenantAdmin.getUserListBatchActions');
+          if (typeof getBatchActions === 'function') {
+            const extra = getBatchActions({
+              selectedRows,
+              selectedRowKeys,
+              apis,
+              ajax,
+              clearSelection,
+              reload,
+              formatMessage,
+              message
+            });
+            if (Array.isArray(extra) && extra.length) {
+              list.push(...extra);
+            }
           }
           return list;
         },
         [
+          FormInfo,
+          Editor,
+          ajax,
           apis,
-          hasExternalSelected,
-          selectedRows,
-          selectedRowKeys.length,
-          topOptionsSize,
           clearSelection,
-          formatMessage
+          formModal,
+          formatMessage,
+          message,
+          plugins,
+          selectedRowKeys,
+          selectedRows
         ]
       );
 
@@ -274,13 +314,16 @@ const UserList = createWithRemoteLoader({
               params: { currentPage: 1 }
             });
           const buttonList = buildButtonGroupList(reload);
+          const batchActions = buildBatchActions(reload);
           return Object.assign({}, tableOptions, {
             renderMobile: renderCardsFactory('mobile', reload),
             renderCard: renderCardsFactory('card', reload),
+            selectedRows,
+            ...(batchActions.length > 0 ? { batchActions } : {}),
             ...(buttonList.length > 0 ? { buttonGroup: { list: buttonList } } : { buttonGroup: null })
           });
         },
-        [renderCardsFactory, buildButtonGroupList]
+        [renderCardsFactory, buildButtonGroupList, buildBatchActions, selectedRows]
       );
 
       return (
@@ -302,6 +345,7 @@ const UserList = createWithRemoteLoader({
             tableProps: {
               pagination: { paramsType: 'params' },
               rowSelection,
+              selectedRows,
               dataFormat: data => {
                 const format = typeof apis.list?.dataFormat === 'function' ? apis.list.dataFormat : null;
                 const formatted = format

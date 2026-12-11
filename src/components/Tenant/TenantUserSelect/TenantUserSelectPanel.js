@@ -34,6 +34,15 @@ const filterOrgTree = (nodes, keyword) =>
     return acc;
   }, []);
 
+/** 整棵组织树标记 disabled，配合 Tree 禁用样式与不可选 */
+const markOrgTreeDisabled = nodes =>
+  (nodes || []).map(node =>
+    Object.assign({}, node, {
+      disabled: true,
+      children: markOrgTreeDisabled(node.children)
+    })
+  );
+
 const toCssSize = value => (typeof value === 'number' ? `${value}px` : value);
 
 const TenantUserSelectPanel = ({
@@ -280,7 +289,7 @@ const TenantUserSelectPanel = ({
   return (
     <div className={classnames(style.shell, className)}>
       <div className={style.container} style={containerStyle}>
-        <div className={style['org-panel']}>
+        <div className={classnames(style['org-panel'], { [style['org-panel-disabled']]: disabled })} aria-disabled={disabled || undefined}>
           <div className={style['org-search']}>
             <Input
               allowClear
@@ -288,7 +297,13 @@ const TenantUserSelectPanel = ({
               prefix={<SearchOutlined />}
               placeholder={formatMessage({ id: 'OrgSearchPlaceholder' })}
               value={orgKeyword}
-              onChange={e => setOrgKeyword(e.target.value)}
+              disabled={!!disabled}
+              onChange={e => {
+                if (disabled) {
+                  return;
+                }
+                setOrgKeyword(e.target.value);
+              }}
             />
           </div>
           <div className={`${style['panel-body']} ${style['org-panel-body']}`}>
@@ -297,7 +312,8 @@ const TenantUserSelectPanel = ({
               render={({ data }) => {
                 const list = normalizeOrgList(data);
                 const fullTreeData = buildOrgTreeData(list, orgTreeOptions);
-                const treeData = orgSearchKey ? filterOrgTree(fullTreeData, orgSearchKey) : fullTreeData;
+                const filteredTreeData = orgSearchKey ? filterOrgTree(fullTreeData, orgSearchKey) : fullTreeData;
+                const treeData = disabled ? markOrgTreeDisabled(filteredTreeData) : filteredTreeData;
                 const orgSelectedCounts = getOrgSelectedCounts(
                   list,
                   effectiveSelectedList,
@@ -316,7 +332,7 @@ const TenantUserSelectPanel = ({
                       <div className={`${style['panel-scroller']} ${style['org-panel-scroller']}`}>
                         <Tree
                           key={orgSearchKey}
-                          className={style['org-tree']}
+                          className={classnames(style['org-tree'], { [style['org-tree-disabled']]: disabled })}
                           blockNode
                           defaultExpandAll
                           selectedKeys={orgId ? [orgId] : []}
@@ -339,6 +355,9 @@ const TenantUserSelectPanel = ({
                             );
                           }}
                           onSelect={(keys, { node }) => {
+                            if (disabled) {
+                              return;
+                            }
                             const next = keys[0] != null ? String(keys[0]) : null;
                             if (!next || next === 'root' || next === orgId) {
                               return;
