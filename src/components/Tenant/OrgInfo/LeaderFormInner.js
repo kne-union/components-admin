@@ -1,14 +1,16 @@
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import { useIntl } from '@kne/react-intl';
 import merge from 'lodash/merge';
+import get from 'lodash/get';
 import withLocale from '../withLocale';
 import OrgFormContext from './OrgFormContext';
 
 const LeaderFormInnerCore = createWithRemoteLoader({
-  modules: ['components-core:FormInfo']
+  modules: ['components-core:FormInfo', 'components-core:Global@usePreset']
 })(({ remoteModules, apis, orgId, context }) => {
-  const [FormInfo] = remoteModules;
+  const [FormInfo, usePreset] = remoteModules;
   const { formatMessage } = useIntl();
+  const { plugins } = usePreset();
   const { SuperSelect } = FormInfo.fields;
   const list = [];
   if (apis?.userList) {
@@ -36,10 +38,17 @@ const LeaderFormInnerCore = createWithRemoteLoader({
       />
     );
   }
+  const OrgLeaderFormInner = get(plugins, 'tenantAdmin.OrgLeaderFormInner');
+  const formBody =
+    OrgLeaderFormInner && (OrgLeaderFormInner.$$typeof || typeof OrgLeaderFormInner.type === 'function') ? (
+      <OrgLeaderFormInner column={1} list={list} apis={apis} orgId={orgId} />
+    ) : (
+      <FormInfo column={1} list={list} />
+    );
   return (
     <>
       {context && <OrgFormContext {...context} />}
-      <FormInfo column={1} list={list} />
+      {formBody}
     </>
   );
 });

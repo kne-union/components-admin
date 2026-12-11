@@ -5,7 +5,7 @@ import merge from 'lodash/merge';
 import { useIntl } from '@kne/react-intl';
 import FormInner from './FormInner';
 import LeaderFormInner from './LeaderFormInner';
-import { normalizeLeaderUserIdForSubmit } from './normalizeLeaderUserIdForSubmit';
+import { buildOrgSavePayload } from './buildOrgSavePayload';
 
 /** SuperSelect object-output-value 回显需 { id, name }，不能只传 id 字符串 */
 const mapOrgToFormData = org => {
@@ -18,7 +18,19 @@ const mapOrgToFormData = org => {
       ...(org.leaderName ? { name: org.leaderName } : {})
     };
   }
-  return Object.assign({}, org, { leaderUserId });
+  const rawLeaderPositionId = org.options?.leaderPositionId ?? org.leaderPositionId;
+  let leaderPositionId = null;
+  if (rawLeaderPositionId != null && rawLeaderPositionId !== '') {
+    if (typeof rawLeaderPositionId === 'object') {
+      leaderPositionId = rawLeaderPositionId;
+    } else {
+      leaderPositionId = {
+        id: rawLeaderPositionId,
+        ...(org.leaderPositionName ? { name: org.leaderPositionName } : {})
+      };
+    }
+  }
+  return Object.assign({}, org, { leaderUserId, leaderPositionId });
 };
 
 const OrgOptions = createWithRemoteLoader({
@@ -61,12 +73,9 @@ const OrgOptions = createWithRemoteLoader({
                 onSubmit: async formData => {
                   const { data: resData } = await ajax(
                     merge({}, apis.create, {
-                      data: Object.assign(
-                        {},
+                      data: buildOrgSavePayload(
                         formData,
-                        {
-                          leaderUserId: normalizeLeaderUserIdForSubmit(formData.leaderUserId)
-                        },
+                        {},
                         data.id && data.id !== 'root'
                           ? {
                               parentId: data.id
@@ -101,10 +110,9 @@ const OrgOptions = createWithRemoteLoader({
                 onSubmit: async formData => {
                   const { data: resData } = await ajax(
                     merge({}, apis.save, {
-                      data: Object.assign({}, formData, {
+                      data: buildOrgSavePayload(formData, data, {
                         parentId: data.parentId,
-                        id: data.id,
-                        leaderUserId: normalizeLeaderUserIdForSubmit(formData.leaderUserId)
+                        id: data.id
                       })
                     })
                   );
@@ -134,16 +142,12 @@ const OrgOptions = createWithRemoteLoader({
                 onSubmit: async formData => {
                   const { data: resData } = await ajax(
                     merge({}, apis.save, {
-                      data: Object.assign(
-                        {},
-                        {
-                          id: data.id,
-                          parentId: data.parentId,
-                          name: data.name,
-                          description: data.description,
-                          leaderUserId: normalizeLeaderUserIdForSubmit(formData.leaderUserId)
-                        }
-                      )
+                      data: buildOrgSavePayload(formData, data, {
+                        id: data.id,
+                        parentId: data.parentId,
+                        name: data.name,
+                        description: data.description
+                      })
                     })
                   );
                   if (resData.code !== 0) {

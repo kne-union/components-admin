@@ -1,14 +1,16 @@
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import { useIntl } from '@kne/react-intl';
 import merge from 'lodash/merge';
+import get from 'lodash/get';
 import withLocale from '../withLocale';
 import OrgFormContext from './OrgFormContext';
 
 const FormInnerCore = createWithRemoteLoader({
-  modules: ['components-core:FormInfo']
+  modules: ['components-core:FormInfo', 'components-core:Global@usePreset']
 })(({ remoteModules, apis, orgId, context }) => {
-  const [FormInfo] = remoteModules;
+  const [FormInfo, usePreset] = remoteModules;
   const { formatMessage } = useIntl();
+  const { plugins } = usePreset();
   const { Input, TextArea, SuperSelect } = FormInfo.fields;
   const list = [
     <Input name="name" label={formatMessage({ id: 'OrgName' })} rule="REQ LEN-0-100" />,
@@ -43,10 +45,17 @@ const FormInnerCore = createWithRemoteLoader({
       />
     );
   }
+  const OrgFormInner = get(plugins, 'tenantAdmin.OrgFormInner');
+  const formBody =
+    OrgFormInner && (OrgFormInner.$$typeof || typeof OrgFormInner.type === 'function') ? (
+      <OrgFormInner column={1} list={list} apis={apis} orgId={orgId} />
+    ) : (
+      <FormInfo column={1} list={list} />
+    );
   return (
     <>
       {context && <OrgFormContext {...context} />}
-      <FormInfo column={1} list={list} />
+      {formBody}
     </>
   );
 });
