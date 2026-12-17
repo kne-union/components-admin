@@ -111,6 +111,7 @@ const locale = {
 
   // AfterTenantLoginLayout
   SwitchTenant: 'Switch Tenant',
+  AccountMenu: 'Account',
 
   // Authenticate
   UserInfoFetchFailed: 'Failed to fetch user info',

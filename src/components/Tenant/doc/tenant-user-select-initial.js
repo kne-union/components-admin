@@ -17,11 +17,16 @@ const TenantUserSelectInitialExample = createWithRemoteLoader({
         onSubmit={data => {
           console.log('审批人:', data);
         }}>
-        <TenantUserSelect
-          name="approver"
-          label="审批人"
-          rule="REQ"
-          companyName="科技创新有限公司"
+        <FormInfo
+          column={1}
+          list={[
+            <TenantUserSelect
+              name="approver"
+              label="审批人"
+              rule="REQ"
+              companyName="科技创新有限公司"
+            />
+          ]}
         />
         <div style={{ marginTop: 24, textAlign: 'center' }}>
           <SubmitButton type="primary">保存</SubmitButton>

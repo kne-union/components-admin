@@ -1592,6 +1592,80 @@ const apis = merge({}, getApis(), webhookMock, {
       mfaVerify: {
         loader: () => ({})
       },
+      mfaTotpBegin: {
+        loader: () => ({
+          secret: 'JBSWY3DPEHPK3PXP',
+          otpauthUrl: 'otpauth://totp/OIDC:zhangsan%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=OIDC&algorithm=SHA1&digits=6&period=30'
+        })
+      },
+      mfaTotpConfirm: {
+        loader: () => ({ recoveryCodes: ['a1b2-c3d4', 'e5f6-7890', 'abcd-ef12', '3456-789a', 'bcde-f123', '4567-89ab', 'cdef-1234', '5678-9abc'] })
+      },
+      mfaWebauthnOptions: {
+        loader: () => ({
+          enroll: true,
+          publicKey: {
+            challenge: 'demo-challenge',
+            rp: { id: 'localhost', name: 'OIDC' },
+            user: { id: '1001', name: 'zhangsan@example.com', displayName: '张三' },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+            authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+            timeout: 60000,
+            attestation: 'none',
+            excludeCredentials: []
+          }
+        })
+      },
+      mfaWebauthnVerify: {
+        loader: ({ data }) =>
+          data?.enroll === false ? {} : { recoveryCodes: ['a1b2-c3d4', 'e5f6-7890', 'abcd-ef12', '3456-789a', 'bcde-f123', '4567-89ab', 'cdef-1234', '5678-9abc'] }
+      },
+      mfaRecoveryReset: {
+        loader: () => ({ recoveryCodes: ['1111-2222', '3333-4444', '5555-6666', '7777-8888', '9999-aaaa', 'bbbb-cccc', 'dddd-eeee', 'ffff-0000'] })
+      },
+      mfaRecoveryContinue: {
+        loader: () => ({})
+      },
+      appMfaSend: {
+        loader: () => ({ phoneMasked: '138****5678', emailMasked: 'z***@example.com', expiresIn: 300, resendAfter: 60 })
+      },
+      appMfaVerify: {
+        loader: () => ({})
+      },
+      appMfaTotpBegin: {
+        loader: () => ({
+          secret: 'JBSWY3DPEHPK3PXP',
+          otpauthUrl: 'otpauth://totp/OIDC:zhangsan%40example.com?secret=JBSWY3DPEHPK3PXP&issuer=OIDC&algorithm=SHA1&digits=6&period=30'
+        })
+      },
+      appMfaTotpConfirm: {
+        loader: () => ({ recoveryCodes: ['a1b2-c3d4', 'e5f6-7890', 'abcd-ef12', '3456-789a', 'bcde-f123', '4567-89ab', 'cdef-1234', '5678-9abc'] })
+      },
+      appMfaWebauthnOptions: {
+        loader: () => ({
+          enroll: true,
+          publicKey: {
+            challenge: 'demo-challenge',
+            rp: { id: 'localhost', name: 'OIDC' },
+            user: { id: '1001', name: 'zhangsan@example.com', displayName: '张三' },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+            authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+            timeout: 60000,
+            attestation: 'none',
+            excludeCredentials: []
+          }
+        })
+      },
+      appMfaWebauthnVerify: {
+        loader: ({ data }) =>
+          data?.enroll === false ? {} : { recoveryCodes: ['a1b2-c3d4', 'e5f6-7890', 'abcd-ef12', '3456-789a', 'bcde-f123', '4567-89ab', 'cdef-1234', '5678-9abc'] }
+      },
+      appMfaRecoveryReset: {
+        loader: () => ({ recoveryCodes: ['1111-2222', '3333-4444', '5555-6666', '7777-8888', '9999-aaaa', 'bbbb-cccc', 'dddd-eeee', 'ffff-0000'] })
+      },
+      appMfaRecoveryContinue: {
+        loader: () => ({})
+      },
       confirm: {
         loader: () => ({})
       },

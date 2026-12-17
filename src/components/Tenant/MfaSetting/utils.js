@@ -1,13 +1,21 @@
 export const DEFAULT_MAX_AGE = 86400;
 
+export const MFA_METHODS = ['sms', 'email', 'totp', 'webauthn'];
+
+const normalizeMethods = methods => {
+  const selected = (Array.isArray(methods) ? methods : ['sms']).filter(item => MFA_METHODS.includes(item));
+  return selected.length ? selected : ['sms'];
+};
+
 export const toMfaFormData = data => ({
   enabled: !!data?.enabled,
+  methods: normalizeMethods(data?.methods),
   maxAgeMinutes: Math.round(Number(data?.maxAge ?? DEFAULT_MAX_AGE) / 60)
 });
 
 export const toMfaPayload = formData => ({
   enabled: !!formData.enabled,
-  methods: ['sms'],
+  methods: normalizeMethods(formData.methods),
   maxAge: Math.max(0, Math.round(Number(formData.maxAgeMinutes) || 0) * 60)
 });
 

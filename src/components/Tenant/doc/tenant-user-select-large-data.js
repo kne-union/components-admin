@@ -110,16 +110,18 @@ const TenantUserSelectLargeDataExample = createWithRemoteLoader({
           <FormInfo
             title="大规模成员选择"
             column={1}
-            list={[<Input name="batchName" label="批次名称" rule="REQ" placeholder="例如：2026 Q2 全员培训" />]}
-          />
-          <TenantUserSelect
-            name="participants"
-            label="参训成员"
-            rule="REQ"
-            single={false}
-            companyName="科技创新有限公司"
-            orgApi={largeOrgListApi}
-            userApi={largeUserListApi}
+            list={[
+              <Input name="batchName" label="批次名称" rule="REQ" placeholder="例如：2026 Q2 全员培训" />,
+              <TenantUserSelect
+                name="participants"
+                label="参训成员"
+                rule="REQ"
+                single={false}
+                companyName="科技创新有限公司"
+                orgApi={largeOrgListApi}
+                userApi={largeUserListApi}
+              />
+            ]}
           />
           <div style={{ marginTop: 24, textAlign: 'center' }}>
             <SubmitButton type="primary">保存</SubmitButton>

@@ -111,6 +111,7 @@ const locale = {
 
   // AfterTenantLoginLayout
   SwitchTenant: '切换租户',
+  AccountMenu: '账号',
 
   // Authenticate
   UserInfoFetchFailed: '用户信息获取失败',

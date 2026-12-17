@@ -114,6 +114,43 @@ render(<BaseExample />);
 
 ```
 
+- 登录交互页：多种验证方式(全屏)
+- 应用级 app_mfa 与租户开启多种方式时共用同一套选择界面，可选短信、邮箱、验证器和本机验证。只允许短信的租户仍使用上面的短信验证示例。
+- _Oidc(@components/Oidc),_mockPreset(@root/mockPreset),remoteLoader(@kne/remote-loader),antd(antd)
+
+```jsx
+const { Interaction } = _Oidc;
+const { default: mockPreset } = _mockPreset;
+const { createWithRemoteLoader } = remoteLoader;
+const { Flex, Segmented } = antd;
+const { useState } = React;
+
+const BaseExample = createWithRemoteLoader({
+  modules: ['components-core:Global@PureGlobal']
+})(({ remoteModules }) => {
+  const [PureGlobal] = remoteModules;
+  const [uid, setUid] = useState('demo-app-mfa');
+  return (
+    <PureGlobal preset={mockPreset}>
+      <Flex vertical gap={16}>
+        <Segmented
+          value={uid}
+          onChange={setUid}
+          options={[
+            { label: '应用级', value: 'demo-app-mfa' },
+            { label: '租户多种方式', value: 'demo-mfa-methods' }
+          ]}
+        />
+        <Interaction key={uid} uid={uid} systemName="统一登录中心" />
+      </Flex>
+    </PureGlobal>
+  );
+});
+
+render(<BaseExample />);
+
+```
+
 - 登录交互页：授权确认(全屏)
 - 第三方应用首次请求授权时，prompt 为 consent，展示应用名称与申请的 scope，用户可同意或拒绝。
 - _Oidc(@components/Oidc),_mockPreset(@root/mockPreset),remoteLoader(@kne/remote-loader)
@@ -263,7 +300,11 @@ IdP 登录交互页，路由路径需与 fastify-oidc 的 `interactionPage`（�
 
 交互页外层与 Account 登录页相同（`Account` 的 `Layout`：主题色全屏背景、卡片居中）。本系统自己登录（交互的 client 即 `preset.oidc` 的 clientId）时不显示「取消登录」；其它 client（子项目）跳转来时显示，取消后带 `access_denied` 回到该子项目。
 
-租户开启短信 MFA 时（prompt 为 `mfa`），交互详情带 `mfa: { method, tenantId, maxAge, phoneMissing, phoneMasked, resendAfter }`：进入该步骤时自动向脱敏手机号发送验证码（`resendAfter` 大于 0 说明刚发过，不再重复发送），用 6 位 OTP 输入框填写，填满即自动验证（也可手动点「验证」），未收到可在倒计时结束后「重新发送」；`phoneMissing` 为 `true` 时提示未绑定手机号，点「返回应用」以 `access_denied` 结束本次登录。
+应用级 MFA（prompt 为 `app_mfa`）在选租户之前出现，详情在 `appMfa`。租户级 MFA（prompt 为 `mfa`）仍在选定租户之后。两种步骤共用同一套选择界面：短信、邮箱、验证器（Authy / Google Authenticator / Microsoft Authenticator 的其他账户）和本机 `navigator.credentials`。验证器密钥和本机凭证按账号只登记一次。
+
+首次绑定验证器，或第一次登记本机验证时，会先展示 8 组恢复码：可以下载为 `recovery-codes.txt`，也可以重新生成（旧码和已下载的文件立即失效）。点「我已保存」后才继续登录。之后验证器或本机验证都可以改用其中一组未使用的恢复码。
+
+租户只允许短信时，交互详情带 `mfa: { method, tenantId, maxAge, phoneMissing, phoneMasked, resendAfter }`：进入该步骤时自动向脱敏手机号发送验证码（`resendAfter` 大于 0 说明刚发过，不再重复发送），用 6 位 OTP 输入框填写，填满即自动验证（也可手动点「验证」），未收到可在倒计时结束后「重新发送」；`phoneMissing` 为 `true` 时提示未绑定手机号，点「返回应用」以 `access_denied` 结束本次登录。
 
 登录会话失效（uid 过期 / 已使用）或缺少 uid，以及在交互页提交 login/tenant/mfa/consent 时服务端返回会话失效类错误时：自动调用 `oidc.restartLogin({ returnTo: '/' })`（清本地令牌与未完成授权态并 `prompt=login` 重新授权）；无 `restartLogin` 时回退为 `oidc.login({ returnTo: '/', prompt: 'login' })`；无 oidc 客户端则跳回应用首页。失效页仍保留「返回登录」按钮作跳转失败时的兜底。用户无需手动清 cookie / 缓存。
 

@@ -6,6 +6,7 @@ export { default as SharedGroup } from './SharedGroup';
 export { default as Permission } from './Permission';
 export { default as JoinInvitation } from './JoinInvitation';
 export { default as LoginTenant } from './LoginTenant';
+export { default as SwitchTenant, getSwitchTenantMenuItem } from './SwitchTenant';
 export { default as Authenticate } from './Authenticate';
 export { default as AfterTenantLoginLayout } from './AfterTenantLoginLayout';
 export { default as Setting } from './Setting';

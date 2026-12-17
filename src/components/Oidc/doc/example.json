@@ -36,6 +36,18 @@
       ]
     },
     {
+      "title": "登录交互页：多种验证方式",
+      "description": "应用级 app_mfa 与租户开启多种方式时共用同一套选择界面，可选短信、邮箱、验证器和本机验证。只允许短信的租户仍使用上面的短信验证示例。",
+      "code": "./interaction-app-mfa.js",
+      "isFull": true,
+      "scope": [
+        { "name": "_Oidc", "packageName": "@components/Oidc" },
+        { "name": "_mockPreset", "packageName": "@root/mockPreset" },
+        { "name": "remoteLoader", "packageName": "@kne/remote-loader" },
+        { "name": "antd", "packageName": "antd" }
+      ]
+    },
+    {
       "title": "登录交互页：授权确认",
       "description": "第三方应用首次请求授权时，prompt 为 consent，展示应用名称与申请的 scope，用户可同意或拒绝。",
       "code": "./interaction-consent.js",
