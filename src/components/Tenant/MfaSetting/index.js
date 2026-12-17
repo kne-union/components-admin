@@ -6,14 +6,15 @@ import { FormOutlined } from '@ant-design/icons';
 import { useIntl } from '@kne/react-intl';
 import withLocale from './withLocale';
 import { createRequest } from '../MailSetting/utils';
-import { splitDuration, toMfaFormData, toMfaPayload } from './utils';
+import { MFA_METHODS, splitDuration, toMfaFormData, toMfaPayload } from './utils';
+
+const METHOD_LABELS = { sms: 'MethodSms', email: 'MethodEmail', totp: 'MethodTotp', webauthn: 'MethodWebauthn' };
 
 const formatMaxAge = (formatMessage, maxAge) => {
-  const parts = splitDuration(maxAge);
-  if (parts.length === 0) {
-    return formatMessage({ id: 'MaxAgeEveryTime' });
-  }
-  return parts.map(([id, count]) => formatMessage({ id }, { count })).join(' ');
+  const seconds = Number(maxAge) > 0 ? Number(maxAge) : 86400;
+  return splitDuration(seconds)
+    .map(([id, count]) => formatMessage({ id }, { count }))
+    .join(' ');
 };
 
 const MfaForm = createWithRemoteLoader({
@@ -21,7 +22,7 @@ const MfaForm = createWithRemoteLoader({
 })(({ remoteModules, data, apis, tenantId, renderFooter, onSuccess, onCancel }) => {
   const [FormInfo, usePreset] = remoteModules;
   const { Form, SubmitButton, CancelButton } = FormInfo;
-  const { InputNumber, Switch } = FormInfo.fields;
+  const { InputNumber, Switch, CheckboxGroup } = FormInfo.fields;
   const { ajax } = usePreset();
   const { message } = App.useApp();
   const { formatMessage } = useIntl();
@@ -51,6 +52,12 @@ const MfaForm = createWithRemoteLoader({
         column={1}
         list={[
           <Switch name="enabled" label={formatMessage({ id: 'MfaEnabled' })} />,
+          <CheckboxGroup
+            name="methods"
+            label={formatMessage({ id: 'MfaMethods' })}
+            rule="REQ"
+            options={MFA_METHODS.map(value => ({ value, label: formatMessage({ id: METHOD_LABELS[value] }) }))}
+          />,
           <InputNumber
             name="maxAgeMinutes"
             label={formatMessage({ id: 'MaxAgeMinutes' })}
@@ -92,7 +99,17 @@ const MfaView = ({ data, hasEdit, onEdit }) => {
             label: formatMessage({ id: 'Status' }),
             children: data?.enabled ? <Tag color="green">{formatMessage({ id: 'Enabled' })}</Tag> : <Tag>{formatMessage({ id: 'Disabled' })}</Tag>
           },
-          { key: 'methods', label: formatMessage({ id: 'MfaMethods' }), children: formatMessage({ id: 'MethodSms' }) },
+          {
+            key: 'methods',
+            label: formatMessage({ id: 'MfaMethods' }),
+            children: (
+              <Flex gap={8} wrap>
+                {(data?.methods || ['sms']).map(item => (
+                  <Tag key={item}>{formatMessage({ id: METHOD_LABELS[item] || 'MethodSms' })}</Tag>
+                ))}
+              </Flex>
+            )
+          },
           { key: 'maxAge', label: formatMessage({ id: 'MaxAge' }), children: formatMaxAge(formatMessage, data?.maxAge) }
         ]}
       />
@@ -101,7 +118,7 @@ const MfaView = ({ data, hasEdit, onEdit }) => {
 };
 
 /**
- * 租户 MFA（短信验证）设置。
+ * 租户 MFA 设置。默认短信；也可勾选邮箱、验证器和本机验证。
  * apis 传 apis.tenant.mfaSetting（租户端）或 apis.tenantAdmin.mfaSetting（管理端，同时传 tenantId）
  * renderFooter(actions) 可把编辑表单的操作按钮放到页面底栏
  */

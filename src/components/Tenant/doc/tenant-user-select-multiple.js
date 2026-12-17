@@ -18,14 +18,16 @@ const TenantUserSelectMultipleExample = createWithRemoteLoader({
         <FormInfo
           title="跨部门协作"
           column={1}
-          list={[<Input name="taskName" label="任务名称" rule="REQ" placeholder="例如：官网改版评审" />]}
-        />
-        <TenantUserSelect
-          name="collaborators"
-          label="协作成员"
-          rule="REQ"
-          single={false}
-          companyName="科技创新有限公司"
+          list={[
+            <Input name="taskName" label="任务名称" rule="REQ" placeholder="例如：官网改版评审" />,
+            <TenantUserSelect
+              name="collaborators"
+              label="协作成员"
+              rule="REQ"
+              single={false}
+              companyName="科技创新有限公司"
+            />
+          ]}
         />
         <div style={{ marginTop: 24, textAlign: 'center' }}>
           <SubmitButton type="primary">保存</SubmitButton>

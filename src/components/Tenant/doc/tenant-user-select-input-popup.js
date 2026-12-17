@@ -18,14 +18,16 @@ const TenantUserSelectInputPopupExample = createWithRemoteLoader({
         <FormInfo
           title="下拉选择负责人（SelectInput isPopup）"
           column={1}
-          list={[<Input name="projectName" label="项目名称" rule="REQ" placeholder="例如：Q2 产品迭代" />]}
-        />
-        <TenantUserSelect.Input
-          name="owner"
-          label="项目负责人"
-          rule="REQ"
-          isPopup
-          companyName="科技创新有限公司"
+          list={[
+            <Input name="projectName" label="项目名称" rule="REQ" placeholder="例如：Q2 产品迭代" />,
+            <TenantUserSelect.Input
+              name="owner"
+              label="项目负责人"
+              rule="REQ"
+              isPopup
+              companyName="科技创新有限公司"
+            />
+          ]}
         />
         <div style={{ marginTop: 24, textAlign: 'center' }}>
           <CancelButton style={{ marginRight: 8 }}>取消</CancelButton>

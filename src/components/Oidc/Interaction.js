@@ -14,6 +14,7 @@ import Language from '../Account/Language';
 import { Layout } from '../Account/Account';
 import { ExpiredIcon } from './CallbackIcons';
 import ResultPanel from './ResultPanel';
+import FactorStep, { StepFooter } from './FactorStep';
 import withLocale from './withLocale';
 import { withPublicUrl } from '../../utils/publicUrl';
 import style from './style.module.scss';
@@ -28,8 +29,7 @@ const ACCOUNT_STATUS_MESSAGES = {
 
 /** 与 @kne/fastify-oidc messageId 对齐；响应体暂可能只有 msg，故同时匹配中英文文案 */
 const INTERACTION_SESSION_MESSAGE_IDS = ['interactionExpired', 'interactionMismatch', 'interactionPromptMismatch'];
-const INTERACTION_SESSION_MSG_RE =
-  /登录会话已失效|登录会话不匹配|不能执行|login session has expired|login session does not match|cannot perform/i;
+const INTERACTION_SESSION_MSG_RE = /登录会话已失效|登录会话不匹配|不能执行|login session has expired|login session does not match|cannot perform/i;
 
 const isInteractionSessionLost = resData => {
   if (resData?.messageId && INTERACTION_SESSION_MESSAGE_IDS.includes(resData.messageId)) {
@@ -62,26 +62,16 @@ const ExpiredRecovery = ({ title, description, actionText, oidc }) => {
     }
     resumeLogin(oidc);
   }, [oidc]);
-  return (
-    <ResultPanel
-      icon={<ExpiredIcon />}
-      title={title}
-      description={description}
-      actionText={actionText}
-      onAction={() => resumeLogin(oidc)}
-    />
-  );
+  return <ResultPanel icon={<ExpiredIcon />} title={title} description={description} actionText={actionText} onAction={() => resumeLogin(oidc)} />;
 };
 
 const useInteractionSubmit = ({ ajax, uid, oidc }) => {
   const [loading, setLoading] = useState(false);
   const { message } = App.useApp();
-  const submit = async (api, data) => {
+  const submit = async (api, data, { redirect = true } = {}) => {
     setLoading(true);
     try {
-      const { data: resData } = await ajax(
-        Object.assign({}, api, { urlParams: { uid }, data: data || {}, showError: false })
-      );
+      const { data: resData } = await ajax(Object.assign({}, api, { urlParams: { uid }, data: data || {}, showError: false }));
       if (resData.code !== 0) {
         // 旧 uid / cookie 已失效：不要停在表单上重试，直接开新授权（用户无需清缓存）
         if (isInteractionSessionLost(resData)) {
@@ -93,7 +83,7 @@ const useInteractionSubmit = ({ ajax, uid, oidc }) => {
         }
         return null;
       }
-      if (resData.data?.redirectTo) {
+      if (redirect && resData.data?.redirectTo) {
         window.location.assign(resData.data.redirectTo);
       }
       return resData.data;
@@ -275,7 +265,7 @@ const MfaPhoneMissing = ({ apis, submit, loading }) => {
 
 const MFA_CODE_LENGTH = 6;
 
-const MfaStep = ({ data, apis, submit, loading }) => {
+const MfaStep = ({ data, apis, submit, loading, footerNode }) => {
   const { formatMessage } = useIntl();
   const mfa = data.mfa || {};
   const [wait, setWait] = useCountdown(mfa.resendAfter);
@@ -348,18 +338,20 @@ const MfaStep = ({ data, apis, submit, loading }) => {
           </Button>
         )}
       </div>
-      <Button
-        type="primary"
-        block
-        size="large"
-        className={style['mfa-submit']}
-        disabled={code.length !== MFA_CODE_LENGTH}
-        loading={loading && !sending}
-        onClick={() => verify()}
-      >
-        {formatMessage({ id: 'OidcMfaVerify' })}
-        <ArrowRightOutlined />
-      </Button>
+      <StepFooter node={footerNode}>
+        <Button
+          type="primary"
+          block
+          size="large"
+          className={style['mfa-submit']}
+          disabled={code.length !== MFA_CODE_LENGTH}
+          loading={loading && !sending}
+          onClick={() => verify()}
+        >
+          {formatMessage({ id: 'OidcMfaVerify' })}
+          <ArrowRightOutlined />
+        </Button>
+      </StepFooter>
     </div>
   );
 };
@@ -372,8 +364,11 @@ const InteractionInner = createWithRemoteLoader({
   const { formatMessage } = useIntl();
   const apis = presetApis.oidc.interaction;
   const { loading, submit } = useInteractionSubmit({ ajax, uid, oidc });
-  const stepProps = { data, apis, submit, loading };
   const promptName = data.prompt?.name;
+  // 二次验证：返回在顶部，验证按钮与取消登录钉在底部
+  const pinFooter = promptName === 'app_mfa' || promptName === 'mfa';
+  const [footerNode, setFooterNode] = useState(null);
+  const stepProps = { data, apis, submit, loading, footerNode: pinFooter ? footerNode : null };
   // 本系统自己登录：不提示「登录到 xx」，也不提供取消（取消只对其它 client / 子项目跳转过来有意义）
   const isSelfClient = !!data.client?.clientId && data.client.clientId === oidc?.config?.clientId;
 
@@ -393,8 +388,17 @@ const InteractionInner = createWithRemoteLoader({
     if (promptName === 'tenant') {
       return <TenantStep {...stepProps} />;
     }
+    if (promptName === 'app_mfa') {
+      return <FactorStep {...stepProps} factor={data.appMfa} scope="app" />;
+    }
     if (promptName === 'mfa') {
-      return <MfaStep {...stepProps} />;
+      const factor = data.mfa || {};
+      const configured = factor.configured || [];
+      const classicSms =
+        !factor.configured && !factor.methods
+          ? true
+          : configured.length <= 1 && configured[0] === 'sms' && !factor.totpEnroll && !factor.webauthnEnroll;
+      return classicSms ? <MfaStep {...stepProps} /> : <FactorStep {...stepProps} factor={factor} scope="tenant" />;
     }
     if (promptName === 'consent') {
       return <ConsentStep data={data} />;
@@ -402,20 +406,29 @@ const InteractionInner = createWithRemoteLoader({
     return <Result status="warning" title={formatMessage({ id: 'OidcUnknownPrompt' }, { name: promptName })} />;
   })();
 
+  const abortButton = promptName !== 'consent' && !isSelfClient && (
+    <Button type="link" className={style['abort-button']} disabled={loading} onClick={() => submit(apis.abort)}>
+      {formatMessage({ id: 'OidcCancelLogin' })}
+    </Button>
+  );
   const body = (
-    <Flex vertical gap={16} className={style['interaction']}>
+    <Flex vertical gap={16} className={classnames(style['interaction'], { [style['interaction-fill']]: pinFooter })}>
       {content}
-      {promptName !== 'consent' && !isSelfClient && (
-        <Button type="link" className={style['abort-button']} disabled={loading} onClick={() => submit(apis.abort)}>
-          {formatMessage({ id: 'OidcCancelLogin' })}
-        </Button>
-      )}
+      {!pinFooter && abortButton}
     </Flex>
   );
-  const footer = promptName === 'consent' ? <ConsentActions apis={apis} submit={submit} loading={loading} /> : null;
+  const footer =
+    promptName === 'consent' ? (
+      <ConsentActions apis={apis} submit={submit} loading={loading} />
+    ) : pinFooter ? (
+      <Flex vertical gap={8}>
+        <div ref={setFooterNode} className={style['step-footer-slot']} />
+        {abortButton}
+      </Flex>
+    ) : null;
 
   if (typeof children === 'function') {
-    return children({ promptName, body, footer });
+    return children({ promptName, body, footer, fill: pinFooter });
   }
   return body;
 });
@@ -454,14 +467,16 @@ const Interaction = createWithRemoteLoader({
       // 短表单垂直居中；选租户 / 授权确认顶对齐（与 TenantPageShell 一致）
       const resolveContentAlign = promptName => (promptName === 'tenant' || promptName === 'consent' ? 'start' : 'center');
       const languageOverlay = allowLanguageSwitch ? <Language colorful={false} /> : null;
-      const renderShell = (contentAlign, children, footer) => (
+      const renderShell = (contentAlign, children, footer, fill) => (
         <LoginOuterContainer
           title={systemName}
           logo={systemLogo}
           leftInner={loginLeftInner}
           contentAlign={contentAlign}
+          fill={fill}
           overlay={languageOverlay}
-          footer={footer}>
+          footer={footer}
+        >
           {children}
         </LoginOuterContainer>
       );
@@ -480,8 +495,9 @@ const Interaction = createWithRemoteLoader({
                   accountType={accountType}
                   registerUrl={registerUrl}
                   forgetUrl={forgetUrl}
-                  loginTitle={loginTitle}>
-                  {({ promptName, body, footer }) => renderShell(resolveContentAlign(promptName), body, footer)}
+                  loginTitle={loginTitle}
+                >
+                  {({ promptName, body, footer, fill }) => renderShell(resolveContentAlign(promptName), body, footer, fill)}
                 </InteractionInner>
               )}
             />

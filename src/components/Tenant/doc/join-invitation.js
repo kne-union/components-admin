@@ -10,9 +10,9 @@ const JoinInvitationExample = createWithRemoteLoader({
   return (
     <PureGlobal preset={mockPreset}>
       <Divider titlePlacement="start">成功示例（有效token）</Divider>
-      <JoinInvitation baseUrl="" token="valid" systemName="Leapin" />
+      <JoinInvitation baseUrl="" token="valid" systemName="星澜科技" />
       <Divider titlePlacement="start">失败示例（无效token）</Divider>
-      <JoinInvitation baseUrl="" token="invalid" systemName="Leapin" />
+      <JoinInvitation baseUrl="" token="invalid" systemName="星澜科技" />
     </PureGlobal>
   );
 });

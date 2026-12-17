@@ -18,14 +18,16 @@ const TenantUserSelectBaseExample = createWithRemoteLoader({
         <FormInfo
           title="按组织选择负责人"
           column={1}
-          list={[<Input name="projectName" label="项目名称" rule="REQ" placeholder="例如：Q2 产品迭代" />]}
-        />
-        <TenantUserSelect
-          name="owner"
-          label="项目负责人"
-          rule="REQ"
-          placeholder="请选择负责人"
-          companyName="科技创新有限公司"
+          list={[
+            <Input name="projectName" label="项目名称" rule="REQ" placeholder="例如：Q2 产品迭代" />,
+            <TenantUserSelect
+              name="owner"
+              label="项目负责人"
+              rule="REQ"
+              placeholder="请选择负责人"
+              companyName="科技创新有限公司"
+            />
+          ]}
         />
         <div style={{ marginTop: 24, textAlign: 'center' }}>
           <CancelButton style={{ marginRight: 8 }}>取消</CancelButton>

@@ -92,6 +92,20 @@
 
 默认使用与登录页相同的 Layout（`Account` 的 `LoginOuterContainer`），不带系统主导航。样式与 `Oidc` 交互页的选择租户一致，点击租户即进入 `tenantPath`。点击的不是当前租户时：preset 中存在 `oidc`（`components-admin:Oidc` 的 `createOidcClient`）则调用 `oidc.switchTenant` 重新签发令牌（托管租户除外）；否则先调用切换默认租户接口。
 
+### SwitchTenant 切换租户
+
+把 talent 里「账号菜单跳到 `/login-tenant`，页面用 SystemLayout 展示租户列表」收到这里维护。
+
+| 属性名 | 说明 | 类型 | 默认值 |
+| --- | --- | --- | --- |
+| tenantPath | 选中租户后进入的路径，传给 LoginTenant | string | `/tenant` |
+| switchPath | 菜单「切换租户」的整页地址，会经 `withPublicUrl` | string | `/login-tenant` |
+| onSwitch | 传入时替代默认跳转，示例页用来留在当前预览 | function | - |
+| userInfo | SystemLayout 侧栏用户 | object | - |
+| extraMenuItems | 插在「切换租户」前面的菜单项 | array | `[]` |
+
+`getSwitchTenantMenuItem({ formatMessage, path, groupLabel, onSwitch })` 返回一条 `group: 'account'` 的菜单项，可放进已有 SystemLayout 的 `menu.items`。
+
 ### JoinInvitation 邀请加入
 
 | 属性名 | 说明 | 类型 | 默认值 |
@@ -136,7 +150,7 @@
 
 ### MfaSetting MFA 设置
 
-租户统一登录（OIDC）的短信 MFA 配置：是否开启、验证有效期。开启后成员经统一登录进入本租户需完成短信验证，未绑定手机号的账号无法进入。租户端在 `Setting` 中使用（路由 `mfa`，菜单权限 `setting:mfa-setting`，查看 / 编辑需 `setting:mfa-setting:view` / `setting:mfa-setting:edit`），管理端在 `TenantAdmin` 详情「设置 → MFA 设置」中使用。
+租户统一登录（OIDC）的 MFA 配置：是否开启、允许的验证方式、验证有效期。方式可以是短信、邮箱、验证器、本机验证，默认仍只有短信。验证器密钥和本机凭证按账号存在 OIDC，租户只决定允许哪些方式。租户端在 `Setting` 中使用（路由 `mfa`，菜单权限 `setting:mfa-setting`，查看 / 编辑需 `setting:mfa-setting:view` / `setting:mfa-setting:edit`），管理端在 `TenantAdmin` 详情「设置 → MFA 设置」中使用。
 
 | 属性名 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
@@ -145,8 +159,8 @@
 | hasEdit | 是否可编辑；为 `false` 时只能查看 | boolean | true |
 | renderFooter | 自定义编辑表单操作按钮（保存、取消）的容器 | (actions: ReactNode) => ReactNode | - |
 
-- 验证有效期：表单以分钟填写，提交时换算为秒（`maxAge`）；同一登录会话内，验证通过后在有效期内再次进入本租户无需重复验证，`0` 表示每次进入都需验证；默认 1 天
-- 验证方式目前固定为短信（`methods: ['sms']`）
+- 验证有效期：表单以分钟填写，提交时换算为秒（`maxAge`）；超过后再次进入需重新验证，与是否退出登录无关，`0` 按默认 24 小时；默认 1 天
+- 验证方式可多选：`sms`、`email`、`totp`、`webauthn`。不选时提交仍为 `['sms']`。只允许短信时，登录页保持原来的自动发短信界面
 
 `apis.*.mfaSetting` 包含：`detail`、`save`，对应 `@kne/fastify-tenant` 的 `/mfa-setting/*` 与 `/admin/mfa-setting/*` 接口。
 

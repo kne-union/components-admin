@@ -71,7 +71,7 @@ render(<MailSettingExample />);
 ```
 
 - MFA 设置
-- MfaSetting 组件用于配置租户统一登录的短信 MFA：是否开启与验证有效期（同一登录会话内的免验证时长，0 为每次都验证）；租户端传 apis.tenant.mfaSetting，管理端传 apis.tenantAdmin.mfaSetting 并带 tenantId
+- MfaSetting 用于配置租户统一登录的 MFA：是否开启、允许的方式（短信、邮箱、验证器、本机验证，默认短信）和验证有效期（同一登录会话内的免验证时长，0 为每次都验证）；租户端传 apis.tenant.mfaSetting，管理端传 apis.tenantAdmin.mfaSetting 并带 tenantId
 - _Tenant(@components/Tenant),_mockPreset(@root/mockPreset),remoteLoader(@kne/remote-loader)
 
 ```jsx
@@ -576,9 +576,9 @@ const JoinInvitationExample = createWithRemoteLoader({
   return (
     <PureGlobal preset={mockPreset}>
       <Divider titlePlacement="start">成功示例（有效token）</Divider>
-      <JoinInvitation baseUrl="" token="valid" systemName="Leapin" />
+      <JoinInvitation baseUrl="" token="valid" systemName="星澜科技" />
       <Divider titlePlacement="start">失败示例（无效token）</Divider>
-      <JoinInvitation baseUrl="" token="invalid" systemName="Leapin" />
+      <JoinInvitation baseUrl="" token="invalid" systemName="星澜科技" />
     </PureGlobal>
   );
 });
@@ -632,6 +632,34 @@ render(<JoinInvitationSystemLayoutExample />);
 
 ```
 
+- 切换租户(全屏)
+- 与 talent 一致：SystemLayout 账号菜单提供「切换租户」，页面主体是可进入的租户列表（LoginTenant）。业务侧用 getSwitchTenantMenuItem 放进已有菜单，用 SwitchTenant 承载列表页。
+- _Tenant(@components/Tenant),_mockPreset(@root/mockPreset),remoteLoader(@kne/remote-loader),(@kne/system-layout/dist/index.css)
+
+```jsx
+const { SwitchTenant } = _Tenant;
+const { default: mockPreset } = _mockPreset;
+const { createWithRemoteLoader } = remoteLoader;
+
+const SwitchTenantExample = createWithRemoteLoader({
+  modules: ['components-core:Global@PureGlobal']
+})(({ remoteModules }) => {
+  const [PureGlobal] = remoteModules;
+  return (
+    <PureGlobal preset={mockPreset}>
+      <SwitchTenant
+        tenantPath="/tenant"
+        userInfo={{ name: '张伟', email: 'zhangwei@tech.example.com' }}
+        onSwitch={() => {}}
+      />
+    </PureGlobal>
+  );
+});
+
+render(<SwitchTenantExample />);
+
+```
+
 - 按组织选择成员
 - TenantUserSelect 先选组织再选租户成员，适用于指定项目负责人等场景
 - _Tenant(@components/Tenant),_mockPreset(@root/mockPreset),remoteLoader(@kne/remote-loader),reactFetch(@kne/react-fetch)
@@ -657,14 +685,16 @@ const TenantUserSelectBaseExample = createWithRemoteLoader({
         <FormInfo
           title="按组织选择负责人"
           column={1}
-          list={[<Input name="projectName" label="项目名称" rule="REQ" placeholder="例如：Q2 产品迭代" />]}
-        />
-        <TenantUserSelect
-          name="owner"
-          label="项目负责人"
-          rule="REQ"
-          placeholder="请选择负责人"
-          companyName="科技创新有限公司"
+          list={[
+            <Input name="projectName" label="项目名称" rule="REQ" placeholder="例如：Q2 产品迭代" />,
+            <TenantUserSelect
+              name="owner"
+              label="项目负责人"
+              rule="REQ"
+              placeholder="请选择负责人"
+              companyName="科技创新有限公司"
+            />
+          ]}
         />
         <div style={{ marginTop: 24, textAlign: 'center' }}>
           <CancelButton style={{ marginRight: 8 }}>取消</CancelButton>
@@ -704,14 +734,16 @@ const TenantUserSelectMultipleExample = createWithRemoteLoader({
         <FormInfo
           title="跨部门协作"
           column={1}
-          list={[<Input name="taskName" label="任务名称" rule="REQ" placeholder="例如：官网改版评审" />]}
-        />
-        <TenantUserSelect
-          name="collaborators"
-          label="协作成员"
-          rule="REQ"
-          single={false}
-          companyName="科技创新有限公司"
+          list={[
+            <Input name="taskName" label="任务名称" rule="REQ" placeholder="例如：官网改版评审" />,
+            <TenantUserSelect
+              name="collaborators"
+              label="协作成员"
+              rule="REQ"
+              single={false}
+              companyName="科技创新有限公司"
+            />
+          ]}
         />
         <div style={{ marginTop: 24, textAlign: 'center' }}>
           <SubmitButton type="primary">保存</SubmitButton>
@@ -749,11 +781,16 @@ const TenantUserSelectInitialExample = createWithRemoteLoader({
         onSubmit={data => {
           console.log('审批人:', data);
         }}>
-        <TenantUserSelect
-          name="approver"
-          label="审批人"
-          rule="REQ"
-          companyName="科技创新有限公司"
+        <FormInfo
+          column={1}
+          list={[
+            <TenantUserSelect
+              name="approver"
+              label="审批人"
+              rule="REQ"
+              companyName="科技创新有限公司"
+            />
+          ]}
         />
         <div style={{ marginTop: 24, textAlign: 'center' }}>
           <SubmitButton type="primary">保存</SubmitButton>
@@ -800,14 +837,16 @@ const TenantUserSelectInitialMultipleExample = createWithRemoteLoader({
         <FormInfo
           title="跨部门协作"
           column={1}
-          list={[<Input name="taskName" label="任务名称" rule="REQ" placeholder="例如：官网改版评审" />]}
-        />
-        <TenantUserSelect
-          name="collaborators"
-          label="协作成员"
-          rule="REQ"
-          single={false}
-          companyName="科技创新有限公司"
+          list={[
+            <Input name="taskName" label="任务名称" rule="REQ" placeholder="例如：官网改版评审" />,
+            <TenantUserSelect
+              name="collaborators"
+              label="协作成员"
+              rule="REQ"
+              single={false}
+              companyName="科技创新有限公司"
+            />
+          ]}
         />
         <div style={{ marginTop: 24, textAlign: 'center' }}>
           <SubmitButton type="primary">保存</SubmitButton>
@@ -846,12 +885,17 @@ const TenantUserSelectStatusExample = createWithRemoteLoader({
           onSubmit={data => {
             console.log('交接人:', data);
           }}>
-          <TenantUserSelect
-            name="handoverUser"
-            label="工作交接人"
-            rule="REQ"
-            userStatus="open"
-            companyName="科技创新有限公司"
+          <FormInfo
+            column={1}
+            list={[
+              <TenantUserSelect
+                name="handoverUser"
+                label="工作交接人"
+                rule="REQ"
+                userStatus="open"
+                companyName="科技创新有限公司"
+              />
+            ]}
           />
           <div style={{ marginTop: 24, textAlign: 'center' }}>
             <SubmitButton type="primary">确认</SubmitButton>
@@ -983,16 +1027,18 @@ const TenantUserSelectLargeDataExample = createWithRemoteLoader({
           <FormInfo
             title="大规模成员选择"
             column={1}
-            list={[<Input name="batchName" label="批次名称" rule="REQ" placeholder="例如：2026 Q2 全员培训" />]}
-          />
-          <TenantUserSelect
-            name="participants"
-            label="参训成员"
-            rule="REQ"
-            single={false}
-            companyName="科技创新有限公司"
-            orgApi={largeOrgListApi}
-            userApi={largeUserListApi}
+            list={[
+              <Input name="batchName" label="批次名称" rule="REQ" placeholder="例如：2026 Q2 全员培训" />,
+              <TenantUserSelect
+                name="participants"
+                label="参训成员"
+                rule="REQ"
+                single={false}
+                companyName="科技创新有限公司"
+                orgApi={largeOrgListApi}
+                userApi={largeUserListApi}
+              />
+            ]}
           />
           <div style={{ marginTop: 24, textAlign: 'center' }}>
             <SubmitButton type="primary">保存</SubmitButton>
@@ -1032,14 +1078,16 @@ const TenantUserSelectInputPopupExample = createWithRemoteLoader({
         <FormInfo
           title="下拉选择负责人（SelectInput isPopup）"
           column={1}
-          list={[<Input name="projectName" label="项目名称" rule="REQ" placeholder="例如：Q2 产品迭代" />]}
-        />
-        <TenantUserSelect.Input
-          name="owner"
-          label="项目负责人"
-          rule="REQ"
-          isPopup
-          companyName="科技创新有限公司"
+          list={[
+            <Input name="projectName" label="项目名称" rule="REQ" placeholder="例如：Q2 产品迭代" />,
+            <TenantUserSelect.Input
+              name="owner"
+              label="项目负责人"
+              rule="REQ"
+              isPopup
+              companyName="科技创新有限公司"
+            />
+          ]}
         />
         <div style={{ marginTop: 24, textAlign: 'center' }}>
           <CancelButton style={{ marginRight: 8 }}>取消</CancelButton>
@@ -1084,15 +1132,20 @@ const TenantUserSelectInputModalExample = createWithRemoteLoader({
           onSubmit={data => {
             console.log('弹窗选择结果:', data);
           }}>
-          <TenantUserSelect.Input
-            name="members"
-            label={single ? '负责人' : '协作成员'}
-            rule="REQ"
-            isPopup={false}
-            single={single}
-            companyName="科技创新有限公司"
-            height={520}
-            overlayWidth={800}
+          <FormInfo
+            column={1}
+            list={[
+              <TenantUserSelect.Input
+                name="members"
+                label={single ? '负责人' : '协作成员'}
+                rule="REQ"
+                isPopup={false}
+                single={single}
+                companyName="科技创新有限公司"
+                height={520}
+                overlayWidth={800}
+              />
+            ]}
           />
           <div style={{ marginTop: 24, textAlign: 'center' }}>
             <SubmitButton type="primary">保存</SubmitButton>
@@ -1364,6 +1417,20 @@ render(<ManagedSettingExample />);
 
 默认使用与登录页相同的 Layout（`Account` 的 `LoginOuterContainer`），不带系统主导航。样式与 `Oidc` 交互页的选择租户一致，点击租户即进入 `tenantPath`。点击的不是当前租户时：preset 中存在 `oidc`（`components-admin:Oidc` 的 `createOidcClient`）则调用 `oidc.switchTenant` 重新签发令牌（托管租户除外）；否则先调用切换默认租户接口。
 
+### SwitchTenant 切换租户
+
+把 talent 里「账号菜单跳到 `/login-tenant`，页面用 SystemLayout 展示租户列表」收到这里维护。
+
+| 属性名 | 说明 | 类型 | 默认值 |
+| --- | --- | --- | --- |
+| tenantPath | 选中租户后进入的路径，传给 LoginTenant | string | `/tenant` |
+| switchPath | 菜单「切换租户」的整页地址，会经 `withPublicUrl` | string | `/login-tenant` |
+| onSwitch | 传入时替代默认跳转，示例页用来留在当前预览 | function | - |
+| userInfo | SystemLayout 侧栏用户 | object | - |
+| extraMenuItems | 插在「切换租户」前面的菜单项 | array | `[]` |
+
+`getSwitchTenantMenuItem({ formatMessage, path, groupLabel, onSwitch })` 返回一条 `group: 'account'` 的菜单项，可放进已有 SystemLayout 的 `menu.items`。
+
 ### JoinInvitation 邀请加入
 
 | 属性名 | 说明 | 类型 | 默认值 |
@@ -1408,7 +1475,7 @@ render(<ManagedSettingExample />);
 
 ### MfaSetting MFA 设置
 
-租户统一登录（OIDC）的短信 MFA 配置：是否开启、验证有效期。开启后成员经统一登录进入本租户需完成短信验证，未绑定手机号的账号无法进入。租户端在 `Setting` 中使用（路由 `mfa`，菜单权限 `setting:mfa-setting`，查看 / 编辑需 `setting:mfa-setting:view` / `setting:mfa-setting:edit`），管理端在 `TenantAdmin` 详情「设置 → MFA 设置」中使用。
+租户统一登录（OIDC）的 MFA 配置：是否开启、允许的验证方式、验证有效期。方式可以是短信、邮箱、验证器、本机验证，默认仍只有短信。验证器密钥和本机凭证按账号存在 OIDC，租户只决定允许哪些方式。租户端在 `Setting` 中使用（路由 `mfa`，菜单权限 `setting:mfa-setting`，查看 / 编辑需 `setting:mfa-setting:view` / `setting:mfa-setting:edit`），管理端在 `TenantAdmin` 详情「设置 → MFA 设置」中使用。
 
 | 属性名 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
@@ -1417,8 +1484,8 @@ render(<ManagedSettingExample />);
 | hasEdit | 是否可编辑；为 `false` 时只能查看 | boolean | true |
 | renderFooter | 自定义编辑表单操作按钮（保存、取消）的容器 | (actions: ReactNode) => ReactNode | - |
 
-- 验证有效期：表单以分钟填写，提交时换算为秒（`maxAge`）；同一登录会话内，验证通过后在有效期内再次进入本租户无需重复验证，`0` 表示每次进入都需验证；默认 1 天
-- 验证方式目前固定为短信（`methods: ['sms']`）
+- 验证有效期：表单以分钟填写，提交时换算为秒（`maxAge`）；超过后再次进入需重新验证，与是否退出登录无关，`0` 按默认 24 小时；默认 1 天
+- 验证方式可多选：`sms`、`email`、`totp`、`webauthn`。不选时提交仍为 `['sms']`。只允许短信时，登录页保持原来的自动发短信界面
 
 `apis.*.mfaSetting` 包含：`detail`、`save`，对应 `@kne/fastify-tenant` 的 `/mfa-setting/*` 与 `/admin/mfa-setting/*` 接口。
 

@@ -930,6 +930,70 @@ const getApis = options => {
           url: `${oidcPrefix}/interaction/{uid}/mfa/verify`,
           method: 'POST'
         },
+        mfaTotpBegin: {
+          url: `${oidcPrefix}/interaction/{uid}/mfa/totp/begin`,
+          method: 'POST'
+        },
+        mfaTotpConfirm: {
+          url: `${oidcPrefix}/interaction/{uid}/mfa/totp/confirm`,
+          method: 'POST'
+        },
+        mfaWebauthnOptions: {
+          url: `${oidcPrefix}/interaction/{uid}/mfa/webauthn/options`,
+          method: 'POST'
+        },
+        mfaWebauthnVerify: {
+          url: `${oidcPrefix}/interaction/{uid}/mfa/webauthn/verify`,
+          method: 'POST'
+        },
+        mfaRecoveryReset: {
+          url: `${oidcPrefix}/interaction/{uid}/mfa/recovery/reset`,
+          method: 'POST'
+        },
+        mfaRecoveryContinue: {
+          url: `${oidcPrefix}/interaction/{uid}/mfa/recovery/continue`,
+          method: 'POST'
+        },
+        mfaRecoveryEnter: {
+          url: `${oidcPrefix}/interaction/{uid}/mfa/recovery/enter`,
+          method: 'POST'
+        },
+        appMfaSend: {
+          url: `${oidcPrefix}/interaction/{uid}/app-mfa/send`,
+          method: 'POST'
+        },
+        appMfaVerify: {
+          url: `${oidcPrefix}/interaction/{uid}/app-mfa/verify`,
+          method: 'POST'
+        },
+        appMfaTotpBegin: {
+          url: `${oidcPrefix}/interaction/{uid}/app-mfa/totp/begin`,
+          method: 'POST'
+        },
+        appMfaTotpConfirm: {
+          url: `${oidcPrefix}/interaction/{uid}/app-mfa/totp/confirm`,
+          method: 'POST'
+        },
+        appMfaWebauthnOptions: {
+          url: `${oidcPrefix}/interaction/{uid}/app-mfa/webauthn/options`,
+          method: 'POST'
+        },
+        appMfaWebauthnVerify: {
+          url: `${oidcPrefix}/interaction/{uid}/app-mfa/webauthn/verify`,
+          method: 'POST'
+        },
+        appMfaRecoveryReset: {
+          url: `${oidcPrefix}/interaction/{uid}/app-mfa/recovery/reset`,
+          method: 'POST'
+        },
+        appMfaRecoveryContinue: {
+          url: `${oidcPrefix}/interaction/{uid}/app-mfa/recovery/continue`,
+          method: 'POST'
+        },
+        appMfaRecoveryEnter: {
+          url: `${oidcPrefix}/interaction/{uid}/app-mfa/recovery/enter`,
+          method: 'POST'
+        },
         confirm: {
           url: `${oidcPrefix}/interaction/{uid}/confirm`,
           method: 'POST'

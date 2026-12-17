@@ -13,7 +13,7 @@
 .out-right {
   // 左右不留 padding：滚动条贴白卡片右缘
   --out-right-pad-x: 25px;
-  --out-right-scroll-max: calc(var(--out-inner-height) - 50px - 26px);
+  --out-right-scroll-max: calc(min(var(--out-inner-height), var(--max-height)) - 50px - 26px);
   padding: 50px 0 24px;
   position: relative;
   height: var(--out-inner-height);
@@ -26,12 +26,44 @@
   box-sizing: border-box;
 }
 
-// 语言切换等：统一钉在白卡片右上角，不随内容滚动、不占文档流
-.out-right-overlay {
+// 顶栏：返回在左，语言切换在右，同一行对齐
+.out-right-toolbar {
   position: absolute;
   top: 16px;
+  left: var(--out-right-pad-x);
   right: var(--out-right-pad-x);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.out-right-back {
+  margin-right: auto;
+
+  &:empty {
+    display: none;
+  }
+}
+
+// 返回登录的定位父级，盖住整栏但不挡点击
+.out-right-leading {
+  position: absolute;
+  inset: 0;
   z-index: 2;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.out-right-overlay {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -103,6 +135,16 @@
       max-height: 100%;
     }
   }
+}
+
+.out-right-fill .out-right-scroll :global(.simplebar-content),
+.out-right-fill .out-right-pad {
+  height: 100%;
+}
+
+.out-right-fill .out-right-pad {
+  display: flex;
+  flex-direction: column;
 }
 
 // 左右留白只在内容上，不顶开滚动条
@@ -214,6 +256,16 @@
 
 @include resp.container-down(lg) {
   @include login-shell-tablet;
+
+  // 底部弹层里不撑满：内容自然高度，footer 紧跟内容
+  .out-right-fill .out-right-body {
+    flex: 0 0 auto;
+  }
+
+  .out-right-fill .out-right-scroll :global(.simplebar-content),
+  .out-right-fill .out-right-pad {
+    height: auto;
+  }
 }
 
 @include resp.container-down(sm) {

@@ -282,11 +282,11 @@
   margin-bottom: 16px;
   border-radius: 50%;
   // 用 border 做外环，避免 box-shadow 画出 SimpleBar 被裁切
-  border: 6px solid var(--primary-color-1, #eef2ff);
+  border: 6px solid #dcfce7;
   box-sizing: content-box;
   font-size: 22px;
   color: #ffffff;
-  background: var(--primary-color, #4f46e5);
+  background: #22c55e;
 }
 
 .successTitle {

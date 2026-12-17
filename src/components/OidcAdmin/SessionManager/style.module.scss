@@ -7,7 +7,11 @@ $online: #52c41a;
 
 .split {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   height: calc(100vh - 180px);
   min-height: 480px;
   border: 1px solid $border;
@@ -17,12 +21,15 @@ $online: #52c41a;
 }
 
 .split-left {
+  min-width: 0;
   min-height: 0;
   border-right: 1px solid $border;
   background: #fff;
+  overflow: hidden;
 }
 
 .split-right {
+  min-width: 0;
   min-height: 0;
   overflow: auto;
 }
@@ -37,14 +44,30 @@ $online: #52c41a;
 .user-panel {
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   height: 100%;
 }
 
 .user-search {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   padding: 12px 12px 8px;
 
   .search-icon {
     color: $text-2;
+  }
+
+  :global(.ant-input-affix-wrapper) {
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 }
 
@@ -391,71 +414,97 @@ $online: #52c41a;
   height: 100%;
 }
 
-@include resp.mobile-container {
-  .user-panel {
+// 文档预览和页面内容区比视口窄时，视口断点仍是桌面，两栏会互相盖住。按容器改成上下排列。
+@include resp.container-down(md) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
     height: auto;
+    min-height: 0;
+    overflow: hidden;
   }
 
-  .user-search {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    padding: 0 0 12px;
-    border-bottom: 0;
-    background: inherit;
+  .split-left {
+    max-height: 320px;
+    border-right: 0;
+    border-bottom: 1px solid $border;
   }
 
-  .user-list {
-    padding: 0;
+  .split-left .user-panel {
+    max-height: 320px;
+  }
+
+  .split-right {
     overflow: visible;
   }
+}
 
-  // 移动端搜索框已吸顶，组标题不再吸顶，避免两层叠住
-  .group-head {
-    position: static;
-    padding: 12px 4px 6px;
-    background: transparent;
-  }
-
-  .user-item {
-    padding: 12px 4px;
-    border-radius: 0;
-
-    & + & {
-      margin-top: 0;
-      border-top: 1px solid $border;
+@include resp.mobile-container {
+  .mobile {
+    .user-panel {
+      height: auto;
     }
-  }
 
-  .detail {
-    gap: 10px;
-    padding: 0;
-  }
-
-  .profile {
-    flex-wrap: wrap;
-  }
-
-  .profile-actions {
-    width: 100%;
-
-    :global(.ant-btn) {
-      flex: 1;
+    .user-search {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 0 0 12px;
+      border-bottom: 0;
+      background: inherit;
     }
-  }
 
-  .session-list {
-    border-radius: 0;
-    border-left: 0;
-    border-right: 0;
-  }
+    .user-list {
+      padding: 0;
+      overflow: visible;
+    }
 
-  .session-row {
-    padding: 10px 0;
-  }
+    // 移动端搜索框已吸顶，组标题不再吸顶，避免两层叠住
+    .group-head {
+      position: static;
+      padding: 12px 4px 6px;
+      background: transparent;
+    }
 
-  .session-uid-chunk {
-    flex: 1 1 100%;
-    min-width: 0;
+    .user-item {
+      padding: 12px 4px;
+      border-radius: 0;
+
+      & + & {
+        margin-top: 0;
+        border-top: 1px solid $border;
+      }
+    }
+
+    .detail {
+      gap: 10px;
+      padding: 0;
+    }
+
+    .profile {
+      flex-wrap: wrap;
+    }
+
+    .profile-actions {
+      width: 100%;
+
+      :global(.ant-btn) {
+        flex: 1;
+      }
+    }
+
+    .session-list {
+      border-radius: 0;
+      border-left: 0;
+      border-right: 0;
+    }
+
+    .session-row {
+      padding: 10px 0;
+    }
+
+    .session-uid-chunk {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
   }
 }

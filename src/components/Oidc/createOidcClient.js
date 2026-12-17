@@ -5,6 +5,7 @@ import { registerOidcClient } from '../../utils/accountLogout';
 
 const SILENT_LOGIN_ERRORS = ['login_required', 'interaction_required', 'consent_required', 'account_selection_required'];
 const RELOGIN_GUARD_MS = 10 * 1000;
+const APP_MFA_GUARD_MS = 20 * 1000;
 const AUTH_FLOW_PATHS = ['/oidc-callback', '/oidc-interaction'];
 /** 未登录可访问的账号页：401 时不要自动 login()，否则注册/找回会被打回交互登录页 */
 const PUBLIC_ACCOUNT_PATH_RE = /\/account\/(register|forget|reset-password)(\/|$)/;
@@ -57,6 +58,7 @@ const createOidcClient = options => {
   const tokenKey = `${storagePrefix}:token`;
   const txKey = `${storagePrefix}:tx`;
   const reloginKey = `${storagePrefix}:relogin-at`;
+  const appMfaKey = `${storagePrefix}:app-mfa-at`;
   const dpopKeyName = `${config.storageKey || 'kne-oidc'}:${config.clientId}`;
 
   let discovery = null;
@@ -314,6 +316,19 @@ const createOidcClient = options => {
       if (response.status === 401 || response.data?.code === 401) {
         if (onUnauthorized ? onUnauthorized(response) !== false : relogin()) {
           response.showError = false;
+        }
+      }
+      const body = response.data || {};
+      const appMfaRequired = body.messageId === 'appMfaRequired' || body.msg === '调用超级管理员接口前需要先完成应用级验证' || body.message === '调用超级管理员接口前需要先完成应用级验证' || body.msg === 'Complete app verification before calling a super-admin API' || body.message === 'Complete app verification before calling a super-admin API';
+      if (appMfaRequired && !isAuthFlowOrPublicAccountPath()) {
+        const last = Number(window.sessionStorage.getItem(appMfaKey) || 0);
+        if (Date.now() - last >= APP_MFA_GUARD_MS) {
+          response.showError = false;
+          if (response.config) {
+            response.config.showError = false;
+          }
+          window.sessionStorage.setItem(appMfaKey, String(Date.now()));
+          login({ params: { acr_values: 'app_mfa' } });
         }
       }
       return response;

@@ -22,11 +22,14 @@ const renderLogo = logo => {
  *    - center：短表单垂直居中 —— Account 登录/忘记密码、Oidc login/mfa、Callback、ThirdLogin
  *    - start：内容顶对齐 —— 选租户、授权确认、加入邀请（TenantPageShell / Oidc tenant|consent）
  * 3. overlay：钉在白卡片右上角（语言切换等），不跟内容滚
- * 4. footer：在 SimpleBar 外钉底，滚动区吃剩余高度且可滚
+ * 4. container-right-leading：右栏左上角锚点。返回登录要挂在这里，SimpleBar 自己是定位父级，绝对定位的返回按钮放进滚动内容会贴在表单上
+ * 5. container-right-back：顶栏左侧，和语言切换同一行。二次验证的返回挂在这里
+ * 6. footer：在 SimpleBar 外钉底，滚动区吃剩余高度且可滚
+ * 7. fill（需配合 footer）：内容撑满滚动区高度，由内容自己决定哪一块滚动（如二次验证的方式列表）
  */
 const LoginOuterContainer = createWithRemoteLoader({
   modules: ['components-core:Common@SimpleBar']
-})(({ remoteModules, className, title, logo, leftInner = <LoginIllustration />, contentAlign = 'center', overlay, footer, children }) => {
+})(({ remoteModules, className, title, logo, leftInner = <LoginIllustration />, contentAlign = 'center', fill = false, overlay, footer, children }) => {
   const [SimpleBar] = remoteModules;
   return (
     <div className={classnames(className, commonStyle['out-container'], 'account-box')}>
@@ -46,10 +49,15 @@ const LoginOuterContainer = createWithRemoteLoader({
           <Col
             className={classnames(style['out-right'], 'container-right', {
               [style['out-right-align-start']]: contentAlign === 'start',
-              [style['out-right-with-footer']]: !!footer
+              [style['out-right-with-footer']]: !!footer,
+              [style['out-right-fill']]: fill
             })}
             flex={1}>
-            {overlay ? <div className={classnames(style['out-right-overlay'], 'container-right-overlay')}>{overlay}</div> : null}
+            <div className={classnames(style['out-right-leading'], 'container-right-leading')} />
+            <div className={style['out-right-toolbar']}>
+              <div className={classnames(style['out-right-back'], 'container-right-back')} />
+              {overlay ? <div className={classnames(style['out-right-overlay'], 'container-right-overlay')}>{overlay}</div> : null}
+            </div>
             <div className={classnames(style['out-right-body'], 'container-right-body')}>
               <SimpleBar className={classnames(style['out-right-scroll'], 'container-right-inner')}>
                 <div className={style['out-right-pad']}>{children}</div>

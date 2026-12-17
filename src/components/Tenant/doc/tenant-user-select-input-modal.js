@@ -23,15 +23,20 @@ const TenantUserSelectInputModalExample = createWithRemoteLoader({
           onSubmit={data => {
             console.log('弹窗选择结果:', data);
           }}>
-          <TenantUserSelect.Input
-            name="members"
-            label={single ? '负责人' : '协作成员'}
-            rule="REQ"
-            isPopup={false}
-            single={single}
-            companyName="科技创新有限公司"
-            height={520}
-            overlayWidth={800}
+          <FormInfo
+            column={1}
+            list={[
+              <TenantUserSelect.Input
+                name="members"
+                label={single ? '负责人' : '协作成员'}
+                rule="REQ"
+                isPopup={false}
+                single={single}
+                companyName="科技创新有限公司"
+                height={520}
+                overlayWidth={800}
+              />
+            ]}
           />
           <div style={{ marginTop: 24, textAlign: 'center' }}>
             <SubmitButton type="primary">保存</SubmitButton>

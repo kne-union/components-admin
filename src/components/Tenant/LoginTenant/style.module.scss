@@ -31,6 +31,8 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  // Spin 默认 text-align: center，名称会跟着居中
+  text-align: left;
   // 外壳 SimpleBar 统一滚动，避免列表内再出一条滚动条
 }
 

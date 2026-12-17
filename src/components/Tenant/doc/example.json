@@ -41,7 +41,7 @@
     },
     {
       "title": "MFA 设置",
-      "description": "MfaSetting 组件用于配置租户统一登录的短信 MFA：是否开启与验证有效期（同一登录会话内的免验证时长，0 为每次都验证）；租户端传 apis.tenant.mfaSetting，管理端传 apis.tenantAdmin.mfaSetting 并带 tenantId",
+      "description": "MfaSetting 用于配置租户统一登录的 MFA：是否开启、允许的方式（短信、邮箱、验证器、本机验证，默认短信）和验证有效期（同一登录会话内的免验证时长，0 为每次都验证）；租户端传 apis.tenant.mfaSetting，管理端传 apis.tenantAdmin.mfaSetting 并带 tenantId",
       "code": "./mfa-setting.js",
       "scope": [
         {
@@ -259,6 +259,29 @@
         {
           "name": "_systemLayout",
           "packageName": "@kne/system-layout"
+        },
+        {
+          "packageName": "@kne/system-layout/dist/index.css"
+        }
+      ]
+    },
+    {
+      "title": "切换租户",
+      "description": "与 talent 一致：SystemLayout 账号菜单提供「切换租户」，页面主体是可进入的租户列表（LoginTenant）。业务侧用 getSwitchTenantMenuItem 放进已有菜单，用 SwitchTenant 承载列表页。",
+      "isFull": true,
+      "code": "./switch-tenant.js",
+      "scope": [
+        {
+          "name": "_Tenant",
+          "packageName": "@components/Tenant"
+        },
+        {
+          "name": "_mockPreset",
+          "packageName": "@root/mockPreset"
+        },
+        {
+          "name": "remoteLoader",
+          "packageName": "@kne/remote-loader"
         },
         {
           "packageName": "@kne/system-layout/dist/index.css"
