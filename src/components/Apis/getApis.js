@@ -1087,6 +1087,26 @@ const getApis = options => {
           method: 'POST'
         }
       },
+      appMfa: {
+        config: {
+          url: `${oidcPrefix}/admin/app-mfa/config`,
+          method: 'GET'
+        },
+        reset: {
+          url: `${oidcPrefix}/admin/app-mfa/reset`,
+          method: 'POST'
+        }
+      },
+      tenantMfa: {
+        config: {
+          url: `${oidcPrefix}/tenant/mfa/config`,
+          method: 'GET'
+        },
+        reset: {
+          url: `${oidcPrefix}/tenant/mfa/reset`,
+          method: 'POST'
+        }
+      },
       app: {
         list: {
           url: `${oidcPrefix}/admin/app/list`,

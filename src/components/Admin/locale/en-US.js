@@ -40,6 +40,9 @@ const locale = {
   ResetPassword: 'Reset Password',
   ModifyPassword: 'Modify Password',
   ModifyPasswordSuccess: 'Password modified successfully',
+  ResetMfa: 'Reset MFA',
+  ResetMfaConfirm: 'Reset app-level MFA for this account? The user must re-enroll authenticator or passkey.',
+  ResetMfaSuccess: 'MFA has been reset',
 
   // More Actions
   SetSuperAdmin: 'Set Super Admin',
