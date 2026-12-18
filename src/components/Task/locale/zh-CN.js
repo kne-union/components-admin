@@ -29,13 +29,13 @@ const locale = {
   ViewInputParams: '查看参数',
   BatchRetry: '批量重试',
   // Status Enums
-  PendingExecution: '定时待执行',
+  PendingExecution: '待执行',
   Running: '执行中',
   Waiting: '等待',
   Success: '成功',
   Failed: '失败',
   Canceled: '已取消',
-  // 定时 pending：按剩余时间展示，与 waiting 区分
+  // pending 且 startTime 在未来：按剩余时间展示，与 waiting 区分
   ExecuteAfterYears: '{count}年后执行',
   ExecuteAfterMonths: '{count}个月后执行',
   ExecuteAfterDays: '{count}天后执行',
