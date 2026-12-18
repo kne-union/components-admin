@@ -84,16 +84,23 @@
 }
 
 // 有 footer：滚动区占满剩余高度（height:0 + flex 让 SimpleBar 真正限高可滚）
+// 水平仍用 center：body 有 max-width 时才能居中；width:100% 保证未触顶时仍拉满，footer 同理
 .out-right-with-footer {
-  align-items: stretch;
+  align-items: center;
 
   .out-right-body {
+    width: 100%;
     flex: 1 1 auto;
     min-height: 0;
     height: 0;
     margin: 0;
     max-height: none;
   }
+}
+
+// contentAlign=start 优先：选租户等即使有 footer 也拉满贴顶，不走登录居中
+.out-right-align-start.out-right-with-footer {
+  align-items: stretch;
 }
 
 .out-right-body {
@@ -217,8 +224,7 @@
   }
 
   // 选租户 / 授权确认等：顶对齐 + 拉满宽度，不被登录页居中盖掉
-  .out-right-align-start,
-  .out-right-with-footer {
+  .out-right-align-start {
     align-items: stretch;
     justify-content: flex-start;
   }
@@ -227,6 +233,11 @@
     margin: 0;
     max-height: none;
     max-width: 600px;
+  }
+
+  // 有 footer 且非 start：保留水平居中（body max-width 600 时勿贴左）
+  .out-right-with-footer:not(.out-right-align-start) {
+    align-items: center;
   }
 
   .out-right-with-footer .out-right-body {
