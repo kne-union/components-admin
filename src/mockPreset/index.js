@@ -8,7 +8,7 @@ import { filterPageData } from '@components/MessageQueue/utils';
 import { filterMessagePageData, getTemplateVariables, buildExampleProps } from '@components/MessageManger/utils';
 import { renderTemplate } from '@kne/message-template';
 
-import taskList from './task-list.json';
+import taskListRaw from './task-list.json';
 import signatureList from './signature-list.json';
 import intlAdminData from './intl-admin-data.json';
 import adminUserList from './admin-user-list.json';
@@ -31,6 +31,25 @@ import fileManagerMock from './file-manager';
 import fileList from './file-list.json';
 import webhookMock from './webhook';
 import { createPlatformLinkAjax } from './withPlatformLinkAjax';
+
+/** mock 用相对偏移生成未来 startTime，避免写死日期过期后「定时待执行」看不到相对文案 */
+const enrichTaskPageData = (pageData = []) =>
+  pageData.map(item => {
+    if (item == null || item.startTimeOffsetMs == null) {
+      return item;
+    }
+    const { startTimeOffsetMs, ...rest } = item;
+    return Object.assign({}, rest, {
+      startTime: new Date(Date.now() + Number(startTimeOffsetMs)).toISOString()
+    });
+  });
+
+const taskList = Object.assign({}, taskListRaw, {
+  data: Object.assign({}, taskListRaw.data, {
+    pageData: enrichTaskPageData(taskListRaw.data?.pageData || []),
+    totalCount: (taskListRaw.data?.pageData || []).length
+  })
+});
 
 export {
   taskList,
@@ -156,7 +175,7 @@ const isWithinRange = (value, { startTime, endTime } = {}) => {
 export const loadFilteredTaskList = ({ params } = {}) =>
   import('./task-list.json').then(({ default: data }) => {
     const filter = params?.filter || {};
-    let pageData = data.data?.pageData || [];
+    let pageData = enrichTaskPageData(data.data?.pageData || []);
 
     ['id', 'targetId', 'type', 'status', 'runnerType'].forEach(key => {
       if (filter[key] != null && filter[key] !== '') {
@@ -179,6 +198,21 @@ export const loadFilteredTaskList = ({ params } = {}) =>
 
     if (filter.completedAt) {
       pageData = pageData.filter(item => isWithinRange(item.completedAt, filter.completedAt));
+    }
+
+    const sort = params?.sort || {};
+    const sortEntries = Object.entries(sort).filter(([, direction]) => direction);
+    if (sortEntries.length > 0) {
+      pageData = pageData.slice().sort((a, b) => {
+        for (const [key, direction] of sortEntries) {
+          const av = a?.[key] == null ? 0 : new Date(a[key]).getTime() || String(a[key]);
+          const bv = b?.[key] == null ? 0 : new Date(b[key]).getTime() || String(b[key]);
+          if (av === bv) continue;
+          const cmp = av > bv ? 1 : -1;
+          return String(direction).toUpperCase() === 'DESC' ? -cmp : cmp;
+        }
+        return 0;
+      });
     }
 
     const totalCount = pageData.length;
@@ -1851,21 +1885,73 @@ const enums = Object.assign({}, taskEnums, intlAdminEnums, mailGatewayEnums, {
 
 const handlePlatformLinkAjax = createPlatformLinkAjax();
 
-const preset = {
-  ajax: async ({ loader, ...props }) => {
-    if (!loader && props.url) {
-      const mocked = await handlePlatformLinkAjax({ loader, ...props });
-      if (mocked) {
-        return mocked;
+/** 示例环境无真实 EventSource：按 url 命中 apis.*.sse.loader，定时推送以驱动实时看板 */
+const findMockSseApi = url => {
+  const path = String(url || '');
+  if (path.includes('/task/statistics/sse')) return apis.task?.statistics?.sse;
+  if (path.includes('/message/statistics/sse')) return apis.messageManger?.statistics?.sse;
+  if (path.includes('/mq/dashboard/sse')) return apis.mq?.dashboard?.sse;
+  return null;
+};
+
+const createMockAjaxSse =
+  () =>
+  ({ url, params, onOpen, onMessage, onError } = {}) => {
+    let closed = false;
+    let timerId = null;
+    const intervalMs = Math.max(1, Number(params?.interval) || 5) * 1000;
+
+    const push = async () => {
+      if (closed) return;
+      try {
+        const api = findMockSseApi(url);
+        if (typeof api?.loader !== 'function') {
+          onError?.(new Error(`No mock SSE loader for ${url || ''}`));
+          return;
+        }
+        const payload = await api.loader({ params, url });
+        if (!closed) onMessage?.(payload);
+      } catch (error) {
+        if (!closed) onError?.(error);
       }
-      const { ajax } = await globalInit();
-      return ajax({ loader, ...props });
+    };
+
+    Promise.resolve().then(() => {
+      if (closed) return;
+      onOpen?.();
+      push();
+      timerId = setInterval(push, intervalMs);
+    });
+
+    return Promise.resolve({
+      close: () => {
+        closed = true;
+        if (timerId != null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+      }
+    });
+  };
+
+const ajax = async ({ loader, ...props }) => {
+  if (!loader && props.url) {
+    const mocked = await handlePlatformLinkAjax({ loader, ...props });
+    if (mocked) {
+      return mocked;
     }
-    if (loader) {
-      return { data: { code: 0, data: await loader(props) } };
-    }
-    return { data: { code: 0, data: {} } };
-  },
+    const { ajax: realAjax } = await globalInit();
+    return realAjax({ loader, ...props });
+  }
+  if (loader) {
+    return { data: { code: 0, data: await loader(props) } };
+  }
+  return { data: { code: 0, data: {} } };
+};
+ajax.sse = createMockAjaxSse();
+
+const preset = {
+  ajax,
   locale: localStorage.getItem('X-User-Locale') || 'zh-CN',
   apis,
   enums,

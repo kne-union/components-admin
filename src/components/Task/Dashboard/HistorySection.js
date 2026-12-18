@@ -86,9 +86,12 @@ const HistoryContent = ({ Echart, data, range, getTypeLabel, state, setState }) 
   const byStatus = data?.byStatus || {};
   const [successTotal, failedTotal, canceledTotal] = COMPLETED_STATUS_LIST.map(status => Number(byStatus[status]) || 0);
   const completedTotal = successTotal + failedTotal + canceledTotal;
+  // 成功率/失败率分母不含 canceled，避免取消拉低成功率
+  const decidedTotal = successTotal + failedTotal;
   const statusSeries = buildStatusSeries(data, keys, granularity);
   const bucketTotals = keys.map((_, i) => sum(COMPLETED_STATUS_LIST.map(status => statusSeries[status][i])));
-  const bucketRates = keys.map((_, i) => rate(statusSeries.success[i], bucketTotals[i]));
+  const bucketDecidedTotals = keys.map((_, i) => (statusSeries.success[i] || 0) + (statusSeries.failed[i] || 0));
+  const bucketRates = keys.map((_, i) => rate(statusSeries.success[i], bucketDecidedTotals[i]));
   const durationSummary = buildDurationSummary(data);
   const overallDurationSeries = buildDurationSeries(data, keys, granularity, 'all', []);
   const bucketAvg = keys.length > 0 ? Math.round((completedTotal / keys.length) * 10) / 10 : 0;
@@ -280,8 +283,8 @@ const HistoryContent = ({ Echart, data, range, getTypeLabel, state, setState }) 
         <Metric
           label={successRateLabel}
           card
-          state={completedTotal > 0 ? pickMetricState(successTotal / completedTotal, { warn: 0.95, danger: 0.8 }) : undefined}
-          value={formatPercent(successTotal, completedTotal)}
+          state={decidedTotal > 0 ? pickMetricState(successTotal / decidedTotal, { warn: 0.95, danger: 0.8 }) : undefined}
+          value={formatPercent(successTotal, decidedTotal)}
           hint={`${formatMessage({ id: 'Success' })} ${successTotal.toLocaleString()}`}
         >
           <Sparkline values={bucketRates} color={PALETTE.success} />
@@ -289,9 +292,9 @@ const HistoryContent = ({ Echart, data, range, getTypeLabel, state, setState }) 
         <Metric
           label={formatMessage({ id: 'Failed' })}
           card
-          state={completedTotal > 0 ? pickMetricState(failedTotal / completedTotal, { warn: 0.05, danger: 0.2, higherIsWorse: true }) : undefined}
+          state={decidedTotal > 0 ? pickMetricState(failedTotal / decidedTotal, { warn: 0.05, danger: 0.2, higherIsWorse: true }) : undefined}
           value={failedTotal.toLocaleString()}
-          hint={`${formatMessage({ id: 'FailureRate' })} ${formatPercent(failedTotal, completedTotal)}`}
+          hint={`${formatMessage({ id: 'FailureRate' })} ${formatPercent(failedTotal, decidedTotal)}`}
         >
           <Sparkline values={statusSeries.failed} color={PALETTE.failed} />
         </Metric>
@@ -317,8 +320,8 @@ const HistoryContent = ({ Echart, data, range, getTypeLabel, state, setState }) 
             value={trendMode}
             onChange={value => setState({ trendMode: value })}
             options={[
-              { label: formatMessage({ id: 'HourlyTrendModeByStatus' }), value: 'status' },
-              { label: formatMessage({ id: 'HourlyTrendModeByType' }), value: 'type' }
+              { label: formatMessage({ id: 'HourlyTrendModeByType' }), value: 'type' },
+              { label: formatMessage({ id: 'HourlyTrendModeByStatus' }), value: 'status' }
             ]}
           />
         }
@@ -442,7 +445,7 @@ const HistorySection = createWithRemoteLoader({
     const { formatMessage } = useIntl();
     const [range, setRange] = useState('7d');
     const [spinning, setSpinning] = useState(false);
-    const [state, setStateRaw] = useState({ trendMode: 'status', durationRunnerMode: 'all', durationTypes: [] });
+    const [state, setStateRaw] = useState({ trendMode: 'type', durationRunnerMode: 'all', durationTypes: [] });
     const setState = patch => setStateRaw(prev => ({ ...prev, ...patch }));
     const reloadRef = useRef(() => {});
     const rangeBuckets = resolveBuckets(null, range);

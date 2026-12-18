@@ -29,12 +29,18 @@ const locale = {
   ViewInputParams: '查看参数',
   BatchRetry: '批量重试',
   // Status Enums
-  PendingExecution: '等待执行',
+  PendingExecution: '定时待执行',
   Running: '执行中',
   Waiting: '等待',
   Success: '成功',
   Failed: '失败',
   Canceled: '已取消',
+  // 定时 pending：按剩余时间展示，与 waiting 区分
+  ExecuteAfterYears: '{count}年后执行',
+  ExecuteAfterMonths: '{count}个月后执行',
+  ExecuteAfterDays: '{count}天后执行',
+  ExecuteAfterHours: '{count}小时后执行',
+  ExecuteAfterMinutes: '{count}分钟后执行',
   // Default task types
   TaskTypeWebhookRecoverFailed: '失败投递恢复',
   TaskTypeWebhookReplayMissing: '补投缺失消息',
@@ -139,6 +145,7 @@ const locale = {
   ManualHandledDuration: '累计耗时',
   TodayHourly: '今日每小时',
   TodayStatus: '今日状态',
+  TodayType: '今日类型',
   Composition: '任务构成',
   CompletionHeatmap: '完成时段分布',
   HourlyRetentionHint: '小时级数据仅保留当月，更早的数据不计入时段分布',
