@@ -232,6 +232,9 @@ const locale = {
   Close: '关闭',
   CloseTenantUserConfirm: '确定要关闭用户吗？关闭后他将不能使用当前租户',
   DeleteUserConfirm: '确定要删除用户吗？删除后他将不能使用当前租户',
+  ResetMfa: '重置二次验证',
+  ResetMfaConfirm: '确定要重置该用户的租户级二次验证通过态吗？下次访问租户功能时需重新验证。',
+  ResetMfaSuccess: '已重置二次验证',
 
   // TenantUserSelect
   TenantUserSelectUserTitle: '选择成员',

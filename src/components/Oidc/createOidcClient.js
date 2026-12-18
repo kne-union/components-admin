@@ -59,7 +59,39 @@ const createOidcClient = options => {
   const txKey = `${storagePrefix}:tx`;
   const reloginKey = `${storagePrefix}:relogin-at`;
   const appMfaKey = `${storagePrefix}:app-mfa-at`;
+  const tenantMfaKey = `${storagePrefix}:tenant-mfa-at`;
   const dpopKeyName = `${config.storageKey || 'kne-oidc'}:${config.clientId}`;
+
+  const claimTenantId = () => {
+    const token = tokenSet?.accessToken;
+    if (!token) {
+      return null;
+    }
+    const payload = decodeJwtPayload(token) || {};
+    const key = Object.keys(payload).find(name => name === 'tenant_id' || name.endsWith('/tenant_id'));
+    return key ? payload[key] : null;
+  };
+
+  const isAppMfaRequired = body => {
+    if (body.messageId === 'appMfaRequired') {
+      return true;
+    }
+    const msgs = [
+      '需要先完成应用级安全验证',
+      '调用超级管理员接口前需要先完成应用级验证',
+      'Complete app verification first',
+      'Complete app verification before calling a super-admin API'
+    ];
+    return msgs.includes(body.msg) || msgs.includes(body.message);
+  };
+
+  const isTenantMfaRequired = body => {
+    if (body.messageId === 'mfaRequired') {
+      return true;
+    }
+    const msgs = ['需要先完成租户级安全验证', 'Complete tenant verification first'];
+    return msgs.includes(body.msg) || msgs.includes(body.message);
+  };
 
   let discovery = null;
   const discover = () => {
@@ -319,16 +351,28 @@ const createOidcClient = options => {
         }
       }
       const body = response.data || {};
-      const appMfaRequired = body.messageId === 'appMfaRequired' || body.msg === '调用超级管理员接口前需要先完成应用级验证' || body.message === '调用超级管理员接口前需要先完成应用级验证' || body.msg === 'Complete app verification before calling a super-admin API' || body.message === 'Complete app verification before calling a super-admin API';
-      if (appMfaRequired && !isAuthFlowOrPublicAccountPath()) {
-        const last = Number(window.sessionStorage.getItem(appMfaKey) || 0);
-        if (Date.now() - last >= APP_MFA_GUARD_MS) {
-          response.showError = false;
-          if (response.config) {
-            response.config.showError = false;
+      if (!isAuthFlowOrPublicAccountPath()) {
+        if (isAppMfaRequired(body)) {
+          const last = Number(window.sessionStorage.getItem(appMfaKey) || 0);
+          if (Date.now() - last >= APP_MFA_GUARD_MS) {
+            response.showError = false;
+            if (response.config) {
+              response.config.showError = false;
+            }
+            window.sessionStorage.setItem(appMfaKey, String(Date.now()));
+            login({ params: { acr_values: 'app_mfa' } });
           }
-          window.sessionStorage.setItem(appMfaKey, String(Date.now()));
-          login({ params: { acr_values: 'app_mfa' } });
+        } else if (isTenantMfaRequired(body)) {
+          const last = Number(window.sessionStorage.getItem(tenantMfaKey) || 0);
+          if (Date.now() - last >= APP_MFA_GUARD_MS) {
+            response.showError = false;
+            if (response.config) {
+              response.config.showError = false;
+            }
+            window.sessionStorage.setItem(tenantMfaKey, String(Date.now()));
+            const tenantId = claimTenantId();
+            login({ params: tenantId ? { tenant_id: String(tenantId) } : {} });
+          }
         }
       }
       return response;

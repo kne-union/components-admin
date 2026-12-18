@@ -236,6 +236,9 @@ const locale = {
   Close: 'Close',
   CloseTenantUserConfirm: 'Are you sure you want to close this user? He will not be able to use the current tenant after closing',
   DeleteUserConfirm: 'Are you sure you want to delete this user? He will not be able to use the current tenant after deletion',
+  ResetMfa: 'Reset MFA',
+  ResetMfaConfirm: 'Reset tenant MFA verification for this user? They must verify again next time they use tenant features.',
+  ResetMfaSuccess: 'MFA has been reset',
 
   // TenantUserSelect
   TenantUserSelectUserTitle: 'Select member',

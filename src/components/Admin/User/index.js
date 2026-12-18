@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import { App } from 'antd';
 import { useIntl } from '@kne/react-intl';
@@ -33,6 +33,25 @@ const UserInner = createWithRemoteLoader({
   const ref = useRef(null);
   const mobileListRef = useRef([]);
   const paginationSearchParams = useTablePaginationSearchParams();
+  const [appMfaEnabled, setAppMfaEnabled] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const api = apis.oidc?.appMfa?.config;
+    if (!api) {
+      return undefined;
+    }
+    ajax(api)
+      .then(({ data: resData }) => {
+        if (!cancelled && resData?.code === 0) {
+          setAppMfaEnabled(!!resData.data?.enabled);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [ajax, apis.oidc?.appMfa?.config]);
 
   const reloadTable = useCallback(() => {
     // isNext 卡片下拉后 currentPage 可能 >1；裸 reload 会带着当前页刷新，易出现第一页空白/无法再下拉
@@ -99,6 +118,26 @@ const UserInner = createWithRemoteLoader({
             });
           }
         },
+        ...(appMfaEnabled && apis.oidc?.appMfa?.reset
+          ? [
+              {
+                children: formatMessage({ id: 'ResetMfa' }),
+                message: formatMessage({ id: 'ResetMfaConfirm' }),
+                isDelete: false,
+                onClick: async () => {
+                  const { data: resData } = await ajax(
+                    Object.assign({}, apis.oidc.appMfa.reset, {
+                      data: { userId: item.id }
+                    })
+                  );
+                  if (resData.code !== 0) {
+                    return;
+                  }
+                  message.success(formatMessage({ id: 'ResetMfaSuccess' }));
+                }
+              }
+            ]
+          : []),
         get(item, 'isSuperAdmin') === true
           ? {
               children: formatMessage({ id: 'CancelSuperAdmin' }),
@@ -185,7 +224,7 @@ const UserInner = createWithRemoteLoader({
         })()
       ];
     },
-    [ajax, apis.admin, formModal, formatMessage, message, reloadTable]
+    [ajax, apis.admin, apis.oidc?.appMfa?.reset, appMfaEnabled, formModal, formatMessage, message, reloadTable]
   );
 
   const renderMobile = useCallback(
