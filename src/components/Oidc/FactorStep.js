@@ -11,11 +11,42 @@ import {
   MessageOutlined,
   QrcodeOutlined,
   RightOutlined,
-  SafetyCertificateOutlined
+  SafetyCertificateOutlined,
+  SwapOutlined,
+  UserSwitchOutlined
 } from '@ant-design/icons';
+import { createWithRemoteLoader } from '@kne/remote-loader';
 import { useIntl } from '@kne/react-intl';
 import classnames from 'classnames';
 import style from './style.module.scss';
+
+const tenantLabel = item => item?.companyName || item?.name || item?.tenantId;
+
+/** logo 加载成功才盖住首字；无 logo 或加载失败时显示首字（选租户页与 MFA 顶栏共用） */
+export const TenantAvatar = createWithRemoteLoader({
+  modules: ['components-core:Image']
+})(({ remoteModules, name, logo, size = 40 }) => {
+  const [Image] = remoteModules;
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <span
+      className={classnames(style['tenant-avatar'], {
+        [style['tenant-avatar-sm']]: size <= 24,
+        [style['tenant-avatar-loaded']]: loaded
+      })}
+      aria-hidden
+      onLoadCapture={event => event.target?.tagName === 'IMG' && setLoaded(true)}
+      onErrorCapture={event => event.target?.tagName === 'IMG' && setLoaded(false)}
+    >
+      <span className={style['tenant-avatar-text']}>{String(name || '?').charAt(0).toUpperCase()}</span>
+      {logo ? (
+        <span className={style['tenant-avatar-logo']}>
+          <Image.Avatar id={logo} size={size} />
+        </span>
+      ) : null}
+    </span>
+  );
+});
 
 const CODE_LENGTH = 6;
 
@@ -155,15 +186,68 @@ const ENROLL_CHOICES = ['totp-enroll', 'webauthn-enroll'];
 // 主按钮钉在登录壳底部 footer；没有 footer 时原地渲染
 export const StepFooter = ({ node, children }) => (node ? createPortal(children, node) : children);
 
-const StepBack = ({ onClick, node }) => {
+/** 顶栏左侧：返回选方式 / 切换其他租户（进租户页）/ 登录其他账号（应用级 MFA） */
+export const StepLeading = ({ node, onBack, onSwitchTenant, onLoginOther, loading }) => {
   const { formatMessage } = useIntl();
-  const button = (
-    <button type="button" className={style['mfa-back']} onClick={onClick}>
-      <LeftOutlined />
-      {formatMessage({ id: 'OidcMfaBackToChoose' })}
-    </button>
+  if (!onBack && !onSwitchTenant && !onLoginOther) {
+    return null;
+  }
+  const content = (
+    <div className={style['mfa-leading']}>
+      {onBack ? (
+        <button type="button" className={style['mfa-back']} onClick={onBack}>
+          <LeftOutlined />
+          {formatMessage({ id: 'OidcMfaBackToChoose' })}
+        </button>
+      ) : null}
+      {onSwitchTenant && !onBack ? (
+        <button type="button" className={style['mfa-switch-tenant']} disabled={loading} onClick={onSwitchTenant}>
+          <SwapOutlined />
+          <span>{formatMessage({ id: 'OidcSwitchTenant' })}</span>
+        </button>
+      ) : null}
+      {onLoginOther && !onBack ? (
+        <button type="button" className={style['mfa-switch-tenant']} disabled={loading} onClick={onLoginOther}>
+          <UserSwitchOutlined />
+          <span>{formatMessage({ id: 'OidcLoginOtherAccount' })}</span>
+        </button>
+      ) : null}
+    </div>
   );
-  return node ? createPortal(button, node) : button;
+  return node ? createPortal(content, node) : content;
+};
+
+/** 租户级 MFA 顶部：标题 + 要求说明 + 当前租户，替代居中大图标与标题 */
+export const MfaTenantHeader = ({ tenants, currentTenantId, title }) => {
+  const { formatMessage } = useIntl();
+  const list = tenants?.list || [];
+  const current = list.find(item => String(item.tenantId) === String(currentTenantId)) || (currentTenantId ? { tenantId: currentTenantId } : null);
+  if (!current) {
+    return null;
+  }
+  const name = tenantLabel(current);
+  return (
+    <div className={style['mfa-header']} role="status">
+      <div className={style['mfa-header-main']}>
+        <span className={style['mfa-header-icon']} aria-hidden>
+          <SafetyCertificateOutlined />
+        </span>
+        <div className={style['mfa-header-text']}>
+          <Typography.Title level={4} className={style['mfa-header-title']}>
+            {title || formatMessage({ id: 'OidcMfaTitle' })}
+          </Typography.Title>
+          <Typography.Text type="secondary">{formatMessage({ id: 'OidcMfaTenantRequired' })}</Typography.Text>
+        </div>
+      </div>
+      <div className={style['mfa-header-tenant']}>
+        <TenantAvatar name={name} logo={current.logo} size={24} />
+        <Typography.Text type="secondary">{formatMessage({ id: 'OidcCurrentTenant' })}</Typography.Text>
+        <span className={style['mfa-tenant-name']} title={name}>
+          {name}
+        </span>
+      </div>
+    </div>
+  );
 };
 
 const ChoiceRow = ({ item, factor, disabled, onClick }) => {
@@ -184,7 +268,7 @@ const ChoiceRow = ({ item, factor, disabled, onClick }) => {
 /**
  * 应用级 app_mfa 和租户级多种方式共用。只允许短信的租户仍走原来的 MfaStep。
  */
-const FactorStep = ({ factor = {}, apis, submit, loading, scope, footerNode }) => {
+const FactorStep = ({ factor = {}, apis, submit, loading, scope, footerNode, tenants, onSwitchTenant, onLoginOther }) => {
   const { formatMessage } = useIntl();
   const { message } = App.useApp();
   const endpoints = endpointsOf(apis, scope);
@@ -206,6 +290,18 @@ const FactorStep = ({ factor = {}, apis, submit, loading, scope, footerNode }) =
     const next = node?.closest('.account-box')?.querySelector('.container-right-back') || null;
     setBackNode(prev => (prev === next ? prev : next));
   }, []);
+  // 租户级：切到租户选择页；应用级：登录其他账号
+  const switchTenants = scope === 'tenant' ? tenants : null;
+  const showTenantSwitch = scope === 'tenant' && (switchTenants?.list || []).length > 1 && typeof onSwitchTenant === 'function';
+  const showLoginOther = scope === 'app' && typeof onLoginOther === 'function';
+  const showLeadingBar = showTenantSwitch || showLoginOther;
+  const tenantHeader = scope === 'tenant' && !!factor.tenantId;
+  const leadingProps = {
+    node: backNode,
+    onSwitchTenant: showTenantSwitch ? onSwitchTenant : null,
+    onLoginOther: showLoginOther ? onLoginOther : null,
+    loading
+  };
 
   const sendCode = async method => {
     setSending(true);
@@ -413,11 +509,22 @@ const FactorStep = ({ factor = {}, apis, submit, loading, scope, footerNode }) =
       );
     return (
       <div className={classnames(style['mfa'], style['mfa-choose'])}>
-        <span className={style['mfa-icon']}>
-          <SafetyCertificateOutlined />
-        </span>
-        <div className={style['mfa-title']}>{formatMessage({ id: 'OidcMfaTitle' })}</div>
-        <p className={style['mfa-desc']}>{formatMessage({ id: 'OidcMfaChoose' })}</p>
+        {showLeadingBar ? <span ref={bindAnchor} hidden /> : null}
+        {showLeadingBar ? <StepLeading {...leadingProps} /> : null}
+        {tenantHeader ? (
+          <>
+            <MfaTenantHeader tenants={switchTenants} currentTenantId={factor.tenantId} />
+            <div className={style['mfa-section-label']}>{formatMessage({ id: 'OidcMfaChoose' })}</div>
+          </>
+        ) : (
+          <>
+            <span className={style['mfa-icon']}>
+              <SafetyCertificateOutlined />
+            </span>
+            <div className={style['mfa-title']}>{formatMessage({ id: 'OidcMfaTitle' })}</div>
+            <p className={style['mfa-desc']}>{formatMessage({ id: 'OidcMfaChoose' })}</p>
+          </>
+        )}
         <div className={style['mfa-choices']}>
           {renderGroup(ready, 'OidcMfaGroupReady')}
           {renderGroup(enroll, 'OidcMfaGroupEnroll')}
@@ -435,9 +542,9 @@ const FactorStep = ({ factor = {}, apis, submit, loading, scope, footerNode }) =
     return (
       <div className={style['mfa']}>
         <span ref={bindAnchor} hidden />
-        <StepBack
-          node={backNode}
-          onClick={() => {
+        <StepLeading
+          {...leadingProps}
+          onBack={() => {
             setCode('');
             setOtpauthUrl('');
             setSecret('');
@@ -482,20 +589,29 @@ const FactorStep = ({ factor = {}, apis, submit, loading, scope, footerNode }) =
   const method = selected === 'recovery' ? 'recovery' : selected;
   const target = method === 'email' ? factor.emailMasked : factor.phoneMasked;
   const canGoBack = choices.length > 1 || method === 'recovery';
+  const needLeading = canGoBack || showLeadingBar;
   return (
     <div className={style['mfa']}>
-      {canGoBack && <span ref={bindAnchor} hidden />}
-      {canGoBack && (
-        <StepBack
-          node={backNode}
-          onClick={() => {
-            sentRef.current = null;
-            setCode('');
-            setSelected(method === 'recovery' && singleCode ? choices[0] : null);
-          }}
+      {needLeading ? <span ref={bindAnchor} hidden /> : null}
+      {needLeading ? (
+        <StepLeading
+          {...leadingProps}
+          onBack={
+            canGoBack
+              ? () => {
+                  sentRef.current = null;
+                  setCode('');
+                  setSelected(method === 'recovery' && singleCode ? choices[0] : null);
+                }
+              : null
+          }
         />
+      ) : null}
+      {tenantHeader ? (
+        <MfaTenantHeader tenants={switchTenants} currentTenantId={factor.tenantId} />
+      ) : (
+        <div className={style['mfa-title']}>{formatMessage({ id: 'OidcMfaTitle' })}</div>
       )}
-      <div className={style['mfa-title']}>{formatMessage({ id: 'OidcMfaTitle' })}</div>
       <p className={style['mfa-desc']}>
         {method === 'sms' || method === 'email'
           ? formatMessage({ id: method === 'email' ? 'OidcMfaEmailSent' : 'OidcMfaCodeSent' }, { length: CODE_LENGTH, phone: target, email: target })

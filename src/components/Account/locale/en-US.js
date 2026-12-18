@@ -59,7 +59,19 @@ const locale = {
   CodeValidateIncorrect: '{s} is incorrect',
   
   // Account/Modify.js (Account/ResetPassword.js)
-  HasAccountLogin2: 'Already have an account, go to login'
+  HasAccountLogin2: 'Already have an account, go to login',
+
+  JoinGuideBadge: 'Join tenant',
+  JoinGuideTitle: 'Accept the invitation',
+  JoinGuideDesc: 'Create an account if you are new. If you already have an account, sign in directly. After signing in you will open the join-tenant page and confirm the company and your profile.',
+  JoinStepRegister: 'Create an account',
+  JoinStepRegisterDesc: 'Register with your email',
+  JoinStepLogin: 'Sign in',
+  JoinStepLoginDesc: 'Existing accounts can sign in directly. New accounts sign in here after registering, then continue to the join-tenant page',
+  JoinStepConfirm: 'Confirm company and profile',
+  JoinStepConfirmDesc: 'Review the company and member details in the invitation',
+  JoinStepEnter: 'Enter the tenant',
+  JoinStepEnterDesc: 'Continue into the tenant after confirmation'
 };
 
 export default locale;

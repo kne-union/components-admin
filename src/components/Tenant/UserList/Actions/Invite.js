@@ -9,7 +9,14 @@ import TenantUserPersonalCard from '../UserPersonalCard';
 import style from './inviteModal.module.scss';
 import { withPublicUrl } from '../../../../utils/publicUrl';
 
-const buildInviteUrl = token => `${window.location.origin}${withPublicUrl('/join-tenant')}?token=${token}`;
+const buildInviteUrl = (invite, language) => {
+  const url = new URL(withPublicUrl('/join-tenant'), window.location.origin);
+  url.searchParams.set('invite', invite);
+  if (language) {
+    url.searchParams.set('language', language);
+  }
+  return url.toString();
+};
 
 const InviteInner = createWithRemoteLoader({
   modules: ['components-core:LoadingButton', 'components-core:Modal@useModal', 'components-core:Global@usePreset']
@@ -41,11 +48,11 @@ const InviteInner = createWithRemoteLoader({
         if (resData.code !== 0) {
           return;
         }
-        const token = resData.data?.token;
-        if (!token) {
+        const invite = resData.data?.invite;
+        const inviteUrl = resData.data?.inviteUrl || (invite ? buildInviteUrl(invite, resData.data?.language) : '');
+        if (!inviteUrl) {
           return;
         }
-        const inviteUrl = buildInviteUrl(token);
         modal({
           title: formatMessage({ id: 'InviteUser' }),
           size: 'small',

@@ -38,7 +38,7 @@ const StepProgress = withLocale(({ current }) => {
 
 const JoinInvitation = createWithRemoteLoader({
   modules: ['components-core:Global@usePreset', 'components-core:LoadingButton']
-})(({ remoteModules, baseUrl = '', tenantPath: propsTenantPath, token: propsToken, systemName, systemLogo, embedded, children }) => {
+})(({ remoteModules, baseUrl = '', tenantPath: propsTenantPath, invite: propsInvite, systemName, systemLogo, embedded, children }) => {
   const [usePreset, LoadingButton] = remoteModules;
   const [current, setCurrent] = useState(0);
   const [entering, setEntering] = useState(false);
@@ -48,7 +48,7 @@ const JoinInvitation = createWithRemoteLoader({
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const token = propsToken || searchParams.get('token');
+  const invite = propsInvite || searchParams.get('invite');
   const tenantPath = withPublicUrl(propsTenantPath || `${baseUrl}/tenant`);
 
   // embedded：嵌入宿主 Page（如 @kne/system-layout）时只渲染内容，不带登录外壳
@@ -111,7 +111,7 @@ const JoinInvitation = createWithRemoteLoader({
             onClick={async () => {
               const { data: resData } = await ajax(
                 Object.assign({}, apis.tenant.join, {
-                  data: { token }
+                  data: { invite }
                 })
               );
               if (resData.code !== 0) {
@@ -137,7 +137,7 @@ const JoinInvitation = createWithRemoteLoader({
     children: (
       <Fetch
         {...Object.assign({}, apis.tenant.parseJoinToken, {
-          data: { token }
+          data: { invite }
         })}
         error={error => renderError(error || formatMessage({ id: 'InviteLinkExpired' }), formatMessage({ id: 'ContactAdmin' }))}
         render={({ data }) => {

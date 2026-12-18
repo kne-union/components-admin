@@ -5,7 +5,7 @@ import LoginOuterContainer from '../LoginOuterContainer';
 import DoLogin from './DoLogin';
 import { useProps } from './context';
 import LoginComponent from '../Login';
-import Language from '../Language';
+import AccountLanguage from '../AccountLanguage';
 import { SsoButton, SsoRedirect } from './SsoLogin';
 import style from './style.module.scss';
 
@@ -62,7 +62,7 @@ const Login = () => {
       logo={systemLogo}
       leftInner={loginLeftInner}
       contentAlign="center"
-      overlay={allowLanguageSwitch ? <Language colorful={false} /> : null}>
+      overlay={allowLanguageSwitch ? <AccountLanguage colorful={false} /> : null}>
       {renderInner()}
     </LoginOuterContainer>
   );

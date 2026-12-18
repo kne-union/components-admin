@@ -83,6 +83,24 @@ const useFilterList = ({
       {
         type: SuperSelectFilterItem,
         props: {
+          key: 'inviteStatus',
+          label: formatMessage({ id: 'FilterInviteStatus' }),
+          name: 'inviteStatus',
+          single: true,
+          allowClear: true,
+          api: {
+            loader: () => ({
+              pageData: [
+                { label: formatMessage({ id: 'InviteStatusPending' }), value: 'pending' },
+                { label: formatMessage({ id: 'InviteStatusJoined' }), value: 'joined' }
+              ]
+            })
+          }
+        }
+      },
+      {
+        type: SuperSelectFilterItem,
+        props: {
           key: 'synced',
           label: formatMessage({ id: 'FilterSynced' }),
           name: 'synced',

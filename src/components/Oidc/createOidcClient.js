@@ -172,6 +172,21 @@ const createOidcClient = options => {
     if (loggingOut) {
       return new Promise(() => {});
     }
+    // 仅未登录：打开短链邀请先去注册页。已登录（如加入后 switchTenant）仍在 /join-tenant?invite= 时不得劫持
+    const current = new URL(window.location.href);
+    const alreadyAuthed = !!tokenSet && (!isExpiring(tokenSet) || !!tokenSet.refreshToken);
+    if (!alreadyAuthed && current.pathname.endsWith('/join-tenant') && current.searchParams.get('invite')) {
+      const register = new URL(`${appBase}/account/register`);
+      register.searchParams.set('scene', 'join');
+      register.searchParams.set('referer', `${current.pathname}${current.search}`);
+      const language = current.searchParams.get('language');
+      if (language) {
+        register.searchParams.set('language', language);
+      }
+      register.searchParams.set('invite', current.searchParams.get('invite'));
+      window.location.assign(register.toString());
+      return new Promise(() => {});
+    }
     const as = await discover();
     const codeVerifier = oauth.generateRandomCodeVerifier();
     const state = oauth.generateRandomState();
@@ -353,25 +368,27 @@ const createOidcClient = options => {
       const body = response.data || {};
       if (!isAuthFlowOrPublicAccountPath()) {
         if (isAppMfaRequired(body)) {
+          // 防抖只限制重复跳转；每次都关掉 toast，避免并发 getUserInfo 仍弹出报错
+          response.showError = false;
+          if (response.config) {
+            response.config.showError = false;
+          }
           const last = Number(window.sessionStorage.getItem(appMfaKey) || 0);
           if (Date.now() - last >= APP_MFA_GUARD_MS) {
-            response.showError = false;
-            if (response.config) {
-              response.config.showError = false;
-            }
             window.sessionStorage.setItem(appMfaKey, String(Date.now()));
             login({ params: { acr_values: 'app_mfa' } });
           }
         } else if (isTenantMfaRequired(body)) {
+          response.showError = false;
+          if (response.config) {
+            response.config.showError = false;
+          }
           const last = Number(window.sessionStorage.getItem(tenantMfaKey) || 0);
           if (Date.now() - last >= APP_MFA_GUARD_MS) {
-            response.showError = false;
-            if (response.config) {
-              response.config.showError = false;
-            }
             window.sessionStorage.setItem(tenantMfaKey, String(Date.now()));
             const tenantId = claimTenantId();
-            login({ params: tenantId ? { tenant_id: String(tenantId) } : {} });
+            // 令牌没带租户（超管进租户门户时资源端回落默认租户）：让 IdP 选租户并做租户 MFA
+            login({ params: tenantId ? { tenant_id: String(tenantId) } : { acr_values: 'tenant_mfa' } });
           }
         }
       }

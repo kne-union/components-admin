@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import Fetch from '@kne/react-fetch';
-import { App, Result, Button, Flex } from 'antd';
+import { App, Result, Button, Flex, Spin } from 'antd';
 import dayjs from 'dayjs';
 import withLocale from './withLocale';
 import isManagedTenant from './isManagedTenant';
@@ -9,6 +9,39 @@ import { withPublicUrl } from '../../utils/publicUrl';
 import { useIntl } from '@kne/react-intl';
 
 const getTenantName = item => item?.tenant?.tenantCompany?.name || item?.tenant?.name || item?.tenantId;
+
+const TENANT_MFA_MESSAGES = ['需要先完成租户级安全验证', 'Complete tenant verification first'];
+
+const isTenantMfaError = error => {
+  if (!error) {
+    return false;
+  }
+  if (typeof error === 'object' && error.messageId === 'mfaRequired') {
+    return true;
+  }
+  const text = typeof error === 'string' ? error : error.message || error.msg || '';
+  return TENANT_MFA_MESSAGES.includes(text);
+};
+
+/** getUserInfo 因租户 MFA 被拒：交给 OIDC 提权，不把报错文案当成「选租户」页标题 */
+const TenantMfaStepUp = createWithRemoteLoader({
+  modules: ['components-core:Global@usePreset']
+})(({ remoteModules }) => {
+  const [usePreset] = remoteModules;
+  const { oidc } = usePreset();
+  useEffect(() => {
+    if (!oidc?.login) {
+      return;
+    }
+    const tenantId = typeof oidc.getTenantId === 'function' ? oidc.getTenantId() : null;
+    oidc.login({ params: tenantId ? { tenant_id: String(tenantId) } : { acr_values: 'tenant_mfa' } });
+  }, [oidc]);
+  return (
+    <Flex justify="center" align="center" style={{ minHeight: 240 }}>
+      <Spin />
+    </Flex>
+  );
+});
 
 /**
  * 服务期告警：固定 key 更新同一条通知，避免重渲染叠多条；
@@ -141,7 +174,7 @@ const TenantUserInfo = createWithRemoteLoader({
     <Fetch
       cache="tenant-user-info"
       {...Object.assign({}, apis.tenant.getUserInfo)}
-      error={error => <TenantUnavailable error={error} />}
+      error={error => (isTenantMfaError(error) ? <TenantMfaStepUp /> : <TenantUnavailable error={error} />)}
       render={({ data, reload }) => {
         const { serviceStartTime, serviceEndTime } = data.tenant;
         return (

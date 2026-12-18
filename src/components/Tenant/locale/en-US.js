@@ -29,6 +29,9 @@ const locale = {
   FilterEmail: 'Email',
   FilterPhone: 'Phone',
   FilterStatus: 'Status',
+  FilterInviteStatus: 'Invite Status',
+  InviteStatusPending: 'Pending',
+  InviteStatusJoined: 'Joined',
   FilterSynced: 'External Source',
   SyncedExternal: 'Synced',
   SyncedLocal: 'Manual',
@@ -237,8 +240,8 @@ const locale = {
   CloseTenantUserConfirm: 'Are you sure you want to close this user? He will not be able to use the current tenant after closing',
   DeleteUserConfirm: 'Are you sure you want to delete this user? He will not be able to use the current tenant after deletion',
   ResetMfa: 'Reset MFA',
-  ResetMfaConfirm: 'Reset tenant MFA verification for this user? They must verify again next time they use tenant features.',
-  ResetMfaSuccess: 'MFA has been reset',
+  ResetMfaConfirm: 'Reset tenant MFA verification for this user? They must verify again next time they enter this tenant. App-level authenticator is not unbound.',
+  ResetMfaSuccess: 'Tenant MFA has been reset',
 
   // TenantUserSelect
   TenantUserSelectUserTitle: 'Select member',

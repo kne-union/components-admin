@@ -3,17 +3,18 @@ import ForgetByEmailComponent from '../ForgetByEmail';
 import merge from 'lodash/merge';
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import { useProps } from './context';
+import AccountLanguage from '../AccountLanguage';
 
 const Forget = createWithRemoteLoader({
   modules: ['components-core:Global@usePreset']
 })(({ remoteModules }) => {
   const [usePreset] = remoteModules;
   const { apis: presetApis, ajax } = usePreset();
-  const { apis, loginUrl, loginLeftInner, systemName } = useProps();
+  const { apis, loginUrl, loginLeftInner, systemName, allowLanguageSwitch } = useProps();
   const account = merge({}, presetApis.account, apis);
   const referer = new URLSearchParams(window.location.search).get('referer');
   return (
-    <LoginOuterContainer leftInner={loginLeftInner} title={systemName}>
+    <LoginOuterContainer leftInner={loginLeftInner} title={systemName} overlay={allowLanguageSwitch ? <AccountLanguage colorful={false} /> : null}>
       <ForgetByEmailComponent
         loginUrl={loginUrl}
         onSubmit={(formData, success) => {

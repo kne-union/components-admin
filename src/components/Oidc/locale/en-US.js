@@ -29,6 +29,7 @@ const locale = {
   OidcMfaPhoneMissingDesc: 'This tenant requires SMS verification. Bind a phone number to your account or contact your administrator',
   OidcMfaBack: 'Back to app',
   OidcMfaChoose: 'Choose a way to verify',
+  OidcMfaTenantRequired: 'The current tenant requires MFA before you can continue',
   OidcMfaMethodSms: 'Text message',
   OidcMfaMethodEmail: 'Email code',
   OidcMfaMethodTotp: 'Authenticator code',
@@ -81,9 +82,10 @@ const locale = {
   // OidcAuthenticate
   OidcRedirecting: 'Redirecting to sign in…',
   // TenantSwitch
-  OidcSwitchTenant: 'Switch tenant',
+  OidcSwitchTenant: 'Switch to another tenant',
   OidcSwitchingTenant: 'Switching tenant…',
   OidcCurrentTenant: 'Current tenant',
+  OidcLoginOtherAccount: 'Sign in with another account',
   // Logout
   OidcLogout: 'Sign out'
 };
