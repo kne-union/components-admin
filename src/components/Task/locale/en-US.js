@@ -29,12 +29,18 @@ const locale = {
   ViewInputParams: 'View Input',
   BatchRetry: 'Batch Retry',
   // Status Enums
-  PendingExecution: 'Pending Execution',
+  PendingExecution: 'Scheduled',
   Running: 'Running',
   Waiting: 'Waiting',
   Success: 'Success',
   Failed: 'Failed',
   Canceled: 'Canceled',
+  // Scheduled pending: relative execution time (distinct from waiting)
+  ExecuteAfterYears: 'Executes in {count} year(s)',
+  ExecuteAfterMonths: 'Executes in {count} month(s)',
+  ExecuteAfterDays: 'Executes in {count} day(s)',
+  ExecuteAfterHours: 'Executes in {count} hour(s)',
+  ExecuteAfterMinutes: 'Executes in {count} minute(s)',
   // Default task types
   TaskTypeWebhookRecoverFailed: 'Recover failed deliveries',
   TaskTypeWebhookReplayMissing: 'Replay missing deliveries',
@@ -139,6 +145,7 @@ const locale = {
   ManualHandledDuration: 'Total time',
   TodayHourly: 'Today by hour',
   TodayStatus: 'Today status',
+  TodayType: 'Today type',
   Composition: 'Breakdown',
   CompletionHeatmap: 'Completion heatmap',
   HourlyRetentionHint: 'Hourly data is kept for the current month only; earlier hours are not included',

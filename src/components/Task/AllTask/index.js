@@ -8,6 +8,8 @@ import getColumns from '../getColumns';
 import Menu from '../Menu';
 import buildActionList from '../Actions/buildActionList';
 import { createTaskMapFilterValue } from '../filterUtils';
+import createCardRenders from '../cardRenders';
+import { getTaskCardItem } from '../cardItems';
 
 const AllTask = createWithRemoteLoader({
   modules: [
@@ -104,7 +106,12 @@ const AllTask = createWithRemoteLoader({
                 render: ({ children }) => {
                   return (
                     <Enum moduleName="taskType" format="option">
-                      {options => children({ options })}
+                      {options =>
+                        children({
+                          // option 已含 label；保留 description 会在下拉里再显示一行，造成重复
+                          options: (options || []).map(({ description, ...rest }) => rest)
+                        })
+                      }
                     </Enum>
                   );
                 }
@@ -119,7 +126,11 @@ const AllTask = createWithRemoteLoader({
                 render: ({ children }) => {
                   return (
                     <Enum moduleName="taskStatus" format="option">
-                      {options => children({ options })}
+                      {options =>
+                        children({
+                          options: (options || []).map(({ description, ...rest }) => rest)
+                        })
+                      }
                     </Enum>
                   );
                 }
@@ -202,6 +213,7 @@ const AllTask = createWithRemoteLoader({
             onClick: handleBatchRetry
           }
         ]}
+        {...createCardRenders(getTaskCardItem({ formatMessage }))}
         page={{
           menu: <Menu baseUrl={baseUrl} />,
           ...pageProps

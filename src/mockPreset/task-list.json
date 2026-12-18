@@ -94,13 +94,14 @@
         "id": 1004,
         "type": "video_processing",
         "status": "pending",
-        "runnerType": "manual",
+        "runnerType": "system",
         "input": {
           "name": "产品宣传视频处理",
           "videoId": 4001,
           "resolution": "1080p"
         },
         "output": null,
+        "startTimeOffsetMs": 43200000,
         "createdAt": "2024-03-08 14:20:00",
         "completedAt": null,
         "updatedAt": "2024-03-08 14:20:00"
@@ -138,8 +139,36 @@
         "createdAt": "2024-03-01 08:00:00",
         "completedAt": "2024-03-01 08:10:00",
         "updatedAt": "2024-03-01 08:10:00"
+      },
+      {
+        "id": 1007,
+        "type": "email_notification",
+        "status": "waiting",
+        "runnerType": "system",
+        "input": {
+          "name": "依赖上游完成的通知任务",
+          "recipients": ["ops@example.com"]
+        },
+        "output": null,
+        "createdAt": "2024-03-08 15:00:00",
+        "completedAt": null,
+        "updatedAt": "2024-03-08 15:00:00"
+      },
+      {
+        "id": 1008,
+        "type": "data_export",
+        "status": "pending",
+        "runnerType": "manual",
+        "input": {
+          "name": "手动待办：候选人资料补全",
+          "candidateId": 2002
+        },
+        "output": null,
+        "createdAt": "2024-03-08 15:30:00",
+        "completedAt": null,
+        "updatedAt": "2024-03-08 15:30:00"
       }
     ],
-    "totalCount": 6
+    "totalCount": 8
   }
 }

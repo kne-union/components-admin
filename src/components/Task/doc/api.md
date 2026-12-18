@@ -73,7 +73,7 @@ URL 带 `?id=<任务ID>` 进入时，首屏只按该任务 ID 筛选（不再默
 ### taskStatus
 
 任务状态枚举，包含以下值：
-- pending: 等待执行
+- pending: 定时待执行
 - running: 执行中
 - waiting: 等待操作
 - success: 成功
@@ -143,6 +143,6 @@ URL 带 `?id=<任务ID>` 进入时，首屏只按该任务 ID 筛选（不再默
 | `byType` / `byRunnerType` | 按类型 / 按执行方式聚合 |
 | `hourlyTrend` / `hourlyTrendByStatus` / `hourlyTrendByType` | 今日按小时序列 |
 | `completedToday` | **当日完成**按 `manual` / `system` 分组（顶层对象，与 `waitingByRunnerType` 并列） |
-| `pendingByRunnerType` | **pending（等待执行）** 按 `manual` / `system` 分组；与看板「手动等待操作数」（`waiting`）无关 |
+| `pendingByRunnerType` | **pending（定时待执行）** 按 `manual` / `system` 分组；与看板「手动等待操作数」（`waiting`）无关 |
 | `runnerTypeStats` | 可按 runner 扩展；看板「手动等待操作数」仅读 **`waiting` / `waitingCount`**；**`executed`** 勿用作「当日完成」（当日完成仅 **`completedToday`**） |
 | `todayDuration` | 今日耗时统计（均值等） |

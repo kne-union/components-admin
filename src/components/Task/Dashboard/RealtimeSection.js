@@ -127,11 +127,14 @@ const RealtimeContent = ({ Echart, data, getTypeLabel, myTaskPath }) => {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [hourMode, setHourMode] = useState('type');
+  const [composeMode, setComposeMode] = useState('status');
   const [durationMode, setDurationMode] = useState('all');
 
   const byStatus = data.byStatus || {};
   const statusCount = status => Number(byStatus[status]) || 0;
   const finished = statusCount('success') + statusCount('failed') + statusCount('canceled');
+  // 成功率分母不含 canceled
+  const decided = statusCount('success') + statusCount('failed');
   const inProgress = statusCount('running') + statusCount('waiting');
   const totalTasks = Number(data.totalTasks) || finished + inProgress;
   const statusItems = REALTIME_STATUS_LIST.map(status => ({
@@ -140,6 +143,16 @@ const RealtimeContent = ({ Echart, data, getTypeLabel, myTaskPath }) => {
     value: statusCount(status),
     color: STATUS_COLOR_MAP[status]
   }));
+  const typeItems = sortTaskTypeKeys(Object.keys(data.byType || {}))
+    .map((type, i) => ({
+      key: String(type),
+      label: getTypeLabel(type),
+      value: Number(data.byType?.[type]) || 0,
+      color: TASK_TYPE_COLOR_MAP[i % TASK_TYPE_COLOR_MAP.length]
+    }))
+    .filter(item => item.value > 0)
+    .sort((a, b) => b.value - a.value);
+  const composeItems = composeMode === 'type' ? typeItems : statusItems;
 
   /** 手动队列：主数字为当前等待人工操作的任务数，次信息为队列最长等待与今日已处理 */
   const manualRt = data.runnerTypeStats?.manual;
@@ -238,8 +251,8 @@ const RealtimeContent = ({ Echart, data, getTypeLabel, myTaskPath }) => {
           <Metric
             card
             label={formatMessage({ id: 'SuccessRate' })}
-            value={formatPercent(statusCount('success'), finished)}
-            state={finished > 0 ? pickMetricState(statusCount('success') / finished, { warn: 0.95, danger: 0.8 }) : undefined}
+            value={formatPercent(statusCount('success'), decided)}
+            state={decided > 0 ? pickMetricState(statusCount('success') / decided, { warn: 0.95, danger: 0.8 }) : undefined}
             segments={['success', 'failed', 'canceled']
               .filter(status => status !== 'canceled' || statusCount(status) > 0)
               .map(status => ({
@@ -287,6 +300,7 @@ const RealtimeContent = ({ Echart, data, getTypeLabel, myTaskPath }) => {
 
       <div className={style.mainGrid}>
         <Panel
+          className={style.panelFill}
           title={formatMessage({ id: 'TodayHourly' })}
           extra={
             <Segmented
@@ -314,13 +328,29 @@ const RealtimeContent = ({ Echart, data, getTypeLabel, myTaskPath }) => {
               </div>
             ))}
           </div>
-          <Echart key={hourMode} style={{ height: isMobile ? 240 : 300 }} option={hourlyOption} />
+          <div className={style.chartFill}>
+            <Echart key={hourMode} option={hourlyOption} />
+          </div>
         </Panel>
 
         <div className={style.sideStack}>
-          <Panel title={formatMessage({ id: 'TodayStatus' })}>
-            <StackBar items={statusItems} />
-            <Legend items={statusItems} />
+          <Panel
+            title={formatMessage({ id: composeMode === 'type' ? 'TodayType' : 'TodayStatus' })}
+            extra={
+              <Segmented
+                size="small"
+                className={style.segmented}
+                value={composeMode}
+                onChange={setComposeMode}
+                options={[
+                  { label: formatMessage({ id: 'Status' }), value: 'status' },
+                  { label: formatMessage({ id: 'Type' }), value: 'type' }
+                ]}
+              />
+            }
+          >
+            <StackBar items={composeItems} />
+            <Legend items={composeItems} />
           </Panel>
           <Panel
             title={formatMessage({ id: 'TypeDurationTitle' })}
