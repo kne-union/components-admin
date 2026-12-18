@@ -29,13 +29,13 @@ const locale = {
   ViewInputParams: 'View Input',
   BatchRetry: 'Batch Retry',
   // Status Enums
-  PendingExecution: 'Scheduled',
+  PendingExecution: 'Pending',
   Running: 'Running',
   Waiting: 'Waiting',
   Success: 'Success',
   Failed: 'Failed',
   Canceled: 'Canceled',
-  // Scheduled pending: relative execution time (distinct from waiting)
+  // Pending with future startTime: relative execution time (distinct from waiting)
   ExecuteAfterYears: 'Executes in {count} year(s)',
   ExecuteAfterMonths: 'Executes in {count} month(s)',
   ExecuteAfterDays: 'Executes in {count} day(s)',

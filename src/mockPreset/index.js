@@ -32,7 +32,7 @@ import fileList from './file-list.json';
 import webhookMock from './webhook';
 import { createPlatformLinkAjax } from './withPlatformLinkAjax';
 
-/** mock 用相对偏移生成未来 startTime，避免写死日期过期后「定时待执行」看不到相对文案 */
+/** mock 用相对偏移生成未来 startTime，避免写死日期过期后看不到相对执行文案 */
 const enrichTaskPageData = (pageData = []) =>
   pageData.map(item => {
     if (item == null || item.startTimeOffsetMs == null) {
