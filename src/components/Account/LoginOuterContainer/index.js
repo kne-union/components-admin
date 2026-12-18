@@ -24,7 +24,7 @@ const renderLogo = logo => {
  * 3. overlay：钉在白卡片右上角（语言切换等），不跟内容滚
  * 4. container-right-leading：右栏左上角锚点。返回登录要挂在这里，SimpleBar 自己是定位父级，绝对定位的返回按钮放进滚动内容会贴在表单上
  * 5. container-right-back：顶栏左侧，和语言切换同一行。二次验证的返回挂在这里
- * 6. footer：在 SimpleBar 外钉底，滚动区吃剩余高度且可滚
+ * 6. footer：在 SimpleBar 外钉底，滚动区吃剩余高度且可滚；默认仍水平居中（body width:100% + max-width 时居中），start 除外
  * 7. fill（需配合 footer）：内容撑满滚动区高度，由内容自己决定哪一块滚动（如二次验证的方式列表）
  */
 const LoginOuterContainer = createWithRemoteLoader({
