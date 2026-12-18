@@ -245,6 +245,46 @@ describe('createOidcClient', () => {
     expect(assign).toHaveBeenCalledTimes(1);
   });
 
+  test('appMfaRequired triggers app_mfa step-up login', async () => {
+    window.localStorage.setItem(
+      'kne-oidc:hr-portal:token',
+      JSON.stringify({ accessToken: 'at-1', tokenType: 'bearer', refreshToken: 'rt-1', expiresAt: Date.now() + 600000 })
+    );
+    const client = createClient();
+    const handlers = {};
+    client.registerInterceptors({
+      request: { use: fn => (handlers.request = fn) },
+      response: { use: fn => (handlers.response = fn) }
+    });
+    const response = handlers.response({ status: 403, data: { code: 403, messageId: 'appMfaRequired', msg: '需要先完成应用级安全验证' } });
+    expect(response.showError).toBe(false);
+    await flush();
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(new URL(assign.mock.calls[0][0]).searchParams.get('acr_values')).toBe('app_mfa');
+  });
+
+  test('mfaRequired triggers tenant MFA login with tenant_id', async () => {
+    // header.payload.sig — payload 含 tenant_id
+    const payload = Buffer.from(JSON.stringify({ tenant_id: 'tenant-42' })).toString('base64url');
+    const accessToken = `hdr.${payload}.sig`;
+    window.localStorage.setItem(
+      'kne-oidc:hr-portal:token',
+      JSON.stringify({ accessToken, tokenType: 'bearer', refreshToken: 'rt-1', expiresAt: Date.now() + 600000 })
+    );
+    const client = createClient();
+    const handlers = {};
+    client.registerInterceptors({
+      request: { use: fn => (handlers.request = fn) },
+      response: { use: fn => (handlers.response = fn) }
+    });
+    const response = handlers.response({ status: 403, data: { code: 403, messageId: 'mfaRequired', msg: '需要先完成租户级安全验证' } });
+    expect(response.showError).toBe(false);
+    await flush();
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(new URL(assign.mock.calls[0][0]).searchParams.get('tenant_id')).toBe('tenant-42');
+    expect(new URL(assign.mock.calls[0][0]).searchParams.get('acr_values')).toBeNull();
+  });
+
   const registerUnauthorizedHandler = () => {
     window.localStorage.setItem(
       'kne-oidc:hr-portal:token',

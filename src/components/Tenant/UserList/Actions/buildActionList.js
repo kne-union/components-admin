@@ -2,6 +2,7 @@ import Edit from './Edit';
 import SetStatus from './SetStatus';
 import Invite from './Invite';
 import Remove from './Remove';
+import ResetMfa from './ResetMfa';
 import BindThirdLogin from './BindThirdLogin';
 import { listRemovableThirdLoginBindings } from '../listThirdLoginBindings';
 
@@ -33,6 +34,15 @@ const buildActionList = ({ formatMessage, apis, data, className, ...props }) => 
       buttonComponent: Invite,
       // 无邀请接口（无权限 / 托管租户）时不展示，避免点击后请求空地址
       hidden: data?.userId || !apis.inviteToken
+    },
+    {
+      ...itemProps,
+      children: formatMessage({ id: 'ResetMfa' }),
+      buttonComponent: ResetMfa,
+      // 租户 MFA 开启且用户已绑定账号时才展示；重置的是账号级租户 MFA 通过态
+      hidden: !apis.resetMfa || !data?.userId,
+      message: formatMessage({ id: 'ResetMfaConfirm' }),
+      isDelete: false
     },
     {
       ...itemProps,

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import UserList from '../UserList';
 import withLocale from '../withLocale';
@@ -18,7 +19,7 @@ const User = createWithRemoteLoader({
 })(({ remoteModules, menu, children, pageProps: originPageProps, apis: extraApis = {} }) => {
   const [Page, usePreset, useGlobalContext, Permissions, usePermissionsPass] = remoteModules;
   const { formatMessage } = useIntl();
-  const { apis, plugins } = usePreset();
+  const { apis, plugins, ajax } = usePreset();
   const { global } = useGlobalContext('userInfo');
   const managed = isManagedTenant(global?.tenant);
   const getActions = get(plugins, 'tenant.getUserListActions');
@@ -30,6 +31,25 @@ const User = createWithRemoteLoader({
   const allowSave = !managed && passSave;
   const allowRemove = !managed && passRemove;
   const allowInvite = !managed && passInvite;
+  const [tenantMfaEnabled, setTenantMfaEnabled] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const api = apis.oidc?.tenantMfa?.config;
+    if (!api) {
+      return undefined;
+    }
+    ajax(api)
+      .then(({ data: resData }) => {
+        if (!cancelled && resData?.code === 0) {
+          setTenantMfaEnabled(!!resData.data?.enabled);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [ajax, apis.oidc?.tenantMfa?.config]);
 
   const pageProps = Object.assign({}, originPageProps, {
     menu,
@@ -56,7 +76,8 @@ const User = createWithRemoteLoader({
               roleList: Object.assign({}, apis.tenant.role.list),
               thirdLoginConfig: allowSave && Object.assign({}, apis.tenant.thirdLoginConfig),
               thirdLoginBindToken: allowSave && Object.assign({}, apis.tenant.thirdLoginBindToken),
-              thirdLoginUnbind: allowSave && Object.assign({}, apis.tenant.thirdLoginUnbind)
+              thirdLoginUnbind: allowSave && Object.assign({}, apis.tenant.thirdLoginUnbind),
+              resetMfa: allowSave && tenantMfaEnabled && Object.assign({}, apis.oidc?.tenantMfa?.reset)
             },
             extraApis
           )}>

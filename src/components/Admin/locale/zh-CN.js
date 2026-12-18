@@ -40,6 +40,9 @@ const locale = {
   ResetPassword: '重置密码',
   ModifyPassword: '修改密码',
   ModifyPasswordSuccess: '修改密码成功',
+  ResetMfa: '重置二次验证',
+  ResetMfaConfirm: '确定要重置该账号的应用级二次验证吗？重置后需重新绑定验证器或本机凭证。',
+  ResetMfaSuccess: '已重置二次验证',
 
   // More Actions
   SetSuperAdmin: '设置超管',
