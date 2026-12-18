@@ -285,6 +285,29 @@ describe('createOidcClient', () => {
     expect(new URL(assign.mock.calls[0][0]).searchParams.get('acr_values')).toBeNull();
   });
 
+  test('mfaRequired without tenant_id uses acr_values=tenant_mfa; debounce still suppresses toast', async () => {
+    window.localStorage.setItem(
+      'kne-oidc:hr-portal:token',
+      JSON.stringify({ accessToken: 'at-plain', tokenType: 'bearer', refreshToken: 'rt-1', expiresAt: Date.now() + 600000 })
+    );
+    const client = createClient();
+    const handlers = {};
+    client.registerInterceptors({
+      request: { use: fn => (handlers.request = fn) },
+      response: { use: fn => (handlers.response = fn) }
+    });
+    const first = handlers.response({ status: 403, data: { code: 403, msg: '需要先完成租户级安全验证' } });
+    expect(first.showError).toBe(false);
+    await flush();
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(new URL(assign.mock.calls[0][0]).searchParams.get('acr_values')).toBe('tenant_mfa');
+
+    const second = handlers.response({ status: 403, data: { code: 403, msg: '需要先完成租户级安全验证' } });
+    expect(second.showError).toBe(false);
+    await flush();
+    expect(assign).toHaveBeenCalledTimes(1);
+  });
+
   const registerUnauthorizedHandler = () => {
     window.localStorage.setItem(
       'kne-oidc:hr-portal:token',

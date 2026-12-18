@@ -1,4 +1,5 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Navigate, Outlet, Route, Routes, useSearchParams } from 'react-router-dom';
 import classnames from 'classnames';
 import merge from 'lodash/merge';
 import LoginIllustration from '@components/LoginIllustration';
@@ -10,8 +11,10 @@ import ResetPassword from './ResetPassword';
 import Modify from './Modify';
 import SsoConfig from './SsoConfig';
 import style from './style.module.scss';
+import { createWithRemoteLoader } from '@kne/remote-loader';
 import { useIntl } from '@kne/react-intl';
 import withLocale from '../withLocale';
+import { appendAccountQuery, pickAccountQuery, resolveAccountLanguage, writeStoredLanguage } from '../accountQuery';
 
 const defaultLeftInner = <LoginIllustration type="workforce" />;
 
@@ -25,8 +28,29 @@ export const Layout = ({ children }) => {
   );
 };
 
+const AccountLocaleSync = createWithRemoteLoader({
+  modules: ['components-core:Global@useGlobalContext']
+})(({ remoteModules }) => {
+  const [useGlobalContext] = remoteModules;
+  const { setGlobal } = useGlobalContext('locale');
+  const [searchParams] = useSearchParams();
+  const language = resolveAccountLanguage(searchParams);
+
+  useEffect(() => {
+    if (!language) {
+      return;
+    }
+    writeStoredLanguage(language);
+    setGlobal(language);
+  }, [language, setGlobal]);
+
+  return null;
+});
+
 const AccountInner = ({ className, ...p }) => {
   const { formatMessage } = useIntl();
+  const [searchParams] = useSearchParams();
+  const accountQuery = pickAccountQuery(searchParams);
   const { baseUrl, ...props } = merge(
     {},
     {
@@ -51,7 +75,9 @@ const AccountInner = ({ className, ...p }) => {
     p
   );
 
-  const loginUrl = `${baseUrl}/${props.loginPath}`;
+  const loginUrl = appendAccountQuery(`${baseUrl}/${props.loginPath}`, accountQuery);
+  const registerUrl = appendAccountQuery(`${baseUrl}/${props.registerPath}`, accountQuery);
+  const forgetUrl = appendAccountQuery(`${baseUrl}/${props.forgetPath}`, accountQuery);
 
   // sso、registerGuide 直接取原始属性：lodash/merge 会深拷贝 sso.client 与 React 元素
   return (
@@ -67,9 +93,10 @@ const AccountInner = ({ className, ...p }) => {
               sso,
               registerGuide: p.registerGuide,
               loginUrl,
-              registerUrl: `${baseUrl}/${props.registerPath}`,
-              forgetUrl: `${baseUrl}/${props.forgetPath}`
+              registerUrl,
+              forgetUrl
             }}>
+            <AccountLocaleSync />
             <div className={className}>
               <Routes>
                 <Route element={<Layout />}>

@@ -1105,6 +1105,11 @@ const getApis = options => {
         reset: {
           url: `${oidcPrefix}/tenant/mfa/reset`,
           method: 'POST'
+        },
+        // 管理端租户详情用户列表：带 tenantId 重置通过态
+        adminReset: {
+          url: `${oidcPrefix}/admin/tenant-mfa/reset`,
+          method: 'POST'
         }
       },
       app: {

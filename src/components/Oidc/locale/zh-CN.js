@@ -29,6 +29,7 @@ const locale = {
   OidcMfaPhoneMissingDesc: '该租户要求进行短信验证，请先为账号绑定手机号，或联系管理员处理',
   OidcMfaBack: '返回应用',
   OidcMfaChoose: '选择一种方式完成本次验证',
+  OidcMfaTenantRequired: '当前租户要求完成二次验证后才能继续',
   OidcMfaMethodSms: '短信验证码',
   OidcMfaMethodEmail: '邮箱验证码',
   OidcMfaMethodTotp: '验证器动态码',
@@ -81,9 +82,10 @@ const locale = {
   // OidcAuthenticate
   OidcRedirecting: '正在跳转登录…',
   // TenantSwitch
-  OidcSwitchTenant: '切换租户',
+  OidcSwitchTenant: '切换其他租户',
   OidcSwitchingTenant: '正在切换租户…',
   OidcCurrentTenant: '当前租户',
+  OidcLoginOtherAccount: '登录其他账号',
   // Logout
   OidcLogout: '退出登录'
 };

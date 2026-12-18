@@ -1,12 +1,14 @@
 import RegisterComponent from '../Register';
 import { useProps } from './context';
-import useNavigate from '@kne/use-refer-navigate';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { assignAccountLink } from '../accountQuery';
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import merge from 'lodash/merge';
 import md5 from 'md5';
 import { App } from 'antd';
 import { useIntl } from '@kne/react-intl';
 import withLocale from '../withLocale';
+import JoinTenantGuide from '../JoinTenantGuide';
 
 const RegisterInner = createWithRemoteLoader({
   modules: ['components-core:Global@usePreset']
@@ -14,7 +16,10 @@ const RegisterInner = createWithRemoteLoader({
   const [usePreset] = remoteModules;
   const { formatMessage } = useIntl();
   const { apis: presetApis, ajax } = usePreset();
-  const { apis, accountType, loginUrl, registerTitle, loginLeftInner, systemName, registerGuide } = useProps();
+  const { apis, accountType, loginUrl, registerTitle, loginLeftInner, systemName, registerGuide, allowLanguageSwitch } = useProps();
+  const [searchParams] = useSearchParams();
+  const loginTarget = assignAccountLink(loginUrl, searchParams);
+  const guide = registerGuide || (searchParams.get('scene') === 'join' ? <JoinTenantGuide /> : null);
   const navigate = useNavigate();
   const { message } = App.useApp();
   const account = Object.assign({}, presetApis.account, apis);
@@ -22,9 +27,10 @@ const RegisterInner = createWithRemoteLoader({
   return (
     <RegisterComponent
       type={accountType}
-      loginUrl={loginUrl}
+      loginUrl={loginTarget}
       title={registerTitle}
-      guide={registerGuide}
+      guide={guide}
+      allowLanguageSwitch={allowLanguageSwitch}
       systemName={systemName}
       validateCode={async data => {
         const { data: resData } = await ajax(
@@ -67,7 +73,7 @@ const RegisterInner = createWithRemoteLoader({
           return;
         }
         message.success(formatMessage({ id: 'RegisterSuccess' }));
-        navigate(loginUrl);
+        navigate(loginTarget);
       }}
     />
   );

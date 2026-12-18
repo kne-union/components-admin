@@ -80,6 +80,19 @@ const UserMobileList = createWithRemoteLoader({
                 label: info.label === info.content ? formatMessage({ id: 'Department' }) : info.label,
                 value: info.content
               })),
+              {
+                label: formatMessage({ id: 'FilterStatus' }),
+                value: (
+                  <>
+                    <Tag color={item.status === 'open' ? 'success' : 'default'}>
+                      {item.status === 'open' ? formatMessage({ id: 'Open' }) : formatMessage({ id: 'Close' })}
+                    </Tag>
+                    {(item.inviteStatus || (item.userId ? 'joined' : 'pending')) === 'pending' ? (
+                      <Tag color="warning">{formatMessage({ id: 'InviteStatusPending' })}</Tag>
+                    ) : null}
+                  </>
+                )
+              },
               item.email && { label: formatMessage({ id: 'Email' }), value: item.email },
               item.phone && { label: formatMessage({ id: 'Phone' }), value: item.phone }
             ].filter(Boolean),

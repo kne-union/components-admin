@@ -4,7 +4,7 @@ import { App, Button, Flex, Input, Result, Spin, Tag, Typography, Empty, Avatar 
 import { ArrowRightOutlined, CheckOutlined, MobileOutlined, SafetyCertificateOutlined, UserOutlined } from '@ant-design/icons';
 import Fetch from '@kne/react-fetch';
 import { useIntl } from '@kne/react-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import classnames from 'classnames';
 import md5 from 'md5';
 import LoginIllustration from '@components/LoginIllustration';
@@ -14,7 +14,7 @@ import Language from '../Account/Language';
 import { Layout } from '../Account/Account';
 import { ExpiredIcon } from './CallbackIcons';
 import ResultPanel from './ResultPanel';
-import FactorStep, { StepFooter } from './FactorStep';
+import FactorStep, { StepFooter, StepLeading, MfaTenantHeader, TenantAvatar } from './FactorStep';
 import withLocale from './withLocale';
 import { withPublicUrl } from '../../utils/publicUrl';
 import style from './style.module.scss';
@@ -132,10 +132,7 @@ const LoginStep = ({ data, apis, submit, accountType, registerUrl, forgetUrl, ti
   );
 };
 
-const TenantStep = createWithRemoteLoader({
-  modules: ['components-core:Image']
-})(({ remoteModules, data, apis, submit, loading }) => {
-  const [Image] = remoteModules;
+const TenantStep = ({ data, apis, submit, loading, onLoginOther }) => {
   const { formatMessage } = useIntl();
   const list = data.tenants?.list || [];
   const defaultTenantId = data.tenants?.defaultTenantId || data.params?.tenantId;
@@ -172,13 +169,7 @@ const TenantStep = createWithRemoteLoader({
                     }
                   }}
                 >
-                  {item.logo ? (
-                    <Image.Avatar id={item.logo} size={40} />
-                  ) : (
-                    <span className={style['tenant-avatar']} aria-hidden>
-                      {String(name).charAt(0).toUpperCase()}
-                    </span>
-                  )}
+                  <TenantAvatar name={name} logo={item.logo} size={40} />
                   <span className={style['tenant-name']}>{name}</span>
                   {isDefault && (
                     <Tag bordered={false} color="processing">
@@ -192,9 +183,14 @@ const TenantStep = createWithRemoteLoader({
           </div>
         </Spin>
       )}
+      {typeof onLoginOther === 'function' ? (
+        <Button type="link" className={style['tenant-login-other']} disabled={loading} onClick={onLoginOther}>
+          {formatMessage({ id: 'OidcLoginOtherAccount' })}
+        </Button>
+      ) : null}
     </Flex>
   );
-});
+};
 
 const ConsentStep = ({ data }) => {
   const { formatMessage } = useIntl();
@@ -265,13 +261,19 @@ const MfaPhoneMissing = ({ apis, submit, loading }) => {
 
 const MFA_CODE_LENGTH = 6;
 
-const MfaStep = ({ data, apis, submit, loading, footerNode }) => {
+const MfaStep = ({ data, apis, submit, loading, footerNode, onSwitchTenant }) => {
   const { formatMessage } = useIntl();
   const mfa = data.mfa || {};
   const [wait, setWait] = useCountdown(mfa.resendAfter);
   const [sending, setSending] = useState(false);
   const [code, setCode] = useState('');
   const autoSentRef = useRef(mfa.resendAfter > 0);
+  const [backNode, setBackNode] = useState(null);
+  const bindAnchor = useCallback(node => {
+    const next = node?.closest('.account-box')?.querySelector('.container-right-back') || null;
+    setBackNode(prev => (prev === next ? prev : next));
+  }, []);
+  const showTenantSwitch = (data.tenants?.list || []).length > 1 && typeof onSwitchTenant === 'function';
 
   const sendCode = async () => {
     setSending(true);
@@ -314,10 +316,18 @@ const MfaStep = ({ data, apis, submit, loading, footerNode }) => {
 
   return (
     <div className={style['mfa']}>
-      <span className={style['mfa-icon']}>
-        <SafetyCertificateOutlined />
-      </span>
-      <div className={style['mfa-title']}>{formatMessage({ id: 'OidcMfaTitle' })}</div>
+      {showTenantSwitch ? <span ref={bindAnchor} hidden /> : null}
+      {showTenantSwitch ? <StepLeading node={backNode} onSwitchTenant={onSwitchTenant} loading={loading} /> : null}
+      {mfa.tenantId ? (
+        <MfaTenantHeader tenants={data.tenants} currentTenantId={mfa.tenantId} />
+      ) : (
+        <>
+          <span className={style['mfa-icon']}>
+            <SafetyCertificateOutlined />
+          </span>
+          <div className={style['mfa-title']}>{formatMessage({ id: 'OidcMfaTitle' })}</div>
+        </>
+      )}
       <p className={style['mfa-desc']}>{formatMessage({ id: 'OidcMfaCodeSent' }, { length: MFA_CODE_LENGTH, phone: mfa.phoneMasked })}</p>
       <Input.OTP
         className={style['mfa-otp']}
@@ -365,12 +375,17 @@ const InteractionInner = createWithRemoteLoader({
   const apis = presetApis.oidc.interaction;
   const { loading, submit } = useInteractionSubmit({ ajax, uid, oidc });
   const promptName = data.prompt?.name;
+  // MFA 页点「切换其他租户」时前端切到租户选择页（仍走 selectTenant API）
+  const [pickingTenant, setPickingTenant] = useState(false);
+  const effectivePrompt = pickingTenant && promptName === 'mfa' ? 'tenant' : promptName;
   // 二次验证：返回在顶部，验证按钮与取消登录钉在底部
-  const pinFooter = promptName === 'app_mfa' || promptName === 'mfa';
+  const pinFooter = effectivePrompt === 'app_mfa' || effectivePrompt === 'mfa';
   const [footerNode, setFooterNode] = useState(null);
   const stepProps = { data, apis, submit, loading, footerNode: pinFooter ? footerNode : null };
   // 本系统自己登录：不提示「登录到 xx」，也不提供取消（取消只对其它 client / 子项目跳转过来有意义）
   const isSelfClient = !!data.client?.clientId && data.client.clientId === oidc?.config?.clientId;
+  const goPickTenant = () => setPickingTenant(true);
+  const loginOtherAccount = () => resumeLogin(oidc);
 
   const content = (() => {
     if (promptName === 'login') {
@@ -385,11 +400,11 @@ const InteractionInner = createWithRemoteLoader({
         />
       );
     }
-    if (promptName === 'tenant') {
-      return <TenantStep {...stepProps} />;
+    if (effectivePrompt === 'tenant') {
+      return <TenantStep {...stepProps} onLoginOther={loginOtherAccount} />;
     }
     if (promptName === 'app_mfa') {
-      return <FactorStep {...stepProps} factor={data.appMfa} scope="app" />;
+      return <FactorStep {...stepProps} factor={data.appMfa} scope="app" onLoginOther={loginOtherAccount} />;
     }
     if (promptName === 'mfa') {
       const factor = data.mfa || {};
@@ -398,7 +413,11 @@ const InteractionInner = createWithRemoteLoader({
         !factor.configured && !factor.methods
           ? true
           : configured.length <= 1 && configured[0] === 'sms' && !factor.totpEnroll && !factor.webauthnEnroll;
-      return classicSms ? <MfaStep {...stepProps} /> : <FactorStep {...stepProps} factor={factor} scope="tenant" />;
+      return classicSms ? (
+        <MfaStep {...stepProps} onSwitchTenant={goPickTenant} />
+      ) : (
+        <FactorStep {...stepProps} factor={factor} scope="tenant" tenants={data.tenants} onSwitchTenant={goPickTenant} />
+      );
     }
     if (promptName === 'consent') {
       return <ConsentStep data={data} />;
@@ -428,7 +447,7 @@ const InteractionInner = createWithRemoteLoader({
     ) : null;
 
   if (typeof children === 'function') {
-    return children({ promptName, body, footer, fill: pinFooter });
+    return children({ promptName: effectivePrompt, body, footer, fill: pinFooter });
   }
   return body;
 });

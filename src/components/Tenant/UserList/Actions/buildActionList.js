@@ -39,7 +39,7 @@ const buildActionList = ({ formatMessage, apis, data, className, ...props }) => 
       ...itemProps,
       children: formatMessage({ id: 'ResetMfa' }),
       buttonComponent: ResetMfa,
-      // 租户 MFA 开启且用户已绑定账号时才展示；重置的是账号级租户 MFA 通过态
+      // 租户 MFA 开启且用户已绑定账号时才展示；只清租户通过态，不解绑应用级凭证
       hidden: !apis.resetMfa || !data?.userId,
       message: formatMessage({ id: 'ResetMfaConfirm' }),
       isDelete: false

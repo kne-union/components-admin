@@ -98,7 +98,35 @@
   }
 }
 
+// 首字垫底，logo 加载成功后才显示并盖住首字
+.tenant-avatar-logo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  border-radius: 50%;
+  overflow: hidden;
+  opacity: 0;
+
+  :global(.ant-avatar) {
+    background: transparent;
+  }
+}
+
+.tenant-avatar-loaded {
+  background: #fff;
+
+  .tenant-avatar-text {
+    visibility: hidden;
+  }
+
+  .tenant-avatar-logo {
+    opacity: 1;
+  }
+}
+
 .tenant-avatar {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -108,7 +136,14 @@
   border-radius: 50%;
   background: var(--primary-color-1, #eef2ff);
   color: var(--primary-color, #4f46e5);
+  font-size: 16px;
   font-weight: 600;
+}
+
+.tenant-avatar-sm {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
 }
 
 .tenant-name {
@@ -121,6 +156,13 @@
 
 .tenant-check {
   color: var(--primary-color, #4f46e5);
+}
+
+.tenant-login-other {
+  align-self: center;
+  margin-top: 4px;
+  padding: 0;
+  height: auto;
 }
 
 .mfa {
@@ -173,7 +215,16 @@
   max-width: 420px;
 }
 
-.mfa-back {
+.mfa-leading {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.mfa-back,
+.mfa-switch-tenant {
   display: inline-flex;
   align-self: flex-start;
   align-items: center;
@@ -191,6 +242,11 @@
     color: var(--primary-color, #4f46e5);
   }
 
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
   &:focus-visible {
     outline: 2px solid var(--primary-color, #4f46e5);
     outline-offset: 2px;
@@ -198,8 +254,84 @@
   }
 }
 
-:global(.container-right-back) .mfa-back {
+:global(.container-right-back) .mfa-leading {
   margin: 0;
+}
+
+:global(.container-right-back) .mfa-back,
+:global(.container-right-back) .mfa-switch-tenant {
+  margin: 0;
+}
+
+// 租户级 MFA 顶部：与选租户页一致，左对齐标题 + 说明，下方灰底条显示当前租户
+.mfa-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.mfa-header-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.mfa-header-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  font-size: 28px;
+  color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+}
+
+.mfa-header-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.mfa-header-title:global(.ant-typography) {
+  margin: 0;
+  line-height: 28px;
+}
+
+.mfa-header-tenant {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bg-color-grey-1, #f7f8fa);
+}
+
+.mfa-tenant-name {
+  min-width: 0;
+  font-size: 14px;
+  color: var(--font-color, #1f1f1f);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mfa-section-label {
+  align-self: flex-start;
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--font-color-grey, #666);
 }
 
 // 选择页：标题区固定，只有方式列表滚动

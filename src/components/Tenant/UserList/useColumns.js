@@ -39,11 +39,18 @@ const getColumns = ({ formatMessage }) => {
     {
       name: 'status',
       title: formatMessage({ id: 'FilterStatus' }),
-      renderType: 'tag',
-      getValueOf: item => ({
-        type: item.status === 'open' ? 'success' : 'default',
-        text: item.status === 'open' ? formatMessage({ id: 'Open' }) : formatMessage({ id: 'Close' })
-      })
+      disableColItem: true,
+      getValueOf: item => {
+        const inviteStatus = item.inviteStatus || (item.userId ? 'joined' : 'pending');
+        return (
+          <Space size={[4, 4]} wrap>
+            <Tag color={item.status === 'open' ? 'success' : 'default'}>
+              {item.status === 'open' ? formatMessage({ id: 'Open' }) : formatMessage({ id: 'Close' })}
+            </Tag>
+            {inviteStatus === 'pending' ? <Tag color="warning">{formatMessage({ id: 'InviteStatusPending' })}</Tag> : null}
+          </Space>
+        );
+      }
     },
     {
       name: 'syncSource',

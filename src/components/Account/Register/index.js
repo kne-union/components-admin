@@ -5,10 +5,12 @@ import classnames from 'classnames';
 import get from 'lodash/get';
 import commonStyle from '../style.module.scss';
 import { LeftOutlined } from '@ant-design/icons';
-import useNavigate from '@kne/use-refer-navigate';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { assignAccountLink } from '../accountQuery';
 import style from './style.module.scss';
 import { useIntl } from '@kne/react-intl';
 import withLocale from '../withLocale';
+import AccountLanguage from '../AccountLanguage';
 
 const CaptchaButton = createWithRemoteLoader({
   modules: ['components-core:FormInfo', 'components-core:LoadingButton']
@@ -49,12 +51,13 @@ const RegisterInner = createWithRemoteLoader({
   modules: ['components-core:FormInfo']
 })(({ remoteModules, ...p }) => {
   const { formatMessage } = useIntl();
-  const { onSubmit, title, guide, systemName, type, sendVerificationCode, loginUrl, topBanner, className } = Object.assign(
+  const { onSubmit, title, guide, systemName, type, sendVerificationCode, loginUrl, topBanner, className, allowLanguageSwitch } = Object.assign(
     {},
     {
       title: formatMessage({ id: 'Register' }),
       type: 'email',
       loginUrl: '',
+      allowLanguageSwitch: true,
       sendVerificationCode: () => {
         console.warn('传入sendVerificationCode属性发送验证码');
       }
@@ -66,6 +69,7 @@ const RegisterInner = createWithRemoteLoader({
   const { Form, SubmitButton, fields } = FormInfo;
   const { Input, PhoneNumber } = fields;
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const form = (
     <Form type="inner" size="large" ref={formRef} onSubmit={onSubmit}>
       <Button
@@ -74,7 +78,7 @@ const RegisterInner = createWithRemoteLoader({
         size="large"
         icon={<LeftOutlined />}
         onClick={() => {
-          navigate(loginUrl);
+          navigate(assignAccountLink(loginUrl, searchParams));
         }}
       >
         {formatMessage({ id: 'HasAccountLogin' })}
@@ -129,7 +133,14 @@ const RegisterInner = createWithRemoteLoader({
         {guide ? (
           <div className={style['guide-layout']}>
             <div className={style['guide-side']}>{guide}</div>
-            <div className={style['guide-main']}>{form}</div>
+            <div className={style['guide-main']}>
+              {allowLanguageSwitch ? (
+                <div className={style['guide-language']}>
+                  <AccountLanguage colorful={false} />
+                </div>
+              ) : null}
+              {form}
+            </div>
           </div>
         ) : (
           form
