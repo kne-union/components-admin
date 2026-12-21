@@ -15,6 +15,7 @@ import { Layout } from '../Account/Account';
 import { ExpiredIcon } from './CallbackIcons';
 import ResultPanel from './ResultPanel';
 import FactorStep, { StepFooter, StepLeading, MfaTenantHeader, TenantAvatar } from './FactorStep';
+import AUTH_ACTION_CODES from './authActionCodes';
 import withLocale from './withLocale';
 import { withPublicUrl } from '../../utils/publicUrl';
 import style from './style.module.scss';
@@ -27,11 +28,14 @@ const ACCOUNT_STATUS_MESSAGES = {
   12: 'OidcAccountClosed'
 };
 
-/** 与 @kne/fastify-oidc messageId 对齐；响应体暂可能只有 msg，故同时匹配中英文文案 */
+/** 按 @kne/fastify-oidc 的 code 40001 识别；messageId 与中英文文案仅兼容不带 code 的旧版服务端 */
 const INTERACTION_SESSION_MESSAGE_IDS = ['interactionExpired', 'interactionMismatch', 'interactionPromptMismatch'];
 const INTERACTION_SESSION_MSG_RE = /登录会话已失效|登录会话不匹配|不能执行|login session has expired|login session does not match|cannot perform/i;
 
 const isInteractionSessionLost = resData => {
+  if (Number(resData?.code) === AUTH_ACTION_CODES.interactionLost) {
+    return true;
+  }
   if (resData?.messageId && INTERACTION_SESSION_MESSAGE_IDS.includes(resData.messageId)) {
     return true;
   }

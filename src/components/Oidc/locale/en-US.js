@@ -81,6 +81,9 @@ const locale = {
   OidcRetryLogin: 'Sign in again',
   // OidcAuthenticate
   OidcRedirecting: 'Redirecting to sign in…',
+  OidcStepUpFailed: 'Verification could not be completed',
+  OidcTenantSelectFailed: 'Unable to enter a tenant',
+  OidcStepUpFailedDesc: 'You verified again but still cannot access this page. Go back to sign in to switch accounts, and contact your administrator if the problem persists.',
   // TenantSwitch
   OidcSwitchTenant: 'Switch to another tenant',
   OidcSwitchingTenant: 'Switching tenant…',

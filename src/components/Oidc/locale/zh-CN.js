@@ -81,6 +81,9 @@ const locale = {
   OidcRetryLogin: '重新登录',
   // OidcAuthenticate
   OidcRedirecting: '正在跳转登录…',
+  OidcStepUpFailed: '无法完成安全验证',
+  OidcTenantSelectFailed: '无法进入租户',
+  OidcStepUpFailedDesc: '已重新验证，但仍无法访问。可返回登录切换账号，仍有问题请联系管理员',
   // TenantSwitch
   OidcSwitchTenant: '切换其他租户',
   OidcSwitchingTenant: '正在切换租户…',

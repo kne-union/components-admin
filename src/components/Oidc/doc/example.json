@@ -70,6 +70,18 @@
       ]
     },
     {
+      "title": "登录态守卫：重新授权后仍被拒",
+      "description": "资源端返回 40301 / 40302 / 40303 时拦截器自动带参数重新授权；授权回来 30 秒内又收到同一种 code，说明重新授权也解决不了，OidcAuthenticate 改为在登录页布局里展示错误，「返回登录」调用 restartLogin 回到登录页，可切换账号。",
+      "code": "./auth-error.js",
+      "isFull": true,
+      "scope": [
+        { "name": "_Oidc", "packageName": "@components/Oidc" },
+        { "name": "_mockPreset", "packageName": "@root/mockPreset" },
+        { "name": "remoteLoader", "packageName": "@kne/remote-loader" },
+        { "name": "antd", "packageName": "antd" }
+      ]
+    },
+    {
       "title": "登录回调页",
       "description": "Callback 用授权码兑换令牌并回到登录前页面；传入 onSuccess 可自定义跳转。",
       "code": "./callback.js",
