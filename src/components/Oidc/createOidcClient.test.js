@@ -342,6 +342,91 @@ describe('createOidcClient', () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
+  test('ignoreState requests handle 401 themselves without re-login', async () => {
+    const onResponse = registerUnauthorizedHandler();
+    const response = onResponse({ status: 401, data: { code: 401 }, config: { ignoreState: true } });
+    expect(response.showError).toBeUndefined();
+    await flush();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  test('action codes drive step-up regardless of message text', async () => {
+    const onResponse = registerUnauthorizedHandler();
+    const response = onResponse({ status: 403, data: { code: 40301, msg: 'Complete app verification first, please' } });
+    expect(response.showError).toBe(false);
+    await flush();
+    expect(new URL(assign.mock.calls[0][0]).searchParams.get('acr_values')).toBe('app_mfa');
+    expect(JSON.parse(window.sessionStorage.getItem('kne-oidc:hr-portal:tx')).stepUp).toBe('appMfa');
+  });
+
+  test('40303 re-authorizes with acr_values=tenant_select', async () => {
+    const onResponse = registerUnauthorizedHandler();
+    onResponse({ status: 403, data: { code: 40303, msg: '请先选择租户' } });
+    await flush();
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(new URL(assign.mock.calls[0][0]).searchParams.get('acr_values')).toBe('tenant_select');
+  });
+
+  test('plain 403 only reports the error without redirecting', async () => {
+    const onResponse = registerUnauthorizedHandler();
+    const response = onResponse({ status: 403, data: { code: 403, msg: '缺少权限' } });
+    expect(response.showError).toBeUndefined();
+    await flush();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  test('same step-up right after returning from it stops redirecting and exposes the error', async () => {
+    registerUnauthorizedHandler()({ status: 403, data: { code: 40301, msg: '需要先完成应用级安全验证' } });
+    await flush();
+    expect(assign).toHaveBeenCalledTimes(1);
+
+    setLocation('https://app.test/oidc-callback?code=abc&state=state-1');
+    await createClient().handleCallback();
+
+    setLocation('https://app.test/dashboard?tab=1');
+    const client = createClient();
+    const listener = jest.fn();
+    client.subscribe(listener);
+    const handlers = {};
+    client.registerInterceptors({
+      request: { use: fn => (handlers.request = fn) },
+      response: { use: fn => (handlers.response = fn) }
+    });
+    const response = handlers.response({ status: 403, data: { code: 40301, msg: '需要先完成应用级安全验证' } });
+    expect(response.showError).toBe(false);
+    await flush();
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(client.getAuthError()).toEqual({ action: 'appMfa', message: '需要先完成应用级安全验证' });
+    expect(listener).toHaveBeenCalled();
+
+    // 另一种动作仍正常跳转
+    const other = createClient();
+    const otherHandlers = {};
+    other.registerInterceptors({
+      request: { use: fn => (otherHandlers.request = fn) },
+      response: { use: fn => (otherHandlers.response = fn) }
+    });
+    otherHandlers.response({ status: 403, data: { code: 40303 } });
+    await flush();
+    expect(assign).toHaveBeenCalledTimes(2);
+  });
+
+  test('restartLogin clears the step-up error', async () => {
+    window.sessionStorage.setItem('kne-oidc:hr-portal:step-up', JSON.stringify({ action: 'appMfa', returnedAt: Date.now() }));
+    const client = createClient();
+    const handlers = {};
+    client.registerInterceptors({
+      request: { use: fn => (handlers.request = fn) },
+      response: { use: fn => (handlers.response = fn) }
+    });
+    handlers.response({ status: 403, data: { code: 40301 } });
+    expect(client.getAuthError()).toMatchObject({ action: 'appMfa' });
+    client.restartLogin({ returnTo: '/dashboard' });
+    await flush();
+    expect(client.getAuthError()).toBeNull();
+    expect(window.sessionStorage.getItem('kne-oidc:hr-portal:step-up')).toBeNull();
+  });
+
   test('logout clears tokens and redirects to end_session', async () => {
     window.localStorage.setItem(
       'kne-oidc:hr-portal:token',

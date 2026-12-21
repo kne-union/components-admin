@@ -2,10 +2,11 @@ import * as oauth from 'oauth4webapi';
 import { loadKeyPair, removeKeyPair, createProof, decodeJwtPayload } from './dpop';
 import { getPublicBasePath } from '../../utils/publicUrl';
 import { registerOidcClient } from '../../utils/accountLogout';
+import AUTH_ACTION_CODES from './authActionCodes';
 
 const SILENT_LOGIN_ERRORS = ['login_required', 'interaction_required', 'consent_required', 'account_selection_required'];
 const RELOGIN_GUARD_MS = 10 * 1000;
-const APP_MFA_GUARD_MS = 20 * 1000;
+const STEP_UP_GUARD_MS = 30 * 1000;
 const AUTH_FLOW_PATHS = ['/oidc-callback', '/oidc-interaction'];
 /** 未登录可访问的账号页：401 时不要自动 login()，否则注册/找回会被打回交互登录页 */
 const PUBLIC_ACCOUNT_PATH_RE = /\/account\/(register|forget|reset-password)(\/|$)/;
@@ -58,8 +59,7 @@ const createOidcClient = options => {
   const tokenKey = `${storagePrefix}:token`;
   const txKey = `${storagePrefix}:tx`;
   const reloginKey = `${storagePrefix}:relogin-at`;
-  const appMfaKey = `${storagePrefix}:app-mfa-at`;
-  const tenantMfaKey = `${storagePrefix}:tenant-mfa-at`;
+  const stepUpKey = `${storagePrefix}:step-up`;
   const dpopKeyName = `${config.storageKey || 'kne-oidc'}:${config.clientId}`;
 
   const claimTenantId = () => {
@@ -72,6 +72,7 @@ const createOidcClient = options => {
     return key ? payload[key] : null;
   };
 
+  // 兼容不带 code 的旧版 @kne/fastify-oidc：按 messageId / 文案识别
   const isAppMfaRequired = body => {
     if (body.messageId === 'appMfaRequired') {
       return true;
@@ -91,6 +92,32 @@ const createOidcClient = options => {
     }
     const msgs = ['需要先完成租户级安全验证', 'Complete tenant verification first'];
     return msgs.includes(body.msg) || msgs.includes(body.message);
+  };
+
+  const resolveStepUp = body => {
+    const code = Number(body.code);
+    if (code === AUTH_ACTION_CODES.appMfaRequired || isAppMfaRequired(body)) {
+      return 'appMfa';
+    }
+    if (code === AUTH_ACTION_CODES.tenantMfaRequired || isTenantMfaRequired(body)) {
+      return 'tenantMfa';
+    }
+    if (code === AUTH_ACTION_CODES.tenantSelectRequired) {
+      return 'tenantSelect';
+    }
+    return null;
+  };
+
+  const stepUpParams = action => {
+    if (action === 'appMfa') {
+      return { acr_values: 'app_mfa' };
+    }
+    if (action === 'tenantSelect') {
+      return { acr_values: 'tenant_select' };
+    }
+    const tenantId = claimTenantId();
+    // 令牌没带租户（超管进租户门户时资源端回落默认租户）：让 IdP 选租户并做租户 MFA
+    return tenantId ? { tenant_id: String(tenantId) } : { acr_values: 'tenant_mfa' };
   };
 
   let discovery = null;
@@ -117,6 +144,12 @@ const createOidcClient = options => {
     } else {
       window.localStorage.removeItem(tokenKey);
     }
+    emit();
+  };
+  // 提权跳转无法解决时的错误，OidcAuthenticate 订阅后展示，不再继续跳转
+  let authError = null;
+  const setAuthError = next => {
+    authError = next;
     emit();
   };
   window.addEventListener('storage', event => {
@@ -168,7 +201,7 @@ const createOidcClient = options => {
   // 退出时清 token 会通知 OidcAuthenticate 发起登录；若登录跳转晚于 end_session 跳转，IdP 会话仍在会直接签发新 token
   let loggingOut = false;
 
-  const login = async ({ returnTo, prompt, tenantId, loginHint, params } = {}) => {
+  const login = async ({ returnTo, prompt, tenantId, loginHint, params, stepUp } = {}) => {
     if (loggingOut) {
       return new Promise(() => {});
     }
@@ -218,7 +251,7 @@ const createOidcClient = options => {
         url.searchParams.set(key, value);
       }
     });
-    window.sessionStorage.setItem(txKey, JSON.stringify({ state, nonce, codeVerifier, prompt, tenantId, returnTo: returnTo || currentLocation() }));
+    window.sessionStorage.setItem(txKey, JSON.stringify({ state, nonce, codeVerifier, prompt, tenantId, stepUp, returnTo: returnTo || currentLocation() }));
     window.location.assign(url.toString());
     return new Promise(() => {});
   };
@@ -250,6 +283,9 @@ const createOidcClient = options => {
       )
     );
     saveTokens(result);
+    if (tx.stepUp) {
+      window.sessionStorage.setItem(stepUpKey, JSON.stringify({ action: tx.stepUp, returnedAt: Date.now() }));
+    }
     return { returnTo: tx.returnTo || '/' };
   };
 
@@ -346,6 +382,32 @@ const createOidcClient = options => {
     return true;
   };
 
+  // 同一页面并发的提权响应只跳转一次
+  let stepUpHandled = false;
+
+  /**
+   * 资源端要求提升验证或选租户：带对应参数重新授权。
+   * 提权授权回来后 STEP_UP_GUARD_MS 内同一动作再次出现，说明重新授权也解决不了（如令牌缺少会话标识），
+   * 停止跳转并交给 OidcAuthenticate 展示，避免无限跳转
+   */
+  const stepUp = (action, body) => {
+    if (stepUpHandled || authError) {
+      return;
+    }
+    const last = readJson(window.sessionStorage, stepUpKey);
+    window.sessionStorage.removeItem(stepUpKey);
+    if (last?.action === action && Date.now() - last.returnedAt < STEP_UP_GUARD_MS) {
+      setAuthError({ action, message: body.msg || body.message });
+      return;
+    }
+    stepUpHandled = true;
+    login({ params: stepUpParams(action), stepUp: action });
+  };
+
+  /**
+   * 按响应决定动作：401（HTTP 或 body.code）重新登录；40301 / 40302 / 40303 提权或选租户；其它交给调用方。
+   * ignoreState: true 的请求自行处理 401（如候选人侧用自己的令牌鉴权），不跳登录；提权不受影响
+   */
   const registerInterceptors = (interceptors, { onUnauthorized } = {}) => {
     interceptors.request.use(async requestConfig => {
       const url = new URL(requestConfig.url || '', new URL(requestConfig.baseURL || '', window.location.href)).toString();
@@ -360,37 +422,21 @@ const createOidcClient = options => {
       return requestConfig;
     });
     interceptors.response.use(response => {
-      if (response.status === 401 || response.data?.code === 401) {
-        if (onUnauthorized ? onUnauthorized(response) !== false : relogin()) {
-          response.showError = false;
-        }
-      }
       const body = response.data || {};
-      if (!isAuthFlowOrPublicAccountPath()) {
-        if (isAppMfaRequired(body)) {
-          // 防抖只限制重复跳转；每次都关掉 toast，避免并发 getUserInfo 仍弹出报错
+      if (response.status === 401 || Number(body.code) === 401) {
+        if (response.config?.ignoreState !== true && (onUnauthorized ? onUnauthorized(response) !== false : relogin())) {
           response.showError = false;
-          if (response.config) {
-            response.config.showError = false;
-          }
-          const last = Number(window.sessionStorage.getItem(appMfaKey) || 0);
-          if (Date.now() - last >= APP_MFA_GUARD_MS) {
-            window.sessionStorage.setItem(appMfaKey, String(Date.now()));
-            login({ params: { acr_values: 'app_mfa' } });
-          }
-        } else if (isTenantMfaRequired(body)) {
-          response.showError = false;
-          if (response.config) {
-            response.config.showError = false;
-          }
-          const last = Number(window.sessionStorage.getItem(tenantMfaKey) || 0);
-          if (Date.now() - last >= APP_MFA_GUARD_MS) {
-            window.sessionStorage.setItem(tenantMfaKey, String(Date.now()));
-            const tenantId = claimTenantId();
-            // 令牌没带租户（超管进租户门户时资源端回落默认租户）：让 IdP 选租户并做租户 MFA
-            login({ params: tenantId ? { tenant_id: String(tenantId) } : { acr_values: 'tenant_mfa' } });
-          }
         }
+        return response;
+      }
+      const action = isAuthFlowOrPublicAccountPath() ? null : resolveStepUp(body);
+      if (action) {
+        // 每次都关掉 toast：并发请求在跳转前返回时也不弹报错；卡住时由 OidcAuthenticate 展示
+        response.showError = false;
+        if (response.config) {
+          response.config.showError = false;
+        }
+        stepUp(action, body);
       }
       return response;
     });
@@ -423,9 +469,12 @@ const createOidcClient = options => {
   const restartLogin = ({ returnTo = '/' } = {}) => {
     loggingOut = false;
     unauthorizedHandled = false;
+    stepUpHandled = false;
+    authError = null;
     setTokenSet(null);
     window.sessionStorage.removeItem(txKey);
     window.sessionStorage.removeItem(reloginKey);
+    window.sessionStorage.removeItem(stepUpKey);
     return login({ returnTo, prompt: 'login' });
   };
 
@@ -463,6 +512,7 @@ const createOidcClient = options => {
     registerInterceptors,
     isAuthenticated,
     getTokenSet: () => tokenSet,
+    getAuthError: () => authError,
     getClaims,
     getIdTokenClaims,
     getTenantId,

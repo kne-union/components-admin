@@ -26,16 +26,34 @@
 | refresh | - | `Promise<tokenSet>` | 使用 refresh token 刷新，多标签页串行执行 |
 | getAccessToken | - | `Promise<string \| null>` | 获取有效 access token，临近过期自动刷新 |
 | getAuthHeaders | `{ method, url }` | `Promise<object>` | 生成请求头：`Authorization: Bearer …`，DPoP 令牌额外带 `DPoP` proof |
-| registerInterceptors | `interceptors, { onUnauthorized? }` | void | 传给 `@kne/axios-fetch` 的 `registerInterceptors`；请求自动带令牌，401 默认清除令牌并重新登录；10 秒内再次 401 则退出 IdP 会话回到登录页，不展示 JSON 报错；回调 / 交互页自身的 401 不处理 |
+| registerInterceptors | `interceptors, { onUnauthorized? }` | void | 传给 `@kne/axios-fetch` 的 `registerInterceptors`；请求自动带令牌，按响应分发动作，见下方「响应动作」 |
 | switchTenant | `tenantId, { returnTo? }` | Promise | 以 `prompt=none` + `tenant_id` 静默切换租户 |
 | logout | `{ returnTo? }` | Promise | 清除本地令牌（及 DPoP 密钥），跳转 IdP `end_session` 退出 |
 | isAuthenticated | - | boolean | 本地是否有可用（或可刷新）的令牌 |
 | getTokenSet | - | object \| null | 当前令牌：`accessToken`、`refreshToken`、`idToken`、`tokenType`、`expiresAt` |
+| getAuthError | - | `{ action, message }` \| null | 提权跳转无法解决时的错误，`OidcAuthenticate` 据此展示错误页；`restartLogin` 后清空 |
 | getClaims | - | object \| null | 解码后的 access token claims |
 | getIdTokenClaims | - | object \| null | 解码后的 id token claims |
 | getTenantId | - | string \| null | 当前令牌中的租户 ID（读取以 `/tenant_id` 结尾的命名空间 claim） |
 | subscribe | `listener: (tokenSet) => void` | `() => void` | 订阅令牌变化（含其它标签页），返回取消订阅函数 |
 | discover | - | Promise | 获取 IdP discovery 元数据（带缓存） |
+
+#### 响应动作
+
+拦截器只按 HTTP 状态与 `body.code` 分发，不比对文案；code 与 `@kne/fastify-oidc` 的 `AUTH_ACTION_CODES` 一致，本包以 `AUTH_ACTION_CODES` 导出同一份取值。
+
+| 响应 | 动作 |
+|------|------|
+| HTTP 401 或 `code: 401` | 清除令牌并重新登录；10 秒内再次 401 则退出 IdP 会话回到登录页；请求带 `ignoreState: true` 时不处理，由调用方自行处理 |
+| `code: 40301` | 带 `acr_values=app_mfa` 重新授权（应用级验证） |
+| `code: 40302` | 令牌有租户时带 `tenant_id`，否则带 `acr_values=tenant_mfa` 重新授权（租户级验证） |
+| `code: 40303` | 带 `acr_values=tenant_select` 重新授权（选租户） |
+| 其它（含 `code: 403` 权限不足） | 不处理，按调用方的 `showError` 提示 |
+
+- 触发跳转的响应都不弹报错；同一页面的并发响应只跳转一次。回调 / 交互页、注册 / 找回密码页上的响应不触发跳转。
+- 提权授权回来后 30 秒内又收到同一种 code，说明重新授权也解决不了：不再跳转，`getAuthError()` 返回 `{ action, message }`，`OidcAuthenticate` 展示错误页与「重新登录」按钮。
+- 兼容不带 code 的旧版 fastify-oidc：仍按 `messageId` 与中英文文案识别应用级 / 租户级验证。
+- `onUnauthorized` 传入时替代默认的 401 处理，返回 `false` 表示不处理；只为跳过部分请求时用 `ignoreState: true` 即可，无需传入。
 
 ### Interaction
 
@@ -81,7 +99,7 @@ IdP 登录交互页，路由路径需与 fastify-oidc 的 `interactionPage`（�
 
 ### OidcAuthenticate
 
-登录态守卫：没有可用令牌时自动跳转登录，有令牌时渲染子节点。
+登录态守卫：没有可用令牌时自动跳转登录，有令牌时渲染子节点；`client.getAuthError()` 有值时（重新授权后仍返回 403）改为在登录页布局里展示错误，「返回登录」调用 `client.restartLogin` 回到 IdP 登录页（可换账号），登录后回到当前页面。
 
 #### 属性说明
 
@@ -89,6 +107,9 @@ IdP 登录交互页，路由路径需与 fastify-oidc 的 `interactionPage`（�
 |--------|------|------|--------|------|
 | client | object | 否 | preset.oidc | OIDC client 实例 |
 | loginParams | object | 否 | - | 跳转登录时传给 `client.login` 的参数 |
+| systemName | ReactNode | 否 | - | 错误页左侧系统名称，与 `Interaction` / `Callback` 一致 |
+| systemLogo | string \| ReactNode | 否 | - | 错误页左侧 logo |
+| loginLeftInner | ReactNode | 否 | workforce 插画 | 错误页左侧内容 |
 | children | ReactNode \| `({ client }) => ReactNode` | 是 | - | 已登录时渲染的内容 |
 
 ### TenantSwitch
