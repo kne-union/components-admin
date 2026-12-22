@@ -4943,6 +4943,269 @@ render(<FolderExample />);
 
 ```
 
+- optionFields 扩展
+- 消费方注册 switch/select Renderer 后，通过 optionFields 配置扩展列与弹窗字段；options 写入分组 options，表格支持 inline 保存
+- _GroupSelect(@components/GroupSelect),_mockPreset(@root/mockPreset),remoteLoader(@kne/remote-loader)
+
+```jsx
+const {
+  default: GroupSelect,
+  createOptionFieldRenderer,
+  createOptionFieldRegistry
+} = _GroupSelect;
+const { createWithRemoteLoader } = remoteLoader;
+const { default: mockPreset } = _mockPreset;
+const { useMemo, useRef } = React;
+
+const INITIAL_TREE = [
+  {
+    id: 1,
+    code: 'frontend',
+    name: '前端开发',
+    description: '前端相关技能',
+    options: { showOnClient: true, priority: 'high' },
+    children: [
+      {
+        id: 11,
+        code: 'frontend-react',
+        name: 'React',
+        parentId: 1,
+        description: 'React 生态',
+        options: { showOnClient: true, priority: 'medium' }
+      },
+      {
+        id: 12,
+        code: 'frontend-vue',
+        name: 'Vue',
+        parentId: 1,
+        description: 'Vue 生态',
+        options: { showOnClient: false, priority: 'low' }
+      }
+    ]
+  },
+  {
+    id: 2,
+    code: 'backend',
+    name: '后端开发',
+    description: '后端相关技能',
+    options: { showOnClient: true, priority: 'medium' },
+    children: [
+      {
+        id: 21,
+        code: 'backend-java',
+        name: 'Java',
+        parentId: 2,
+        description: 'Java 技术栈',
+        options: { showOnClient: true, priority: 'high' }
+      }
+    ]
+  },
+  {
+    id: 3,
+    code: 'ai',
+    name: '人工智能',
+    description: 'AI 相关技能',
+    options: { showOnClient: false, priority: 'low' },
+    children: []
+  }
+];
+
+const flattenGroupTree = (nodes, parentId = null) => {
+  const result = [];
+  (nodes || []).forEach(node => {
+    result.push({
+      id: node.id,
+      code: node.code,
+      name: node.name,
+      description: node.description,
+      parentId: node.parentId != null ? node.parentId : parentId,
+      options: node.options,
+      color: node.color
+    });
+    if (node.children?.length) {
+      result.push(...flattenGroupTree(node.children, node.id));
+    }
+  });
+  return result;
+};
+
+const patchGroupInTree = (nodes, payload) => {
+  const id = payload?.id;
+  const mapNodes = list =>
+    (list || []).map(node => {
+      if (id != null && String(node.id) === String(id)) {
+        return Object.assign({}, node, {
+          name: payload.name ?? node.name,
+          description: payload.description ?? node.description,
+          options: payload.options ?? node.options
+        });
+      }
+      if (node.children?.length) {
+        return Object.assign({}, node, { children: mapNodes(node.children) });
+      }
+      return node;
+    });
+  return mapNodes(nodes);
+};
+
+const removeGroupFromTree = (nodes, id) =>
+  (nodes || [])
+    .filter(node => node.id !== id)
+    .map(node =>
+      node.children?.length
+        ? Object.assign({}, node, { children: removeGroupFromTree(node.children, id) })
+        : node
+    );
+
+const OptionFieldsExample = createWithRemoteLoader({
+  modules: ['components-core:FormInfo', 'components-core:Global@PureGlobal']
+})(({ remoteModules }) => {
+  const [FormInfo, PureGlobal] = remoteModules;
+  const { Form, SubmitButton, CancelButton, fields } = FormInfo;
+  const { Switch, Select } = fields;
+
+  const demoRegistry = useMemo(() => createOptionFieldRegistry(), []);
+  const treeRef = useRef(INITIAL_TREE);
+
+  useMemo(() => {
+    if (!Switch || !Select) {
+      return null;
+    }
+    demoRegistry.register(
+      'switch',
+      createOptionFieldRenderer.fromPreset('toggle', { form: { component: Switch } }),
+      { override: true }
+    );
+    demoRegistry.register(
+      'select',
+      createOptionFieldRenderer.fromPreset('select', { form: { component: Select } }),
+      { override: true }
+    );
+    return null;
+  }, [Switch, Select, demoRegistry]);
+
+  const apis = useMemo(
+    () => ({
+      groupList: {
+        loader: ({ params } = {}) => {
+          const tree = treeRef.current;
+          if (params?.output === 'list') {
+            return flattenGroupTree(tree);
+          }
+          return tree;
+        }
+      },
+      create: {
+        loader: ({ data } = {}) => {
+          const next = {
+            id: Date.now(),
+            code: data?.code || &#96;g_${Date.now().toString(36)}&#96;,
+            name: data?.name,
+            description: data?.description,
+            parentId: data?.parentId,
+            options: data?.options || {},
+            children: []
+          };
+          if (data?.parentId) {
+            const attach = nodes =>
+              nodes.map(node => {
+                if (node.id === data.parentId) {
+                  return Object.assign({}, node, { children: [...(node.children || []), next] });
+                }
+                if (node.children?.length) {
+                  return Object.assign({}, node, { children: attach(node.children) });
+                }
+                return node;
+              });
+            treeRef.current = attach(treeRef.current);
+          } else {
+            treeRef.current = [...treeRef.current, next];
+          }
+          return next;
+        }
+      },
+      save: {
+        loader: ({ data } = {}) => {
+          treeRef.current = patchGroupInTree(treeRef.current, data);
+          return Object.assign({ code: 0 }, data);
+        }
+      },
+      remove: {
+        loader: ({ data } = {}) => {
+          treeRef.current = removeGroupFromTree(treeRef.current, data?.id);
+          return { code: 0 };
+        }
+      }
+    }),
+    []
+  );
+
+  const optionFields = useMemo(
+    () => [
+      {
+        key: 'showOnClient',
+        label: 'C端展示',
+        renderType: 'switch',
+        defaultValue: true,
+        column: true
+      },
+      {
+        key: 'priority',
+        label: '优先级',
+        renderType: 'select',
+        defaultValue: 'medium',
+        column: true,
+        searchable: true,
+        options: [
+          { label: '高', value: 'high' },
+          { label: '中', value: 'medium' },
+          { label: '低', value: 'low' }
+        ]
+      }
+    ],
+    []
+  );
+
+  return (
+    <PureGlobal preset={mockPreset}>
+      <Form
+        onSubmit={data => {
+          // eslint-disable-next-line no-console
+          console.log('提交数据:', data);
+        }}
+      >
+        <FormInfo
+          title="optionFields 扩展示例"
+          column={1}
+          list={[
+            <div key="hint" style={{ color: 'var(--font-color-grey, #8c8c8c)', fontSize: 12, marginBottom: 8 }}>
+              第一列勾选是「选哪些标签」（点确定写入表单 value，不调 save）。C 端展示 switch 是改分组 options，点确定时会走 apis.save（示例为内存 loader，Network 无请求；接真接口需配置 save.url）。默认关弹窗批量保存（optionFieldInlineSave=onClose）。
+            </div>
+          ]}
+        />
+        <GroupSelect
+          name="groups"
+          label="技能标签"
+          rule="REQ"
+          type="skill"
+          placeholder="请选择技能标签"
+          groupName="技能标签"
+          apis={apis}
+          optionFieldRegistry={demoRegistry}
+          optionFields={optionFields}
+        />
+        <div style={{ marginTop: 24, textAlign: 'center' }}>
+          <CancelButton style={{ marginRight: 8 }}>取消</CancelButton>
+          <SubmitButton type="primary">提交</SubmitButton>
+        </div>
+      </Form>
+    </PureGlobal>
+  );
+});
+
+render(<OptionFieldsExample />);
+```
+
 - Filter 筛选项
 - GroupSelect.FilterItem（标签多选/单选）与 GroupFolderFilterItem（文件夹树选）接入 Filter
 - _GroupSelect(@components/GroupSelect),_mockPreset(@root/mockPreset),remoteLoader(@kne/remote-loader)
@@ -5027,6 +5290,22 @@ render(<FilterExample />);
 | groupName | 标签名称，用于显示添加/删除等操作文案 | string | '标签' |
 | permissions | 功能权限数组，可选 `'add'` / `'edit'` / `'delete'`；不传则三项全开（仍需有对应 API） | string[] | `['add','edit','delete']` |
 | allowCustomCode | 是否允许自定义编码；为 `true` 时表单显示编码并做重复校验；为 `false` 时不传 code，由后端自动生成 | boolean | `true` |
+| optionFields | 扩展字段配置，值持久化在分组 `options[key]`；需先注册 `renderType`，见下文 | array | - |
+| optionFieldRenderers | 实例级 Renderer 注册表，覆盖同名 `renderType` | object | - |
+| optionFieldRegistry | 独立注册表实例（测试 / 微前端隔离） | object | 模块单例 |
+| optionFieldsOnUnknownType | 未注册 `renderType` 时：`skip` 跳过 / `error` 占位提示 | string | `skip` |
+| optionFieldInlineSave | 表格 inline 扩展字段：`onClose` 关闭下拉时保存；`immediate` 切换即 save | string | `onClose` |
+
+##### optionFields 扩展（消费方注册）
+
+组件库**不内置**任何 `renderType`。应用在入口使用 `GroupSelect.registerOptionFieldRenderer` + `GroupSelect.createOptionFieldRenderer.fromPreset(...)` 注册后，业务页传 `optionFields` 即可。
+
+- 弹窗：所有 GroupSelect / GroupFolderToolbar / GroupFolderField 支持
+- 表格 inline 列：仅 GroupSelect（`SuperSelectTableList`）
+- `column: true` 跟随 Renderer 的 `columnDefaultMode`（如 toggle 预设为 inline）；可用 `column: { mode: 'readonly' \| 'inline' }` 覆盖
+- Select 的 `options` 支持数组或 `() => Promise<options>`
+
+详见导出 API：`registerOptionFieldRenderer`、`createOptionFieldRenderer`、`GroupOptionFieldRegistrySetup`。
 
 #### GroupSelectFilterItem 组件
 
@@ -5042,7 +5321,7 @@ render(<FilterExample />);
 | valueKey / labelKey | 值与展示字段 | string | `'code'` / `'name'` |
 | interceptor | 覆盖默认 code/name 拦截器 | object | 内置 |
 | overlayWidth | 弹出层宽度（Filter 触发器很窄，需显式设置） | string \| number | `'800px'` |
-| 其余 | 透传 `GroupSelect.Field`（apis、permissions、groupName 等） | - | - |
+| 其余 | 透传 `GroupSelect.Field`（apis、permissions、groupName、optionFields 等） | - | - |
 
 ##### 基本用法
 
