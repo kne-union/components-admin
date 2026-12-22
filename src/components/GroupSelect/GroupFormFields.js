@@ -1,6 +1,6 @@
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import merge from 'lodash/merge';
-import { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useIntl } from '@kne/react-intl';
 import { FolderFilled } from '@ant-design/icons';
 import withLocale from './withLocale';
@@ -26,7 +26,8 @@ const GroupFormFields = createWithRemoteLoader({
       groupName,
       showParent = true,
       showColor = false,
-      allowCustomCode = true
+      allowCustomCode = true,
+      normalizedOptionFields = []
     }) => {
       const [FormInfo, usePreset] = remoteModules;
       const { formatMessage, locale } = useIntl();
@@ -159,7 +160,17 @@ const GroupFormFields = createWithRemoteLoader({
               name="description"
               label={formatMessage({ id: 'GroupSelectDescription' })}
               placeholder={formatMessage({ id: 'GroupSelectDescPlaceholder' }, { name: displayName })}
-            />
+            />,
+            ...normalizedOptionFields.map(field => (
+              <React.Fragment key={field.key}>
+                {field.renderer.renderForm?.({
+                  field,
+                  FormInfo,
+                  formatMessage,
+                  disabled: field.disabled
+                })}
+              </React.Fragment>
+            ))
           ].filter(Boolean)}
         />
       );

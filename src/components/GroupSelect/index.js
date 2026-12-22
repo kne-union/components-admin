@@ -19,19 +19,28 @@ import {
   findGroupInTree,
   getAllGroupOption,
   getGroupColor,
-  applyGroupColorToPayload,
-  applyGroupLangToPayload,
   DEFAULT_GROUP_COLOR,
   DEFAULT_GROUP_LANGUAGE,
   getGroupLabel,
   getGroupLangFormData,
   normalizeGroupLang,
-  resolveGroupParentIdForSave,
   resolveGroupPermissions,
   resolveGroupTreeData
 } from './groupHelpers';
 import useGroupTreeSync from './useGroupTreeSync';
 import style from './style.module.scss';
+import {
+  createOptionFieldRegistry,
+  createNamespacedOptionFieldRegistry,
+  getDefaultOptionFieldRegistry,
+  registerOptionFieldRenderer
+} from './optionFieldRegistry';
+import createOptionFieldRenderer from './createOptionFieldRenderer';
+import { getGroupOptionFieldsFormData, getOptionFieldSearchTexts, normalizeGroupOptionFields } from './groupOptionFields';
+import GroupOptionFieldRegistrySetup from './GroupOptionFieldRegistrySetup';
+import useNormalizedGroupOptionFields from './useNormalizedGroupOptionFields';
+import { buildGroupSavePayload } from './buildGroupSavePayload';
+import buildGroupOptionFieldColumns from './buildGroupOptionFieldColumns';
 
 const createComponent = (callback = item => item, { loadOnOpen = false } = {}) => {
   return createWithRemoteLoader({
@@ -63,6 +72,10 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
         showColor = false,
         showParent = true,
         onGroupChange,
+        optionFields,
+        optionFieldRenderers,
+        optionFieldRegistry,
+        optionFieldsOnUnknownType = 'skip',
         ...props
       }) => {
         const { formatMessage } = useIntl();
@@ -91,6 +104,32 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
         });
 
         const [treeSyncKey, emitGroupTreeChange] = useGroupTreeSync(type, language);
+
+        const normalizedOptionFields = useNormalizedGroupOptionFields({
+          optionFields,
+          optionFieldRenderers,
+          optionFieldRegistry,
+          optionFieldsOnUnknownType,
+          hasSaveApi: hasEditApi
+        });
+
+        const saveApi = groupApis.save || groupApis.create || presetApis?.group?.save || presetApis?.group?.create;
+        const optionFieldColumnDeps = useMemo(
+          () => ({
+            formatMessage,
+            hasSaveApi: hasEditApi,
+            disabled,
+            ajax,
+            saveApi,
+            type,
+            language,
+            valueKey,
+            emitGroupTreeChange,
+            onGroupChange,
+            message
+          }),
+          [ajax, disabled, emitGroupTreeChange, formatMessage, hasEditApi, language, message, onGroupChange, saveApi, type, valueKey]
+        );
         const groupListApi = useMemo(
           () =>
             merge({}, groupApis.groupList || presetApis?.group?.groupList, {
@@ -142,6 +181,7 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
                 }
               : getAllGroupOption(allLabel, valueKey);
           }
+          Object.assign(formData, getGroupOptionFieldsFormData(editingGroup, normalizedOptionFields));
 
           const modalApi = formModal({
             title: formatMessage({ id: editingGroup ? 'GroupSelectEdit' : 'GroupSelectAdd' }, { name: groupName }),
@@ -152,32 +192,23 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
               lang,
               rules: buildFormRules(editingGroup),
               onSubmit: async formDataValues => {
-                let payload = applyGroupLangToPayload(Object.assign({}, formDataValues, { type, language }), {
+                const payload = buildGroupSavePayload({
+                  formValues: formDataValues,
+                  editingGroup,
+                  treeData,
+                  type,
+                  language,
                   lang,
-                  existingOptions: editingGroup?.options
+                  showParent,
+                  showColor,
+                  allowCustomCode,
+                  valueKey,
+                  normalizedOptionFields,
+                  defaultGroupColor: DEFAULT_GROUP_COLOR
                 });
-                if (showParent) {
-                  payload.parentId = resolveGroupParentIdForSave(formDataValues.parentId, treeData, valueKey);
-                }
-                if (showColor) {
-                  payload = applyGroupColorToPayload(payload, {
-                    color: formDataValues.color || DEFAULT_GROUP_COLOR,
-                    existingOptions: editingGroup?.options
-                  });
-                }
-                if (editingGroup) {
-                  payload.id = editingGroup.id;
-                  payload.code = editingGroup.code || formDataValues.code;
-                } else if (!allowCustomCode) {
-                  delete payload.code;
-                }
-                const api = Object.assign(
-                  {},
-                  editingGroup
-                    ? groupApis.save || groupApis.create || presetApis?.group?.save
-                    : groupApis.create || groupApis.save || presetApis?.group?.create,
-                  { data: payload }
-                );
+                const api = Object.assign({}, editingGroup ? saveApi : groupApis.create || groupApis.save || presetApis?.group?.create || saveApi, {
+                  data: payload
+                });
                 const { data: resData } = await ajax(api);
                 if (resData.code !== 0) {
                   return false;
@@ -205,6 +236,7 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
                 showParent={showParent}
                 showColor={showColor}
                 allowCustomCode={allowCustomCode}
+                normalizedOptionFields={normalizedOptionFields}
               />
             )
           });
@@ -255,7 +287,8 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
           {
             title: formatMessage({ id: 'GroupSelectDescription' }),
             name: 'description'
-          }
+          },
+          ...buildGroupOptionFieldColumns(normalizedOptionFields, optionFieldColumnDeps)
         ];
 
         if (showEdit || showDelete) {
@@ -326,18 +359,27 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
                   return true;
                 }
                 const keyword = String(searchText).toLowerCase();
-                return [item.code, item.name, item.description].filter(Boolean).join(' ').toLowerCase().includes(keyword);
+                const base = [item.code, item.name, item.description, ...getOptionFieldSearchTexts(item, normalizedOptionFields)]
+                  .filter(Boolean)
+                  .join(' ')
+                  .toLowerCase();
+                return base.includes(keyword);
               }}
               columns={columns.map(col => {
-                if (col.name !== 'options') {
-                  return col;
+                if (col.name === 'options') {
+                  return Object.assign({}, col, {
+                    getValueOf: (item, { context }) =>
+                      col.getValueOf(item, {
+                        context: Object.assign({}, context, { reload, treeData })
+                      })
+                  });
                 }
-                return Object.assign({}, col, {
-                  getValueOf: (item, { context }) =>
-                    col.getValueOf(item, {
-                      context: Object.assign({}, context, { reload, treeData })
-                    })
-                });
+                if (col.name && String(col.name).startsWith('optionField_')) {
+                  return Object.assign({}, col, {
+                    getValueOf: (item, ctx) => col.getValueOf(item, { context: Object.assign({}, ctx?.context, { reload, treeData }) })
+                  });
+                }
+                return col;
               })}
               footer={
                 showAdd
@@ -380,7 +422,25 @@ GroupSelect.GroupFolderField = GroupFolderField;
 GroupSelect.GroupFolderToolbar = GroupFolderToolbar;
 GroupSelect.GroupFolderFilterItem = GroupFolderFilterItem;
 GroupSelect.GroupFormFields = GroupFormFields;
+GroupSelect.registerOptionFieldRenderer = registerOptionFieldRenderer;
+GroupSelect.createOptionFieldRenderer = createOptionFieldRenderer;
+GroupSelect.GroupOptionFieldRegistrySetup = GroupOptionFieldRegistrySetup;
 
-export { GroupFolder, GroupFolderField, GroupFolderToolbar, GroupFolderFilterItem, GroupFormFields, GroupSelectFilterItem };
+export {
+  GroupFolder,
+  GroupFolderField,
+  GroupFolderToolbar,
+  GroupFolderFilterItem,
+  GroupFormFields,
+  GroupSelectFilterItem,
+  registerOptionFieldRenderer,
+  createOptionFieldRenderer,
+  createOptionFieldRegistry,
+  createNamespacedOptionFieldRegistry,
+  getDefaultOptionFieldRegistry,
+  normalizeGroupOptionFields,
+  buildGroupSavePayload,
+  GroupOptionFieldRegistrySetup
+};
 
 export default GroupSelect;

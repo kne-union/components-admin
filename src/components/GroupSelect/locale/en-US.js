@@ -23,5 +23,6 @@ export default {
   GroupSelectNamePlaceholder: 'Please enter {name} name',
   GroupSelectDescPlaceholder: 'Please enter {name} description',
   GroupSelectLoading: 'Loading...',
-  GroupSelectAll: 'All'
+  GroupSelectAll: 'All',
+  GroupSelectOptionFieldUnknown: 'Unregistered field type: {type}'
 };
