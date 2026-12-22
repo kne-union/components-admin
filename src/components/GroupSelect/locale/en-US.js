@@ -15,6 +15,7 @@ export default {
   GroupSelectDeleteFailed: 'Delete failed',
   GroupSelectAddSuccess: 'Added successfully',
   GroupSelectEditSuccess: 'Saved successfully',
+  GroupSelectEditFailed: 'Save failed',
   GroupSelectAdd: 'Add {name}',
   GroupSelectEdit: 'Edit {name}',
   GroupSelectDeleteConfirm: 'Are you sure you want to delete {name} "{title}"?',

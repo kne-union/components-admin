@@ -6,6 +6,9 @@ import {
   buildOptionPatchFromValue
 } from '../groupOptionFields';
 import { createOptionFieldRegistry } from '../optionFieldRegistry';
+import createOptionFieldRenderer from '../createOptionFieldRenderer';
+
+jest.mock('antd', () => ({ Switch: () => null, Checkbox: () => null }));
 
 describe('groupOptionFields', () => {
   beforeEach(() => {
@@ -56,5 +59,15 @@ describe('groupOptionFields', () => {
     );
     const patch = buildOptionPatchFromValue({ options: { a: 1 } }, true, fields[0]);
     expect(patch).toEqual({ a: 1, flag: true });
+  });
+
+  test('fromPreset renderer keeps default hooks and reads value from item.options', () => {
+    const registry = createOptionFieldRegistry({
+      switch: createOptionFieldRenderer.fromPreset('toggle', { form: { component: () => null } })
+    });
+    const [field] = normalizeGroupOptionFields([{ key: 'showOnClient', label: '展示', renderType: 'switch' }], { registry, hasSaveApi: true });
+    expect(field.columnMode).toBe('inline');
+    expect(field.renderer.getValueFromItem({ options: { showOnClient: true } }, field)).toBe(true);
+    expect(getGroupOptionFieldsFormData({ options: { showOnClient: false } }, [field])).toEqual({ showOnClient: false });
   });
 });

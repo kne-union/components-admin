@@ -1,3 +1,5 @@
+import isUndefined from 'lodash/isUndefined';
+import omitBy from 'lodash/omitBy';
 import { getDefaultOptionFieldRegistry } from './optionFieldRegistry';
 
 const warnedUnknownTypes = new Set();
@@ -7,7 +9,8 @@ const warnedUnknownTypes = new Set();
  * @returns {import('./optionFields').GroupOptionFieldRenderer}
  */
 export function mergeOptionFieldRenderer(...parts) {
-  return parts.filter(Boolean).reduce((acc, part) => Object.assign(acc, part), {});
+  // 忽略 undefined：工厂未配置的钩子（如 getValueFromItem）不能覆盖默认实现
+  return parts.filter(Boolean).reduce((acc, part) => Object.assign(acc, omitBy(part, isUndefined)), {});
 }
 
 export function withOptionFieldDefaults(renderer, field) {

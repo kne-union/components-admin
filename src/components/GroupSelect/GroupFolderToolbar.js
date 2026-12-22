@@ -30,6 +30,7 @@ import styles from './style.module.scss';
 import { getGroupOptionFieldsFormData } from './groupOptionFields';
 import { buildGroupSavePayload } from './buildGroupSavePayload';
 import useNormalizedGroupOptionFields from './useNormalizedGroupOptionFields';
+import { isGroupApiSuccess } from './groupApiResponse';
 
 const GroupFolderToolbar = createWithRemoteLoader({
   modules: [
@@ -179,7 +180,7 @@ const GroupFolderToolbar = createWithRemoteLoader({
                   data: payload
                 });
                 const { data: resData } = await ajax(api);
-                if (resData.code !== 0) {
+                if (!isGroupApiSuccess(resData)) {
                   return false;
                 }
                 message.success(

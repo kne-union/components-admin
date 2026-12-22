@@ -27,6 +27,7 @@
 | optionFieldRenderers | 实例级 Renderer 注册表，覆盖同名 `renderType` | object | - |
 | optionFieldRegistry | 独立注册表实例（测试 / 微前端隔离） | object | 模块单例 |
 | optionFieldsOnUnknownType | 未注册 `renderType` 时：`skip` 跳过 / `error` 占位提示 | string | `skip` |
+| optionFieldInlineSave | 表格 inline 扩展字段：`onClose` 关闭下拉时保存；`immediate` 切换即 save | string | `onClose` |
 
 ### optionFields 扩展（消费方注册）
 

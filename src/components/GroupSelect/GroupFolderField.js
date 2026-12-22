@@ -27,6 +27,7 @@ import style from './style.module.scss';
 import { getGroupOptionFieldsFormData } from './groupOptionFields';
 import { buildGroupSavePayload } from './buildGroupSavePayload';
 import useNormalizedGroupOptionFields from './useNormalizedGroupOptionFields';
+import { isGroupApiSuccess } from './groupApiResponse';
 
 /** 与 GroupSelect 相同：默认 Form 字段，.Field 为非表单受控 */
 const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =>
@@ -168,7 +169,7 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
                     data: payload
                   });
                   const { data: resData } = await ajax(api);
-                  if (resData.code !== 0) {
+                  if (!isGroupApiSuccess(resData)) {
                     return false;
                   }
                   message.success(formatMessage({ id: editingGroup ? 'GroupSelectEditSuccess' : 'GroupSelectAddSuccess' }));

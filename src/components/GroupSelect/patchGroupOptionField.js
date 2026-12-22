@@ -1,5 +1,6 @@
 import { buildGroupInlinePatchPayload } from './buildGroupSavePayload';
 import { buildOptionPatchFromValue } from './groupOptionFields';
+import { isGroupApiSuccess } from './groupApiResponse';
 
 /**
  * 表格 inline 修改单个 option 字段并 save
@@ -17,9 +18,10 @@ export async function patchGroupOptionField({
   emitGroupTreeChange,
   onGroupChange,
   message,
-  formatMessage
+  formatMessage,
+  silent = false
 }) {
-  if (!saveApi || !item?.id) {
+  if (!saveApi || item?.id == null) {
     return false;
   }
   const optionsPatch = buildOptionPatchFromValue(item, nextValue, field);
@@ -31,10 +33,12 @@ export async function patchGroupOptionField({
     valueKey
   });
   const { data: resData } = await ajax(Object.assign({}, saveApi, { data }));
-  if (resData?.code !== 0) {
+  if (!isGroupApiSuccess(resData)) {
     return false;
   }
-  message?.success?.(formatMessage?.({ id: 'GroupSelectEditSuccess' }));
+  if (!silent) {
+    message?.success?.(formatMessage?.({ id: 'GroupSelectEditSuccess' }));
+  }
   await reload?.();
   emitGroupTreeChange?.('edit', data);
   onGroupChange?.('edit', data);

@@ -55,8 +55,17 @@ function createToggleColumnRenderer({ valueProp, Component }) {
           size="small"
           disabled={disabled}
           checked={valueProp === 'checked' ? !!value : undefined}
-          onChange={e => {
-            const next = valueProp === 'checked' ? e.target.checked : e.target.value;
+          onClick={(...args) => {
+            const e = args.find(arg => arg?.stopPropagation);
+            e?.stopPropagation?.();
+          }}
+          onChange={(checkedOrEvent, _event) => {
+            let next;
+            if (typeof checkedOrEvent === 'boolean') {
+              next = checkedOrEvent;
+            } else if (checkedOrEvent?.target) {
+              next = valueProp === 'checked' ? checkedOrEvent.target.checked : checkedOrEvent.target.value;
+            }
             onPatch(next);
           }}
         />

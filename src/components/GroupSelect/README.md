@@ -361,7 +361,7 @@ const {
 } = _GroupSelect;
 const { createWithRemoteLoader } = remoteLoader;
 const { default: mockPreset } = _mockPreset;
-const { useEffect, useMemo, useRef, useState } = React;
+const { useMemo, useRef } = React;
 
 const INITIAL_TREE = [
   {
@@ -436,10 +436,10 @@ const flattenGroupTree = (nodes, parentId = null) => {
 };
 
 const patchGroupInTree = (nodes, payload) => {
-  const id = payload.id;
+  const id = payload?.id;
   const mapNodes = list =>
     (list || []).map(node => {
-      if (node.id === id) {
+      if (id != null && String(node.id) === String(id)) {
         return Object.assign({}, node, {
           name: payload.name ?? node.name,
           description: payload.description ?? node.description,
@@ -468,13 +468,15 @@ const OptionFieldsExample = createWithRemoteLoader({
 })(({ remoteModules }) => {
   const [FormInfo, PureGlobal] = remoteModules;
   const { Form, SubmitButton, CancelButton, fields } = FormInfo;
-  const { Input, Switch, Select } = fields;
+  const { Switch, Select } = fields;
 
   const demoRegistry = useMemo(() => createOptionFieldRegistry(), []);
   const treeRef = useRef(INITIAL_TREE);
-  const [treeVersion, setTreeVersion] = useState(0);
 
-  useEffect(() => {
+  useMemo(() => {
+    if (!Switch || !Select) {
+      return null;
+    }
     demoRegistry.register(
       'switch',
       createOptionFieldRenderer.fromPreset('toggle', { form: { component: Switch } }),
@@ -485,6 +487,7 @@ const OptionFieldsExample = createWithRemoteLoader({
       createOptionFieldRenderer.fromPreset('select', { form: { component: Select } }),
       { override: true }
     );
+    return null;
   }, [Switch, Select, demoRegistry]);
 
   const apis = useMemo(
@@ -524,21 +527,18 @@ const OptionFieldsExample = createWithRemoteLoader({
           } else {
             treeRef.current = [...treeRef.current, next];
           }
-          setTreeVersion(v => v + 1);
           return next;
         }
       },
       save: {
         loader: ({ data } = {}) => {
           treeRef.current = patchGroupInTree(treeRef.current, data);
-          setTreeVersion(v => v + 1);
-          return data;
+          return Object.assign({ code: 0 }, data);
         }
       },
       remove: {
         loader: ({ data } = {}) => {
           treeRef.current = removeGroupFromTree(treeRef.current, data?.id);
-          setTreeVersion(v => v + 1);
           return { code: 0 };
         }
       }
@@ -584,14 +584,12 @@ const OptionFieldsExample = createWithRemoteLoader({
           title="optionFields 扩展示例"
           column={1}
           list={[
-            <Input key="name" name="name" label="项目名称" rule="REQ" placeholder="请输入项目名称" />,
             <div key="hint" style={{ color: 'var(--font-color-grey, #8c8c8c)', fontSize: 12, marginBottom: 8 }}>
-              演示在示例内注册 switch / select Renderer；表格列可 inline 改 options，新建/编辑弹窗字段与列一致。刷新文档页会重置内存树。
+              第一列勾选是「选哪些标签」（点确定写入表单 value，不调 save）。C 端展示 switch 是改分组 options，点确定时会走 apis.save（示例为内存 loader，Network 无请求；接真接口需配置 save.url）。默认关弹窗批量保存（optionFieldInlineSave=onClose）。
             </div>
           ]}
         />
         <GroupSelect
-          key={treeVersion}
           name="groups"
           label="技能标签"
           rule="REQ"
@@ -702,6 +700,7 @@ render(<FilterExample />);
 | optionFieldRenderers | 实例级 Renderer 注册表，覆盖同名 `renderType` | object | - |
 | optionFieldRegistry | 独立注册表实例（测试 / 微前端隔离） | object | 模块单例 |
 | optionFieldsOnUnknownType | 未注册 `renderType` 时：`skip` 跳过 / `error` 占位提示 | string | `skip` |
+| optionFieldInlineSave | 表格 inline 扩展字段：`onClose` 关闭下拉时保存；`immediate` 切换即 save | string | `onClose` |
 
 ### optionFields 扩展（消费方注册）
 

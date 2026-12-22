@@ -15,6 +15,7 @@ export default {
   GroupSelectDeleteFailed: '删除失败',
   GroupSelectAddSuccess: '添加成功',
   GroupSelectEditSuccess: '保存成功',
+  GroupSelectEditFailed: '保存失败',
   GroupSelectAdd: '添加{name}',
   GroupSelectEdit: '编辑{name}',
   GroupSelectDeleteConfirm: '确定要删除{name}"{title}"吗？',

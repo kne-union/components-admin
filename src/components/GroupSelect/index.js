@@ -6,7 +6,7 @@ import useControlValue from '@kne/use-control-value';
 import merge from 'lodash/merge';
 import { useIntl } from '@kne/react-intl';
 import withLocale from './withLocale';
-import { useMemo } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import GroupFormFields from './GroupFormFields';
 import GroupFolder from './GroupFolder';
 import GroupFolderToolbar from './GroupFolderToolbar';
@@ -36,11 +36,13 @@ import {
   registerOptionFieldRenderer
 } from './optionFieldRegistry';
 import createOptionFieldRenderer from './createOptionFieldRenderer';
-import { getGroupOptionFieldsFormData, getOptionFieldSearchTexts, normalizeGroupOptionFields } from './groupOptionFields';
+import { buildOptionPatchFromValue, getGroupOptionFieldsFormData, getOptionFieldSearchTexts, normalizeGroupOptionFields } from './groupOptionFields';
 import GroupOptionFieldRegistrySetup from './GroupOptionFieldRegistrySetup';
 import useNormalizedGroupOptionFields from './useNormalizedGroupOptionFields';
 import { buildGroupSavePayload } from './buildGroupSavePayload';
 import buildGroupOptionFieldColumns from './buildGroupOptionFieldColumns';
+import { patchGroupOptionField } from './patchGroupOptionField';
+import { isGroupApiSuccess } from './groupApiResponse';
 
 const createComponent = (callback = item => item, { loadOnOpen = false } = {}) => {
   return createWithRemoteLoader({
@@ -76,6 +78,7 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
         optionFieldRenderers,
         optionFieldRegistry,
         optionFieldsOnUnknownType = 'skip',
+        optionFieldInlineSave = 'onClose',
         ...props
       }) => {
         const { formatMessage } = useIntl();
@@ -114,6 +117,91 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
         });
 
         const saveApi = groupApis.save || groupApis.create || presetApis?.group?.save || presetApis?.group?.create;
+        const pendingInlinePatchesRef = useRef(new Map());
+        const flushInlineLockRef = useRef(false);
+        const listReloadRef = useRef();
+        const [inlinePendingTick, setInlinePendingTick] = useState(0);
+
+        const makeInlinePendingKey = useCallback((item, field) => `${item.id}:${field.key}`, []);
+
+        const getInlineFieldValue = useCallback(
+          (item, field, renderer) => {
+            const pending = pendingInlinePatchesRef.current.get(makeInlinePendingKey(item, field));
+            if (pending) {
+              return pending.nextValue;
+            }
+            return renderer.getValueFromItem?.(item, field);
+          },
+          [makeInlinePendingKey]
+        );
+
+        const queueInlineFieldChange = useCallback(
+          (item, field, nextValue) => {
+            pendingInlinePatchesRef.current.set(makeInlinePendingKey(item, field), { item, field, nextValue });
+            setInlinePendingTick(tick => tick + 1);
+          },
+          [makeInlinePendingKey]
+        );
+
+        const flushInlineOptionPatches = async () => {
+          const entries = [...pendingInlinePatchesRef.current.entries()];
+          if (!entries.length || flushInlineLockRef.current) {
+            return;
+          }
+          flushInlineLockRef.current = true;
+          // 同一分组改了多个字段时，后一次保存要基于前一次的 options，避免互相覆盖
+          const savedItems = new Map();
+          let saved = 0;
+          try {
+            for (const [, { item, field, nextValue }] of entries) {
+              const current = savedItems.get(item.id) || item;
+              const ok = await patchGroupOptionField({
+                item: current,
+                field,
+                nextValue,
+                ajax,
+                saveApi,
+                type,
+                language,
+                valueKey,
+                emitGroupTreeChange,
+                onGroupChange,
+                silent: true
+              });
+              if (ok) {
+                saved += 1;
+                savedItems.set(item.id, Object.assign({}, current, { options: buildOptionPatchFromValue(current, nextValue, field) }));
+              }
+            }
+            if (saved > 0) {
+              // 只能用 reload：refresh / 更换 Fetch key 会卸载表单字段，导致已勾选的值丢失
+              await listReloadRef.current?.();
+            }
+          } catch (error) {
+            console.error(error);
+          } finally {
+            entries.forEach(([key, entry]) => {
+              if (pendingInlinePatchesRef.current.get(key) === entry) {
+                pendingInlinePatchesRef.current.delete(key);
+              }
+            });
+            setInlinePendingTick(tick => tick + 1);
+            flushInlineLockRef.current = false;
+          }
+          if (saved === entries.length) {
+            message.success(formatMessage({ id: 'GroupSelectEditSuccess' }));
+          } else {
+            message.error(formatMessage({ id: 'GroupSelectEditFailed' }));
+          }
+        };
+
+        const handleOpenChange = async nextOpen => {
+          if (!nextOpen) {
+            await flushInlineOptionPatches();
+          }
+          setOpen(nextOpen);
+        };
+
         const optionFieldColumnDeps = useMemo(
           () => ({
             formatMessage,
@@ -126,9 +214,28 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
             valueKey,
             emitGroupTreeChange,
             onGroupChange,
-            message
+            message,
+            optionFieldInlineSave,
+            getInlineFieldValue,
+            queueInlineFieldChange
           }),
-          [ajax, disabled, emitGroupTreeChange, formatMessage, hasEditApi, language, message, onGroupChange, saveApi, type, valueKey]
+          [
+            ajax,
+            disabled,
+            emitGroupTreeChange,
+            formatMessage,
+            getInlineFieldValue,
+            hasEditApi,
+            inlinePendingTick,
+            language,
+            message,
+            onGroupChange,
+            optionFieldInlineSave,
+            queueInlineFieldChange,
+            saveApi,
+            type,
+            valueKey
+          ]
         );
         const groupListApi = useMemo(
           () =>
@@ -210,7 +317,7 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
                   data: payload
                 });
                 const { data: resData } = await ajax(api);
-                if (resData.code !== 0) {
+                if (!isGroupApiSuccess(resData)) {
                   return false;
                 }
                 message.success(formatMessage({ id: editingGroup ? 'GroupSelectEditSuccess' : 'GroupSelectAddSuccess' }));
@@ -335,6 +442,7 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
           return <div className={style['group-list']}>{formatMessage({ id: 'GroupSelectLoading' })}</div>;
         }
         const renderField = ({ data, reload } = {}) => {
+          listReloadRef.current = reload;
           const treeData = resolveGroupTreeData(data);
           return (
             <Component
@@ -350,7 +458,7 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
               isPopup={false}
               {...props}
               open={open}
-              onOpenChange={setOpen}
+              onOpenChange={handleOpenChange}
               dataType="tree"
               defaultExpandedKeys
               options={treeData}

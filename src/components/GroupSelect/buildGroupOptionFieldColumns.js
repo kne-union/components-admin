@@ -1,4 +1,3 @@
-import React from 'react';
 import { patchGroupOptionField } from './patchGroupOptionField';
 
 /**
@@ -6,7 +5,22 @@ import { patchGroupOptionField } from './patchGroupOptionField';
  * @param {object} deps
  */
 export default function buildGroupOptionFieldColumns(normalizedFields, deps) {
-  const { formatMessage, hasSaveApi, disabled: fieldDisabled, ajax, saveApi, type, language, valueKey, emitGroupTreeChange, onGroupChange, message } = deps;
+  const {
+    formatMessage,
+    hasSaveApi,
+    disabled: fieldDisabled,
+    ajax,
+    saveApi,
+    type,
+    language,
+    valueKey,
+    emitGroupTreeChange,
+    onGroupChange,
+    message,
+    optionFieldInlineSave = 'onClose',
+    getInlineFieldValue,
+    queueInlineFieldChange
+  } = deps;
 
   return normalizedFields
     .filter(field => field.columnMode)
@@ -22,7 +36,9 @@ export default function buildGroupOptionFieldColumns(normalizedFields, deps) {
         getValueOf: (item, { context } = {}) => {
           const reload = context?.reload;
           const renderer = field.renderer;
-          const value = renderer.getValueFromItem?.(item, field);
+          const value = getInlineFieldValue
+            ? getInlineFieldValue(item, field, renderer)
+            : renderer.getValueFromItem?.(item, field);
           const columnMode = field.columnMode;
           const inlineDisabled = fieldDisabled || field.disabled || !hasSaveApi;
 
@@ -30,22 +46,28 @@ export default function buildGroupOptionFieldColumns(normalizedFields, deps) {
 
           const onPatch =
             columnMode === 'inline' && renderer.supportsInlineColumn && hasSaveApi && !inlineDisabled
-              ? nextValue =>
-                  patchGroupOptionField({
-                    item,
-                    field,
-                    nextValue,
-                    ajax,
-                    saveApi,
-                    type,
-                    language,
-                    valueKey,
-                    reload,
-                    emitGroupTreeChange,
-                    onGroupChange,
-                    message,
-                    formatMessage
-                  })
+              ? nextValue => {
+                  if (optionFieldInlineSave === 'immediate') {
+                    return patchGroupOptionField({
+                      item,
+                      field,
+                      nextValue,
+                      ajax,
+                      saveApi,
+                      type,
+                      language,
+                      valueKey,
+                      reload,
+                      emitGroupTreeChange,
+                      onGroupChange,
+                      message,
+                      formatMessage,
+                      silent: false
+                    });
+                  }
+                  queueInlineFieldChange?.(item, field, nextValue);
+                  return undefined;
+                }
               : undefined;
 
           const node = renderer.renderColumn?.({
