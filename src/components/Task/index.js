@@ -3,6 +3,7 @@ import AppChildrenRouter from '@kne/app-children-router';
 import MyTask from './MyTask';
 import AllTask from './AllTask';
 import Dashboard from './Dashboard';
+import ScheduleTask from './ScheduleTask';
 
 const Task = ({ baseUrl, getManualTaskAction, children, ...props }) => {
   const location = useLocation();
@@ -14,12 +15,16 @@ const Task = ({ baseUrl, getManualTaskAction, children, ...props }) => {
           element: <Dashboard {...props} baseUrl={baseUrl} />
         },
         {
+          path: 'all',
+          element: <AllTask {...props} baseUrl={baseUrl} getManualTaskAction={getManualTaskAction} />
+        },
+        {
           path: 'my',
           element: <MyTask {...props} baseUrl={baseUrl} getManualTaskAction={getManualTaskAction} />
         },
         {
-          path: 'all',
-          element: <AllTask {...props} baseUrl={baseUrl} getManualTaskAction={getManualTaskAction} />
+          path: 'schedule',
+          element: <ScheduleTask {...props} baseUrl={baseUrl} />
         }
       ]}>
       {children}
@@ -32,4 +37,4 @@ export default Task;
 export { default as enums } from './enums';
 export { default as Actions } from './Actions';
 export { default as getColumns, ColumnsLoader } from './getColumns';
-export { MyTask, AllTask, Dashboard };
+export { MyTask, AllTask, Dashboard, ScheduleTask };

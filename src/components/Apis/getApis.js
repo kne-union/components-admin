@@ -146,6 +146,29 @@ const getApis = options => {
         url: `${prefix}/task/list`,
         method: 'GET'
       },
+      /** 任务执行日志（@kne/fastify-task GET {prefix}/logs?taskId=），返回 { pageData, totalCount } */
+      logs: {
+        url: `${prefix}/task/logs`,
+        method: 'GET'
+      },
+      /** 单条任务完整数据（@kne/fastify-task GET {prefix}/detail?id=），列表不返回的 output / error 从这里查 */
+      detail: {
+        url: `${prefix}/task/detail`,
+        method: 'GET'
+      },
+      /** 当前生效的周期计划（@kne/fastify-task GET {prefix}/schedules），返回数组 */
+      schedules: {
+        url: `${prefix}/task/schedules`,
+        method: 'GET'
+      },
+      pauseSchedule: {
+        url: `${prefix}/task/schedules/pause`,
+        method: 'POST'
+      },
+      resumeSchedule: {
+        url: `${prefix}/task/schedules/resume`,
+        method: 'POST'
+      },
       retry: {
         url: `${prefix}/task/retry`,
         method: 'POST'

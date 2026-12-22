@@ -4,3 +4,26 @@
   padding: 10px;
   white-space: pre-wrap;
 }
+
+.repeat-tag {
+  cursor: default;
+  margin-inline-end: 0;
+}
+
+.repeat-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+}
+
+.repeat-detail-row {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.repeat-detail-label {
+  opacity: 0.65;
+  flex-shrink: 0;
+}

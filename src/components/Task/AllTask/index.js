@@ -32,12 +32,19 @@ const AllTask = createWithRemoteLoader({
     const ref = useRef(null);
     const dataRef = useRef([]);
     const [filter, setFilter] = useState([]);
-    const [sort, setSortChange] = useState([]);
+    // table-page 的 params 只作首包种子，排序变化需 reload；mapFilterValue 在请求时读 ref 拿到最新排序
+    const sortRef = useRef([]);
+    const { sortRender, mobileSortToolbar } = Table.useSort({
+      onSortChange: newSort => {
+        sortRef.current = newSort || [];
+        ref.current?.reload?.({ params: { currentPage: 1 } }, true);
+      }
+    });
     const { selectedRowKeys, selectedRows, setSelectedRowKeys, clearSelectedRows } = Table.useSelectedRow({
       rowKey: 'id'
     });
 
-    const mapFilterValue = useMemo(() => createTaskMapFilterValue({ sort }), [sort]);
+    const mapFilterValue = useCallback((value, getFv) => createTaskMapFilterValue({ sort: sortRef.current })(value, getFv), []);
     const listParams = useMemo(() => mapFilterValue(filter, getFilterValue), [mapFilterValue, filter, getFilterValue]);
 
     const rowSelection = useMemo(
@@ -182,8 +189,8 @@ const AllTask = createWithRemoteLoader({
         ref={ref}
         pagination={{ paramsType: 'params' }}
         name="admin-task-all-list"
-        sort={sort}
-        onSortChange={setSortChange}
+        sortRender={sortRender}
+        mobileSortToolbar={mobileSortToolbar}
         columns={[
           ...getColumns({ formatMessage }),
           {
