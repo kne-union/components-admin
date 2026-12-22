@@ -124,6 +124,25 @@
       ]
     },
     {
+      "title": "optionFields 扩展",
+      "description": "消费方注册 switch/select Renderer 后，通过 optionFields 配置扩展列与弹窗字段；options 写入分组 options，表格支持 inline 保存",
+      "code": "./option-fields.js",
+      "scope": [
+        {
+          "name": "_GroupSelect",
+          "packageName": "@components/GroupSelect"
+        },
+        {
+          "name": "_mockPreset",
+          "packageName": "@root/mockPreset"
+        },
+        {
+          "name": "remoteLoader",
+          "packageName": "@kne/remote-loader"
+        }
+      ]
+    },
+    {
       "title": "Filter 筛选项",
       "description": "GroupSelect.FilterItem（标签多选/单选）与 GroupFolderFilterItem（文件夹树选）接入 Filter",
       "code": "./filter.js",

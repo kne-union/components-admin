@@ -23,6 +23,22 @@
 | groupName | 标签名称，用于显示添加/删除等操作文案 | string | '标签' |
 | permissions | 功能权限数组，可选 `'add'` / `'edit'` / `'delete'`；不传则三项全开（仍需有对应 API） | string[] | `['add','edit','delete']` |
 | allowCustomCode | 是否允许自定义编码；为 `true` 时表单显示编码并做重复校验；为 `false` 时不传 code，由后端自动生成 | boolean | `true` |
+| optionFields | 扩展字段配置，值持久化在分组 `options[key]`；需先注册 `renderType`，见下文 | array | - |
+| optionFieldRenderers | 实例级 Renderer 注册表，覆盖同名 `renderType` | object | - |
+| optionFieldRegistry | 独立注册表实例（测试 / 微前端隔离） | object | 模块单例 |
+| optionFieldsOnUnknownType | 未注册 `renderType` 时：`skip` 跳过 / `error` 占位提示 | string | `skip` |
+| optionFieldInlineSave | 表格 inline 扩展字段：`onClose` 关闭下拉时保存；`immediate` 切换即 save | string | `onClose` |
+
+### optionFields 扩展（消费方注册）
+
+组件库**不内置**任何 `renderType`。应用在入口使用 `GroupSelect.registerOptionFieldRenderer` + `GroupSelect.createOptionFieldRenderer.fromPreset(...)` 注册后，业务页传 `optionFields` 即可。
+
+- 弹窗：所有 GroupSelect / GroupFolderToolbar / GroupFolderField 支持
+- 表格 inline 列：仅 GroupSelect（`SuperSelectTableList`）
+- `column: true` 跟随 Renderer 的 `columnDefaultMode`（如 toggle 预设为 inline）；可用 `column: { mode: 'readonly' \| 'inline' }` 覆盖
+- Select 的 `options` 支持数组或 `() => Promise<options>`
+
+详见导出 API：`registerOptionFieldRenderer`、`createOptionFieldRenderer`、`GroupOptionFieldRegistrySetup`。
 
 ## GroupSelectFilterItem 组件
 
@@ -38,7 +54,7 @@
 | valueKey / labelKey | 值与展示字段 | string | `'code'` / `'name'` |
 | interceptor | 覆盖默认 code/name 拦截器 | object | 内置 |
 | overlayWidth | 弹出层宽度（Filter 触发器很窄，需显式设置） | string \| number | `'800px'` |
-| 其余 | 透传 `GroupSelect.Field`（apis、permissions、groupName 等） | - | - |
+| 其余 | 透传 `GroupSelect.Field`（apis、permissions、groupName、optionFields 等） | - | - |
 
 ### 基本用法
 

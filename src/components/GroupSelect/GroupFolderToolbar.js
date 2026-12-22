@@ -15,21 +15,22 @@ import {
   findGroupInTree,
   getAllGroupOption,
   getGroupColor,
-  applyGroupColorToPayload,
-  applyGroupLangToPayload,
   DEFAULT_GROUP_COLOR,
   DEFAULT_GROUP_LANGUAGE,
   getGroupLabel,
   getGroupLangFormData,
   isAllGroupOption,
   normalizeGroupLang,
-  resolveGroupParentIdForSave,
   resolveGroupPermissions,
   resolveGroupSelectValue,
   resolveGroupTreeData
 } from './groupHelpers';
 import useGroupTreeSync from './useGroupTreeSync';
 import styles from './style.module.scss';
+import { getGroupOptionFieldsFormData } from './groupOptionFields';
+import { buildGroupSavePayload } from './buildGroupSavePayload';
+import useNormalizedGroupOptionFields from './useNormalizedGroupOptionFields';
+import { isGroupApiSuccess } from './groupApiResponse';
 
 const GroupFolderToolbar = createWithRemoteLoader({
   modules: [
@@ -56,6 +57,10 @@ const GroupFolderToolbar = createWithRemoteLoader({
       showColor = false,
       permissions,
       allowCustomCode = false,
+      optionFields,
+      optionFieldRenderers,
+      optionFieldRegistry,
+      optionFieldsOnUnknownType = 'skip',
       ...props
     }) => {
       const [value, onChange] = useControlValue(props);
@@ -82,6 +87,14 @@ const GroupFolderToolbar = createWithRemoteLoader({
         hasEditApi,
         hasRemoveApi,
         manageable
+      });
+
+      const normalizedOptionFields = useNormalizedGroupOptionFields({
+        optionFields,
+        optionFieldRenderers,
+        optionFieldRegistry,
+        optionFieldsOnUnknownType,
+        hasSaveApi: hasEditApi
       });
 
       const groupListApi = useMemo(
@@ -124,6 +137,7 @@ const GroupFolderToolbar = createWithRemoteLoader({
                 }
               : getAllGroupOption(allLabel, valueKey);
           }
+          Object.assign(formData, getGroupOptionFieldsFormData(editingGroup, normalizedOptionFields));
 
           const modalApi = formModal({
             title: formatMessage(
@@ -148,27 +162,25 @@ const GroupFolderToolbar = createWithRemoteLoader({
                     }
                   : undefined,
               onSubmit: async values => {
-                let payload = applyGroupLangToPayload(Object.assign({}, values, { type, language }), { lang, existingOptions: editingGroup?.options });
-                if (showParent) {
-                  payload.parentId = resolveGroupParentIdForSave(values.parentId, treeData, valueKey);
-                }
-                if (showColor) {
-                  payload = applyGroupColorToPayload(payload, {
-                    color: values.color || DEFAULT_GROUP_COLOR,
-                    existingOptions: editingGroup?.options
-                  });
-                }
-                if (editingGroup) {
-                  payload.id = editingGroup.id;
-                  payload.code = editingGroup.code || values.code;
-                } else if (!allowCustomCode) {
-                  delete payload.code;
-                }
+                const payload = buildGroupSavePayload({
+                  formValues: values,
+                  editingGroup,
+                  treeData,
+                  type,
+                  language,
+                  lang,
+                  showParent,
+                  showColor,
+                  allowCustomCode,
+                  valueKey,
+                  normalizedOptionFields,
+                  defaultGroupColor: DEFAULT_GROUP_COLOR
+                });
                 const api = Object.assign({}, editingGroup ? groupApis.save || groupApis.create : groupApis.create || groupApis.save, {
                   data: payload
                 });
                 const { data: resData } = await ajax(api);
-                if (resData.code !== 0) {
+                if (!isGroupApiSuccess(resData)) {
                   return false;
                 }
                 message.success(
@@ -195,6 +207,7 @@ const GroupFolderToolbar = createWithRemoteLoader({
                 showParent={showParent}
                 showColor={showColor}
                 allowCustomCode={allowCustomCode}
+                normalizedOptionFields={normalizedOptionFields}
               />
             )
           });
@@ -215,7 +228,8 @@ const GroupFolderToolbar = createWithRemoteLoader({
           showColor,
           showParent,
           type,
-          valueKey
+          valueKey,
+          normalizedOptionFields
         ]
       );
 

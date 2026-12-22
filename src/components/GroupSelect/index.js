@@ -6,7 +6,7 @@ import useControlValue from '@kne/use-control-value';
 import merge from 'lodash/merge';
 import { useIntl } from '@kne/react-intl';
 import withLocale from './withLocale';
-import { useMemo } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import GroupFormFields from './GroupFormFields';
 import GroupFolder from './GroupFolder';
 import GroupFolderToolbar from './GroupFolderToolbar';
@@ -19,19 +19,30 @@ import {
   findGroupInTree,
   getAllGroupOption,
   getGroupColor,
-  applyGroupColorToPayload,
-  applyGroupLangToPayload,
   DEFAULT_GROUP_COLOR,
   DEFAULT_GROUP_LANGUAGE,
   getGroupLabel,
   getGroupLangFormData,
   normalizeGroupLang,
-  resolveGroupParentIdForSave,
   resolveGroupPermissions,
   resolveGroupTreeData
 } from './groupHelpers';
 import useGroupTreeSync from './useGroupTreeSync';
 import style from './style.module.scss';
+import {
+  createOptionFieldRegistry,
+  createNamespacedOptionFieldRegistry,
+  getDefaultOptionFieldRegistry,
+  registerOptionFieldRenderer
+} from './optionFieldRegistry';
+import createOptionFieldRenderer from './createOptionFieldRenderer';
+import { buildOptionPatchFromValue, getGroupOptionFieldsFormData, getOptionFieldSearchTexts, normalizeGroupOptionFields } from './groupOptionFields';
+import GroupOptionFieldRegistrySetup from './GroupOptionFieldRegistrySetup';
+import useNormalizedGroupOptionFields from './useNormalizedGroupOptionFields';
+import { buildGroupSavePayload } from './buildGroupSavePayload';
+import buildGroupOptionFieldColumns from './buildGroupOptionFieldColumns';
+import { patchGroupOptionField } from './patchGroupOptionField';
+import { isGroupApiSuccess } from './groupApiResponse';
 
 const createComponent = (callback = item => item, { loadOnOpen = false } = {}) => {
   return createWithRemoteLoader({
@@ -63,6 +74,11 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
         showColor = false,
         showParent = true,
         onGroupChange,
+        optionFields,
+        optionFieldRenderers,
+        optionFieldRegistry,
+        optionFieldsOnUnknownType = 'skip',
+        optionFieldInlineSave = 'onClose',
         ...props
       }) => {
         const { formatMessage } = useIntl();
@@ -91,6 +107,136 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
         });
 
         const [treeSyncKey, emitGroupTreeChange] = useGroupTreeSync(type, language);
+
+        const normalizedOptionFields = useNormalizedGroupOptionFields({
+          optionFields,
+          optionFieldRenderers,
+          optionFieldRegistry,
+          optionFieldsOnUnknownType,
+          hasSaveApi: hasEditApi
+        });
+
+        const saveApi = groupApis.save || groupApis.create || presetApis?.group?.save || presetApis?.group?.create;
+        const pendingInlinePatchesRef = useRef(new Map());
+        const flushInlineLockRef = useRef(false);
+        const listReloadRef = useRef();
+        const [inlinePendingTick, setInlinePendingTick] = useState(0);
+
+        const makeInlinePendingKey = useCallback((item, field) => `${item.id}:${field.key}`, []);
+
+        const getInlineFieldValue = useCallback(
+          (item, field, renderer) => {
+            const pending = pendingInlinePatchesRef.current.get(makeInlinePendingKey(item, field));
+            if (pending) {
+              return pending.nextValue;
+            }
+            return renderer.getValueFromItem?.(item, field);
+          },
+          [makeInlinePendingKey]
+        );
+
+        const queueInlineFieldChange = useCallback(
+          (item, field, nextValue) => {
+            pendingInlinePatchesRef.current.set(makeInlinePendingKey(item, field), { item, field, nextValue });
+            setInlinePendingTick(tick => tick + 1);
+          },
+          [makeInlinePendingKey]
+        );
+
+        const flushInlineOptionPatches = async () => {
+          const entries = [...pendingInlinePatchesRef.current.entries()];
+          if (!entries.length || flushInlineLockRef.current) {
+            return;
+          }
+          flushInlineLockRef.current = true;
+          // 同一分组改了多个字段时，后一次保存要基于前一次的 options，避免互相覆盖
+          const savedItems = new Map();
+          let saved = 0;
+          try {
+            for (const [, { item, field, nextValue }] of entries) {
+              const current = savedItems.get(item.id) || item;
+              const ok = await patchGroupOptionField({
+                item: current,
+                field,
+                nextValue,
+                ajax,
+                saveApi,
+                type,
+                language,
+                valueKey,
+                emitGroupTreeChange,
+                onGroupChange,
+                silent: true
+              });
+              if (ok) {
+                saved += 1;
+                savedItems.set(item.id, Object.assign({}, current, { options: buildOptionPatchFromValue(current, nextValue, field) }));
+              }
+            }
+            if (saved > 0) {
+              // 只能用 reload：refresh / 更换 Fetch key 会卸载表单字段，导致已勾选的值丢失
+              await listReloadRef.current?.();
+            }
+          } catch (error) {
+            console.error(error);
+          } finally {
+            entries.forEach(([key, entry]) => {
+              if (pendingInlinePatchesRef.current.get(key) === entry) {
+                pendingInlinePatchesRef.current.delete(key);
+              }
+            });
+            setInlinePendingTick(tick => tick + 1);
+            flushInlineLockRef.current = false;
+          }
+          if (saved === entries.length) {
+            message.success(formatMessage({ id: 'GroupSelectEditSuccess' }));
+          } else {
+            message.error(formatMessage({ id: 'GroupSelectEditFailed' }));
+          }
+        };
+
+        const handleOpenChange = async nextOpen => {
+          if (!nextOpen) {
+            await flushInlineOptionPatches();
+          }
+          setOpen(nextOpen);
+        };
+
+        const optionFieldColumnDeps = useMemo(
+          () => ({
+            formatMessage,
+            hasSaveApi: hasEditApi,
+            disabled,
+            ajax,
+            saveApi,
+            type,
+            language,
+            valueKey,
+            emitGroupTreeChange,
+            onGroupChange,
+            message,
+            optionFieldInlineSave,
+            getInlineFieldValue,
+            queueInlineFieldChange
+          }),
+          [
+            ajax,
+            disabled,
+            emitGroupTreeChange,
+            formatMessage,
+            getInlineFieldValue,
+            hasEditApi,
+            inlinePendingTick,
+            language,
+            message,
+            onGroupChange,
+            optionFieldInlineSave,
+            queueInlineFieldChange,
+            saveApi,
+            type,
+            valueKey
+          ]
+        );
         const groupListApi = useMemo(
           () =>
             merge({}, groupApis.groupList || presetApis?.group?.groupList, {
@@ -142,6 +288,7 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
                 }
               : getAllGroupOption(allLabel, valueKey);
           }
+          Object.assign(formData, getGroupOptionFieldsFormData(editingGroup, normalizedOptionFields));
 
           const modalApi = formModal({
             title: formatMessage({ id: editingGroup ? 'GroupSelectEdit' : 'GroupSelectAdd' }, { name: groupName }),
@@ -152,34 +299,25 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
               lang,
               rules: buildFormRules(editingGroup),
               onSubmit: async formDataValues => {
-                let payload = applyGroupLangToPayload(Object.assign({}, formDataValues, { type, language }), {
+                const payload = buildGroupSavePayload({
+                  formValues: formDataValues,
+                  editingGroup,
+                  treeData,
+                  type,
+                  language,
                   lang,
-                  existingOptions: editingGroup?.options
+                  showParent,
+                  showColor,
+                  allowCustomCode,
+                  valueKey,
+                  normalizedOptionFields,
+                  defaultGroupColor: DEFAULT_GROUP_COLOR
                 });
-                if (showParent) {
-                  payload.parentId = resolveGroupParentIdForSave(formDataValues.parentId, treeData, valueKey);
-                }
-                if (showColor) {
-                  payload = applyGroupColorToPayload(payload, {
-                    color: formDataValues.color || DEFAULT_GROUP_COLOR,
-                    existingOptions: editingGroup?.options
-                  });
-                }
-                if (editingGroup) {
-                  payload.id = editingGroup.id;
-                  payload.code = editingGroup.code || formDataValues.code;
-                } else if (!allowCustomCode) {
-                  delete payload.code;
-                }
-                const api = Object.assign(
-                  {},
-                  editingGroup
-                    ? groupApis.save || groupApis.create || presetApis?.group?.save
-                    : groupApis.create || groupApis.save || presetApis?.group?.create,
-                  { data: payload }
-                );
+                const api = Object.assign({}, editingGroup ? saveApi : groupApis.create || groupApis.save || presetApis?.group?.create || saveApi, {
+                  data: payload
+                });
                 const { data: resData } = await ajax(api);
-                if (resData.code !== 0) {
+                if (!isGroupApiSuccess(resData)) {
                   return false;
                 }
                 message.success(formatMessage({ id: editingGroup ? 'GroupSelectEditSuccess' : 'GroupSelectAddSuccess' }));
@@ -205,6 +343,7 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
                 showParent={showParent}
                 showColor={showColor}
                 allowCustomCode={allowCustomCode}
+                normalizedOptionFields={normalizedOptionFields}
               />
             )
           });
@@ -255,7 +394,8 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
           {
             title: formatMessage({ id: 'GroupSelectDescription' }),
             name: 'description'
-          }
+          },
+          ...buildGroupOptionFieldColumns(normalizedOptionFields, optionFieldColumnDeps)
         ];
 
         if (showEdit || showDelete) {
@@ -302,6 +442,7 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
           return <div className={style['group-list']}>{formatMessage({ id: 'GroupSelectLoading' })}</div>;
         }
         const renderField = ({ data, reload } = {}) => {
+          listReloadRef.current = reload;
           const treeData = resolveGroupTreeData(data);
           return (
             <Component
@@ -317,7 +458,7 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
               isPopup={false}
               {...props}
               open={open}
-              onOpenChange={setOpen}
+              onOpenChange={handleOpenChange}
               dataType="tree"
               defaultExpandedKeys
               options={treeData}
@@ -326,18 +467,27 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
                   return true;
                 }
                 const keyword = String(searchText).toLowerCase();
-                return [item.code, item.name, item.description].filter(Boolean).join(' ').toLowerCase().includes(keyword);
+                const base = [item.code, item.name, item.description, ...getOptionFieldSearchTexts(item, normalizedOptionFields)]
+                  .filter(Boolean)
+                  .join(' ')
+                  .toLowerCase();
+                return base.includes(keyword);
               }}
               columns={columns.map(col => {
-                if (col.name !== 'options') {
-                  return col;
+                if (col.name === 'options') {
+                  return Object.assign({}, col, {
+                    getValueOf: (item, { context }) =>
+                      col.getValueOf(item, {
+                        context: Object.assign({}, context, { reload, treeData })
+                      })
+                  });
                 }
-                return Object.assign({}, col, {
-                  getValueOf: (item, { context }) =>
-                    col.getValueOf(item, {
-                      context: Object.assign({}, context, { reload, treeData })
-                    })
-                });
+                if (col.name && String(col.name).startsWith('optionField_')) {
+                  return Object.assign({}, col, {
+                    getValueOf: (item, ctx) => col.getValueOf(item, { context: Object.assign({}, ctx?.context, { reload, treeData }) })
+                  });
+                }
+                return col;
               })}
               footer={
                 showAdd
@@ -380,7 +530,25 @@ GroupSelect.GroupFolderField = GroupFolderField;
 GroupSelect.GroupFolderToolbar = GroupFolderToolbar;
 GroupSelect.GroupFolderFilterItem = GroupFolderFilterItem;
 GroupSelect.GroupFormFields = GroupFormFields;
+GroupSelect.registerOptionFieldRenderer = registerOptionFieldRenderer;
+GroupSelect.createOptionFieldRenderer = createOptionFieldRenderer;
+GroupSelect.GroupOptionFieldRegistrySetup = GroupOptionFieldRegistrySetup;
 
-export { GroupFolder, GroupFolderField, GroupFolderToolbar, GroupFolderFilterItem, GroupFormFields, GroupSelectFilterItem };
+export {
+  GroupFolder,
+  GroupFolderField,
+  GroupFolderToolbar,
+  GroupFolderFilterItem,
+  GroupFormFields,
+  GroupSelectFilterItem,
+  registerOptionFieldRenderer,
+  createOptionFieldRenderer,
+  createOptionFieldRegistry,
+  createNamespacedOptionFieldRegistry,
+  getDefaultOptionFieldRegistry,
+  normalizeGroupOptionFields,
+  buildGroupSavePayload,
+  GroupOptionFieldRegistrySetup
+};
 
 export default GroupSelect;

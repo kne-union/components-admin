@@ -15,6 +15,7 @@ export default {
   GroupSelectDeleteFailed: '删除失败',
   GroupSelectAddSuccess: '添加成功',
   GroupSelectEditSuccess: '保存成功',
+  GroupSelectEditFailed: '保存失败',
   GroupSelectAdd: '添加{name}',
   GroupSelectEdit: '编辑{name}',
   GroupSelectDeleteConfirm: '确定要删除{name}"{title}"吗？',
@@ -23,5 +24,6 @@ export default {
   GroupSelectNamePlaceholder: '请输入{name}名称',
   GroupSelectDescPlaceholder: '请输入{name}描述',
   GroupSelectLoading: '加载中...',
-  GroupSelectAll: '全部'
+  GroupSelectAll: '全部',
+  GroupSelectOptionFieldUnknown: '未注册的字段类型：{type}'
 };

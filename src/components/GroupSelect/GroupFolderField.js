@@ -15,18 +15,19 @@ import {
   flattenGroupTree,
   getAllGroupOption,
   getGroupColor,
-  applyGroupColorToPayload,
-  applyGroupLangToPayload,
   DEFAULT_GROUP_COLOR,
   DEFAULT_GROUP_LANGUAGE,
   getGroupLangFormData,
   normalizeGroupLang,
-  resolveGroupParentIdForSave,
   resolveGroupPermissions,
   resolveGroupTreeData
 } from './groupHelpers';
 import useGroupTreeSync from './useGroupTreeSync';
 import style from './style.module.scss';
+import { getGroupOptionFieldsFormData } from './groupOptionFields';
+import { buildGroupSavePayload } from './buildGroupSavePayload';
+import useNormalizedGroupOptionFields from './useNormalizedGroupOptionFields';
+import { isGroupApiSuccess } from './groupApiResponse';
 
 /** 与 GroupSelect 相同：默认 Form 字段，.Field 为非表单受控 */
 const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =>
@@ -49,6 +50,10 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
         permissions,
         allowCustomCode = false,
         groupName: propsGroupName,
+        optionFields,
+        optionFieldRenderers,
+        optionFieldRegistry,
+        optionFieldsOnUnknownType = 'skip',
         ...props
       }) => {
         const { formatMessage } = useIntl();
@@ -72,6 +77,13 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
         const hasAddApi = hasApis ? !!(propsApis?.create || propsApis?.save) : !!(presetApis?.group?.create || presetApis?.group?.save);
         const hasEditApi = hasApis ? !!(propsApis?.save || propsApis?.create) : !!(presetApis?.group?.save || presetApis?.group?.create);
         const hasRemoveApi = hasApis ? !!propsApis?.remove : !!presetApis?.group?.remove;
+        const normalizedOptionFields = useNormalizedGroupOptionFields({
+          optionFields,
+          optionFieldRenderers,
+          optionFieldRegistry,
+          optionFieldsOnUnknownType,
+          hasSaveApi: hasEditApi
+        });
         const { showAdd } = resolveGroupPermissions(permissions, {
           hasAddApi,
           hasEditApi,
@@ -116,6 +128,7 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
                   }
                 : getAllGroupOption(allLabel, valueKey);
             }
+            Object.assign(formData, getGroupOptionFieldsFormData(editingGroup, normalizedOptionFields));
 
             const modalApi = formModal({
               title: formatMessage({ id: editingGroup ? 'GroupSelectEdit' : 'GroupSelectAdd' }, { name: groupName }),
@@ -138,30 +151,25 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
                       }
                     : undefined,
                 onSubmit: async values => {
-                  let payload = applyGroupLangToPayload(Object.assign({}, values, { type, language }), {
+                  const payload = buildGroupSavePayload({
+                    formValues: values,
+                    editingGroup,
+                    treeData,
+                    type,
+                    language,
                     lang,
-                    existingOptions: editingGroup?.options
+                    showParent,
+                    showColor,
+                    allowCustomCode,
+                    valueKey,
+                    normalizedOptionFields,
+                    defaultGroupColor: DEFAULT_GROUP_COLOR
                   });
-                  if (showParent) {
-                    payload.parentId = resolveGroupParentIdForSave(values.parentId, treeData, valueKey);
-                  }
-                  if (showColor) {
-                    payload = applyGroupColorToPayload(payload, {
-                      color: values.color || DEFAULT_GROUP_COLOR,
-                      existingOptions: editingGroup?.options
-                    });
-                  }
-                  if (editingGroup) {
-                    payload.id = editingGroup.id;
-                    payload.code = editingGroup.code || values.code;
-                  } else if (!allowCustomCode) {
-                    delete payload.code;
-                  }
                   const api = Object.assign({}, editingGroup ? groupApis.save || groupApis.create : groupApis.create || groupApis.save, {
                     data: payload
                   });
                   const { data: resData } = await ajax(api);
-                  if (resData.code !== 0) {
+                  if (!isGroupApiSuccess(resData)) {
                     return false;
                   }
                   message.success(formatMessage({ id: editingGroup ? 'GroupSelectEditSuccess' : 'GroupSelectAddSuccess' }));
@@ -186,6 +194,7 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
                   showParent={showParent}
                   showColor={showColor}
                   allowCustomCode={allowCustomCode}
+                  normalizedOptionFields={normalizedOptionFields}
                 />
               )
             });
@@ -206,7 +215,8 @@ const createComponent = (callback = item => item, { loadOnOpen = false } = {}) =
             showColor,
             showParent,
             type,
-            valueKey
+            valueKey,
+            normalizedOptionFields
           ]
         );
 
