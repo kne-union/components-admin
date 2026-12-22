@@ -66,13 +66,11 @@ const buildActionList = ({ formatMessage, data, getManualTaskAction, onSuccess, 
     });
   }
 
-  if (Array.isArray(data?.options?.logs) && data.options.logs.length > 0) {
-    list.push({
-      ...actionProps,
-      buttonComponent: ViewLogs,
-      children: formatMessage({ id: 'ViewLogs' })
-    });
-  }
+  list.push({
+    ...actionProps,
+    buttonComponent: ViewLogs,
+    children: formatMessage({ id: 'ViewLogs' })
+  });
 
   return list;
 };

@@ -167,6 +167,60 @@
         "createdAt": "2024-03-08 15:30:00",
         "completedAt": null,
         "updatedAt": "2024-03-08 15:30:00"
+      },
+      {
+        "id": 1009,
+        "type": "email_notification",
+        "status": "success",
+        "runnerType": "system",
+        "input": {
+          "name": "秋季校招项目"
+        },
+        "output": {
+          "sent": 12,
+          "skipped": 3
+        },
+        "options": {
+          "schedule": {
+            "every": 2,
+            "unit": "day",
+            "sendAt": "09:00",
+            "timezone": "Asia/Shanghai",
+            "endAt": "2030-06-30T15:59:59.000Z",
+            "nextRunAt": "2024-03-08T01:00:00.000Z"
+          },
+          "scheduleKey": "email_notification|project|p-1|2024-03-06T01:00:00.000Z",
+          "scheduledAt": "2024-03-06T01:00:00.000Z"
+        },
+        "startTimeOffsetMs": 7200000,
+        "createdAt": "2024-03-06 09:00:00",
+        "completedAt": "2024-03-06 21:00:05",
+        "updatedAt": "2024-03-06 21:00:05"
+      },
+      {
+        "id": 1010,
+        "type": "data_sync",
+        "status": "pending",
+        "runnerType": "system",
+        "input": {
+          "name": "门店数据同步"
+        },
+        "output": null,
+        "options": {
+          "schedule": {
+            "every": 3,
+            "unit": "hour",
+            "timezone": "Asia/Shanghai",
+            "endAt": null,
+            "nextRunAt": "2024-03-06T05:00:00.000Z"
+          },
+          "scheduleKey": "data_sync|project|p-2|2024-03-06T02:00:00.000Z",
+          "scheduledAt": "2024-03-06T02:00:00.000Z"
+        },
+        "startTimeOffsetMs": 86400000,
+        "createdAt": "2024-03-06 10:00:00",
+        "completedAt": null,
+        "updatedAt": "2024-03-06 10:00:00"
       }
     ],
     "totalCount": 8

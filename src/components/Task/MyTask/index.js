@@ -1,5 +1,5 @@
 import { createWithRemoteLoader } from '@kne/remote-loader';
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import withLocale from '../withLocale';
 import { useIntl } from '@kne/react-intl';
@@ -12,10 +12,10 @@ import createCardRenders from '../cardRenders';
 import { getTaskCardItem } from '../cardItems';
 
 const MyTask = createWithRemoteLoader({
-  modules: ['components-core:Layout@TablePage', 'components-core:Global@usePreset', 'components-core:Filter', 'components-core:Enum']
+  modules: ['components-core:Layout@TablePage', 'components-core:Global@usePreset', 'components-core:Filter', 'components-core:Enum', 'components-core:TablePage@Table']
 })(
   withLocale(({ remoteModules, baseUrl, getManualTaskAction, pageProps = {} }) => {
-    const [TablePage, usePreset, Filter, Enum] = remoteModules;
+    const [TablePage, usePreset, Filter, Enum, Table] = remoteModules;
     const { formatMessage } = useIntl();
     const { apis } = usePreset();
     const { getFilterValue, useSearchParamsValue, fields: filterFields } = Filter;
@@ -41,15 +41,22 @@ const MyTask = createWithRemoteLoader({
             }
           ]
     );
-    const [sort, setSortChange] = useState([]);
+    // table-page 的 params 只作首包种子，排序变化需 reload；mapFilterValue 在请求时读 ref 拿到最新排序
+    const sortRef = useRef([]);
+    const { sortRender, mobileSortToolbar } = Table.useSort({
+      onSortChange: newSort => {
+        sortRef.current = newSort || [];
+        ref.current?.reload?.({ params: { currentPage: 1 } }, true);
+      }
+    });
     const [selected, setSelected] = useState({
       selectedRowKeys: [],
       selectedRows: []
     });
 
-    const mapFilterValue = useMemo(
-      () => createTaskMapFilterValue({ sort, fixedFilter: { runnerType: 'manual' } }),
-      [sort]
+    const mapFilterValue = useCallback(
+      (value, getFv) => createTaskMapFilterValue({ sort: sortRef.current, fixedFilter: { runnerType: 'manual' } })(value, getFv),
+      []
     );
     const listParams = useMemo(() => mapFilterValue(filter, getFilterValue), [mapFilterValue, filter, getFilterValue]);
 
@@ -132,8 +139,8 @@ const MyTask = createWithRemoteLoader({
         ref={ref}
         pagination={{ paramsType: 'params' }}
         name="admin-task-my-list"
-        sort={sort}
-        onSortChange={setSortChange}
+        sortRender={sortRender}
+        mobileSortToolbar={mobileSortToolbar}
         columns={[
           ...getColumns({ formatMessage }),
           {

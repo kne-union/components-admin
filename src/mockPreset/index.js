@@ -172,6 +172,10 @@ const isWithinRange = (value, { startTime, endTime } = {}) => {
   return true;
 };
 
+/** 示例页暂停 / 启动定时任务的状态（按行 id） */
+const mockPausedSchedules = new Set();
+const toScheduleId = ({ type, targetType, targetId } = {}) => [type, targetType ?? '', targetId ?? ''].join('|').replace(/\|\|$/, '');
+
 export const loadFilteredTaskList = ({ params } = {}) =>
   import('./task-list.json').then(({ default: data }) => {
     const filter = params?.filter || {};
@@ -220,8 +224,9 @@ export const loadFilteredTaskList = ({ params } = {}) =>
     const currentPage = Number(params?.currentPage) || 1;
     const start = (currentPage - 1) * perPage;
 
+    // 与 @kne/fastify-task GET /list 一致：列表不返回 output / error，查看时走 detail
     return {
-      pageData: pageData.slice(start, start + perPage),
+      pageData: pageData.slice(start, start + perPage).map(({ output, error, ...item }) => item),
       totalCount
     };
   });
@@ -327,6 +332,115 @@ const apis = merge({}, getApis(), webhookMock, {
   task: {
     list: {
       loader: loadFilteredTaskList
+    },
+    logs: {
+      loader: ({ params } = {}) => {
+        const now = Date.now();
+        const pageData = [
+          { id: `${params?.taskId}-log-3`, taskId: params?.taskId, message: '任务执行完成', data: { code: 0 }, createdAt: new Date(now - 60000).toISOString() },
+          { id: `${params?.taskId}-log-2`, taskId: params?.taskId, message: '处理中', data: { step: 'process', progress: 50 }, createdAt: new Date(now - 120000).toISOString() },
+          { id: `${params?.taskId}-log-1`, taskId: params?.taskId, message: '开始执行', data: null, createdAt: new Date(now - 180000).toISOString() }
+        ];
+        return { pageData, totalCount: pageData.length };
+      }
+    },
+    detail: {
+      loader: ({ params } = {}) =>
+        import('./task-list.json').then(({ default: data }) => {
+          const task = enrichTaskPageData(data.data?.pageData || []).find(item => String(item.id) === String(params?.id));
+          if (!task) throw new Error('任务不存在');
+          return task;
+        })
+    },
+    schedules: {
+      loader: ({ params } = {}) => {
+        const nextBeat = (minutes) => new Date(Math.ceil(Date.now() / (minutes * 60000)) * minutes * 60000).toISOString();
+        const { filter = {}, sort = {} } = params || {};
+        const time = (value) => (value ? new Date(value).getTime() : null);
+        const sortGetters = { nextRunAt: (item) => item.nextRunAt, lastRunAt: (item) => item.lastRun?.completedAt, endAt: (item) => item.endAt };
+        const [sortKey, sortDirection] = Object.entries(sort).find(([, direction]) => direction) || ['nextRunAt', 'ASC'];
+        const range = filter.nextRunAt || {};
+        const list = [
+          {
+            id: 'email_notification|project|1',
+            type: 'email_notification',
+            name: '秋季校招项目',
+            targetType: 'project',
+            targetId: '1',
+            schedule: { every: 3, unit: 'hour', endAt: '2027-06-29T16:00:00.000Z' },
+            endAt: '2027-06-29T16:00:00.000Z',
+            running: true,
+            nextRunAt: nextBeat(180),
+            lastRun: { taskId: '1009', status: 'success', completedAt: new Date(Date.now() - 3600000).toISOString() }
+          },
+          {
+            id: 'email_notification|project|2',
+            type: 'email_notification',
+            name: '管培生项目',
+            targetType: 'project',
+            targetId: '2',
+            schedule: { every: 2, unit: 'day', sendAt: '09:00', timezone: 'Asia/Shanghai', endAt: null },
+            endAt: null,
+            running: true,
+            nextRunAt: nextBeat(1440),
+            lastRun: { taskId: '1003', status: 'failed', completedAt: new Date(Date.now() - 86400000).toISOString() }
+          },
+          {
+            id: 'email_notification|project|3',
+            type: 'email_notification',
+            name: '春季招聘项目',
+            targetType: 'project',
+            targetId: '3',
+            schedule: { every: 1, unit: 'day', sendAt: '10:00', endAt: '2026-11-30T16:00:00.000Z' },
+            endAt: '2026-11-30T16:00:00.000Z',
+            status: 'ended',
+            endedAt: '2026-11-30T16:00:00.000Z',
+            running: true,
+            nextRunAt: null,
+            lastRun: { taskId: '0998', status: 'success', completedAt: '2026-11-30T02:00:01.000Z' }
+          },
+          { id: 'data_sync', type: 'data_sync', name: null, targetType: null, targetId: null, schedule: { cron: '0 9 * * 1-5', timezone: 'Asia/Shanghai' }, endAt: null, running: false, nextRunAt: null, lastRun: null }
+        ].map((item) => {
+          if (item.status === 'ended') return item;
+          const paused = mockPausedSchedules.has(item.id);
+          return Object.assign({}, item, {
+            status: paused ? 'paused' : item.running ? 'running' : 'stopped',
+            pauseScope: paused ? (item.targetId ? 'target' : 'type') : null,
+            pausedAt: paused ? new Date().toISOString() : null,
+            endedAt: null
+          });
+        });
+        return list
+          .filter(
+            (item) =>
+              (!filter.type || item.type === filter.type) &&
+              (!filter.targetName || (item.name || '').includes(filter.targetName)) &&
+              (!filter.status || item.status === filter.status) &&
+              (!filter.lastRunStatus || (filter.lastRunStatus === 'none' ? !item.lastRun : item.lastRun?.status === filter.lastRunStatus)) &&
+              (!range.startTime || time(item.nextRunAt) >= time(range.startTime)) &&
+              (!range.endTime || time(item.nextRunAt) <= time(range.endTime))
+          )
+          .sort((x, y) => {
+            const a = time(sortGetters[sortKey](x));
+            const b = time(sortGetters[sortKey](y));
+            if (a === b) return 0;
+            if (a == null) return 1;
+            if (b == null) return -1;
+            return sortDirection === 'DESC' ? b - a : a - b;
+          });
+      }
+    },
+    pauseSchedule: {
+      loader: ({ data } = {}) => {
+        mockPausedSchedules.add(toScheduleId(data));
+        return { code: 0, data: { ...data, status: 'paused' } };
+      }
+    },
+    resumeSchedule: {
+      loader: ({ data } = {}) => {
+        mockPausedSchedules.delete(toScheduleId(data));
+        return { code: 0, data: { ...data, status: 'running' } };
+      }
     },
     cancel: {
       loader: () => {
