@@ -84,6 +84,18 @@ const locale = {
   OidcStepUpFailed: '无法完成安全验证',
   OidcTenantSelectFailed: '无法进入租户',
   OidcStepUpFailedDesc: '已重新验证，但仍无法访问。可返回登录切换账号，仍有问题请联系管理员',
+  // ThirdLogin
+  OidcMfaMemberPhoneMissingDesc: '该租户要求进行短信验证，请联系管理员为你补充手机号后再登录',
+  OidcUnauthorized: '登录状态未被接受',
+  OidcUnauthorizedDesc: '已重新登录，但仍无法访问，请联系管理员处理',
+  OidcThirdLoginProcessing: '正在进行登录认证…',
+  OidcThirdLoginExpired: '登录已过期',
+  OidcThirdLoginExpiredDesc: '请在{platform}中打开，或重新发起{platform}登录',
+  OidcThirdLoginReenter: '请回到{platform}，从应用入口重新进入',
+  OidcThirdLoginRetry: '使用{platform}登录',
+  OidcThirdLoginFailed: '授权登录失败',
+  OidcThirdLoginFailedDesc: '可重新发起{platform}登录，仍有问题请联系管理员',
+  OidcUseAccountLogin: '使用账号密码登录',
   // TenantSwitch
   OidcSwitchTenant: '切换其他租户',
   OidcSwitchingTenant: '正在切换租户…',

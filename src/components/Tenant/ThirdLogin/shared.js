@@ -1,5 +1,5 @@
 import { LoginOuterContainer, Layout } from '@components/Account';
-import { Spin } from 'antd';
+import { Button, Spin } from 'antd';
 import { useIntl } from '@kne/react-intl';
 import { SOURCE_LABEL_MAP, SOURCE_ICON_MAP, getSourceIcon } from '../constants';
 import style from './style.module.scss';
@@ -30,11 +30,16 @@ export const ThirdLoginLoading = ({ title, logo, tip }) => (
   </ThirdLoginPanel>
 );
 
-export const ThirdLoginError = ({ title, logo, message, tip }) => (
+export const ThirdLoginError = ({ title, logo, message, tip, actionText, onAction }) => (
   <ThirdLoginPanel title={title} logo={logo}>
     <div className={style.status}>
       <p className={style.errorTitle}>{message}</p>
       {tip ? <p className={style.subtitle}>{tip}</p> : null}
+      {actionText ? (
+        <Button type="primary" onClick={onAction}>
+          {actionText}
+        </Button>
+      ) : null}
     </div>
   </ThirdLoginPanel>
 );

@@ -941,6 +941,14 @@ const getApis = options => {
           url: `${oidcPrefix}/interaction/{uid}/login`,
           method: 'POST'
         },
+        thirdLoginStart: {
+          url: `${oidcPrefix}/interaction/{uid}/third-login/start`,
+          method: 'POST'
+        },
+        thirdLoginComplete: {
+          url: `${oidcPrefix}/interaction/{uid}/third-login/complete`,
+          method: 'POST'
+        },
         tenant: {
           url: `${oidcPrefix}/interaction/{uid}/tenant`,
           method: 'POST'

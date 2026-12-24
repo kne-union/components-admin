@@ -43,6 +43,11 @@ const TenantSwitch = withOidcClient(
         }
       };
 
+      // 第三方登录的租户用户锁定在登录时的租户
+      if (client.isMember?.()) {
+        return null;
+      }
+
       return (
         <Fetch
           {...Object.assign({}, api || apis.tenant.availableList)}

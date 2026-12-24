@@ -15,6 +15,7 @@
 | dpop | boolean | 否 | false | 是否开启 DPoP，开启后令牌绑定浏览器密钥（密钥存于 IndexedDB） |
 | storageKey | string | 否 | `kne-oidc:{clientId}` | 令牌在 localStorage / sessionStorage 中的 key 前缀；默认按 clientId 隔离，同源部署的多个应用互不覆盖 |
 | refreshSkew | number | 否 | 30 | 令牌到期前多少秒开始刷新 |
+| thirdLogin | boolean | 否 | false | 第三方登录（企业微信 / 钉钉 / 北森）是否走 OIDC，取 `/api/oidc/config` 返回的 `thirdLogin`；关闭时第三方登录沿用 `X-Third-Login-Token` |
 | extraParams | object | 否 | {} | 每次授权请求附加的参数（如 `ui_locales`） |
 
 #### client 方法
@@ -28,6 +29,10 @@
 | getAuthHeaders | `{ method, url }` | `Promise<object>` | 生成请求头：`Authorization: Bearer …`，DPoP 令牌额外带 `DPoP` proof |
 | registerInterceptors | `interceptors, { onUnauthorized? }` | void | 传给 `@kne/axios-fetch` 的 `registerInterceptors`；请求自动带令牌，按响应分发动作，见下方「响应动作」 |
 | switchTenant | `tenantId, { returnTo? }` | Promise | 以 `prompt=none` + `tenant_id` 静默切换租户 |
+| loginWithThirdLogin | `{ platform, tenantId, targetId?, bindToken?, params?, returnTo? }` | Promise（页面跳转，不会 resolve） | 以第三方渠道发起登录；清掉旧身份的令牌并记住渠道，过期后从原渠道重新登录。`params` 为北森签名参数，仅暂存于 sessionStorage |
+| isMember | - | boolean | 当前令牌是否为第三方登录的租户用户身份：没有平台账号，锁定登录时的租户 |
+| getPendingReturnTo | - | string \| null | 未完成的登录原本要回到的页面 |
+| thirdLogin | - | object | 第三方登录的本地状态；`getChannel()` 返回记住的渠道，`clear()` 清除，`logout` 会自动清除 |
 | logout | `{ returnTo? }` | Promise | 清除本地令牌（及 DPoP 密钥），跳转 IdP `end_session` 退出 |
 | isAuthenticated | - | boolean | 本地是否有可用（或可刷新）的令牌 |
 | getTokenSet | - | object \| null | 当前令牌：`accessToken`、`refreshToken`、`idToken`、`tokenType`、`expiresAt` |
@@ -44,13 +49,14 @@
 
 | 响应 | 动作 |
 |------|------|
-| HTTP 401 或 `code: 401` | 清除令牌并重新登录；10 秒内再次 401 则退出 IdP 会话回到登录页；请求带 `ignoreState: true` 时不处理，由调用方自行处理 |
+| HTTP 401 或 `code: 401` | 清除令牌并重新登录；10 秒内再次 401 则退出 IdP 会话回到登录页，第三方登录的租户用户改为由 `OidcAuthenticate` 展示错误（`action: 'unauthorized'`）；请求带 `ignoreState: true` 时不处理，由调用方自行处理 |
 | `code: 40301` | 带 `acr_values=app_mfa` 重新授权（应用级验证） |
 | `code: 40302` | 令牌有租户时带 `tenant_id`，否则带 `acr_values=tenant_mfa` 重新授权（租户级验证） |
 | `code: 40303` | 带 `acr_values=tenant_select` 重新授权（选租户） |
+| `code: 40304` | 接口要求平台账号，当前是第三方登录的租户用户；不跳转，按 `showError` 提示 |
 | 其它（含 `code: 403` 权限不足） | 不处理，按调用方的 `showError` 提示 |
 
-- 触发跳转的响应都不弹报错；同一页面的并发响应只跳转一次。回调 / 交互页、注册 / 找回密码页上的响应不触发跳转。
+- 触发跳转的响应都不弹报错；同一页面的并发响应只跳转一次。回调 / 交互页、第三方登录页、注册 / 找回密码页上的响应不触发跳转。
 - 提权授权回来后 30 秒内又收到同一种 code，说明重新授权也解决不了：不再跳转，`getAuthError()` 返回 `{ action, message }`，`OidcAuthenticate` 展示错误页与「重新登录」按钮。
 - 兼容不带 code 的旧版 fastify-oidc：仍按 `messageId` 与中英文文案识别应用级 / 租户级验证。
 - `onUnauthorized` 传入时替代默认的 401 处理，返回 `false` 表示不处理；只为跳过部分请求时用 `ignoreState: true` 即可，无需传入。
@@ -80,6 +86,8 @@ IdP 登录交互页，路由路径需与 fastify-oidc 的 `interactionPage`（�
 首次绑定验证器，或第一次登记本机验证时，会先展示 8 组恢复码：可以下载为 `recovery-codes.txt`，也可以重新生成（旧码和已下载的文件立即失效）。点「我已保存」后才继续登录。之后验证器或本机验证都可以改用其中一组未使用的恢复码。
 
 租户只允许短信时，交互详情带 `mfa: { method, tenantId, maxAge, phoneMissing, phoneMasked, resendAfter }`：进入该步骤时自动向脱敏手机号发送验证码（`resendAfter` 大于 0 说明刚发过，不再重复发送），用 6 位 OTP 输入框填写，填满即自动验证（也可手动点「验证」），未收到可在倒计时结束后「重新发送」；`phoneMissing` 为 `true` 时提示未绑定手机号，点「返回应用」以 `access_denied` 结束本次登录。
+
+授权请求带 `login_provider`（由 `/third-login` 页发起）时，登录步骤不展示密码表单：企业微信、钉钉跳转渠道授权，回到 `/third-login-result` 后完成登录；北森用入口链接的签名直接完成。第三方登录过期后再次进入登录步骤时，在企业微信 / 钉钉客户端内自动从原渠道重新登录，其它浏览器显示重新登录按钮；北森提示从北森重新进入。两种情况都可改用账号密码登录。仅本系统自己登录且 `thirdLogin` 开启时生效。
 
 登录会话失效（uid 过期 / 已使用）或缺少 uid，以及在交互页提交 login/tenant/mfa/consent 时服务端返回会话失效类错误时：自动调用 `oidc.restartLogin({ returnTo: '/' })`（清本地令牌与未完成授权态并 `prompt=login` 重新授权）；无 `restartLogin` 时回退为 `oidc.login({ returnTo: '/', prompt: 'login' })`；无 oidc 客户端则跳回应用首页。失效页仍保留「返回登录」按钮作跳转失败时的兜底。用户无需手动清 cookie / 缓存。
 
@@ -114,7 +122,7 @@ IdP 登录交互页，路由路径需与 fastify-oidc 的 `interactionPage`（�
 
 ### TenantSwitch
 
-租户切换下拉按钮，列表来自 `apis.tenant.availableList`，当前租户读取自令牌。
+租户切换下拉按钮，列表来自 `apis.tenant.availableList`，当前租户读取自令牌。第三方登录的租户用户锁定在一个租户，不渲染。
 
 #### 属性说明
 
@@ -172,6 +180,8 @@ IdP 登录交互页，路由路径需与 fastify-oidc 的 `interactionPage`（�
 | config | GET | `{oidcPrefix}/config`（免登录，Account 登录页据此判断是否展示 SSO） |
 | details | GET | `{oidcPrefix}/interaction/{uid}/details` |
 | login | POST | `{oidcPrefix}/interaction/{uid}/login` |
+| thirdLoginStart | POST | `{oidcPrefix}/interaction/{uid}/third-login/start`（body：`bindToken?`，返回渠道授权地址） |
+| thirdLoginComplete | POST | `{oidcPrefix}/interaction/{uid}/third-login/complete`（body：渠道回调参数） |
 | tenant | POST | `{oidcPrefix}/interaction/{uid}/tenant` |
 | mfaSend | POST | `{oidcPrefix}/interaction/{uid}/mfa/send` |
 | mfaVerify | POST | `{oidcPrefix}/interaction/{uid}/mfa/verify`（body：`code`） |
