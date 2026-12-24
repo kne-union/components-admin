@@ -14,6 +14,7 @@ import Language from '../Account/Language';
 import { Layout } from '../Account/Account';
 import { ExpiredIcon } from './CallbackIcons';
 import ResultPanel from './ResultPanel';
+import ThirdLoginStep, { ThirdLoginEntry } from './ThirdLoginStep';
 import FactorStep, { StepFooter, StepLeading, MfaTenantHeader, TenantAvatar } from './FactorStep';
 import AUTH_ACTION_CODES from './authActionCodes';
 import withLocale from './withLocale';
@@ -112,7 +113,7 @@ const CurrentUser = ({ user }) => {
   );
 };
 
-const LoginStep = ({ data, apis, submit, accountType, registerUrl, forgetUrl, title, isSelfClient }) => {
+const LoginStep = ({ data, apis, submit, accountType, registerUrl, forgetUrl, title, isSelfClient, onLogin }) => {
   const { formatMessage } = useIntl();
   const { message } = App.useApp();
   const clientName = isSelfClient ? null : data.client?.clientName;
@@ -128,6 +129,9 @@ const LoginStep = ({ data, apis, submit, accountType, registerUrl, forgetUrl, ti
           [accountType]: formData[accountType],
           password: md5(formData.password)
         });
+        if (result?.redirectTo) {
+          onLogin && onLogin();
+        }
         if (result && !result.redirectTo && ACCOUNT_STATUS_MESSAGES[result.status]) {
           message.warning(formatMessage({ id: ACCOUNT_STATUS_MESSAGES[result.status] }));
         }
@@ -247,7 +251,7 @@ const useCountdown = initial => {
   return [seconds, setSeconds];
 };
 
-const MfaPhoneMissing = ({ apis, submit, loading }) => {
+const MfaPhoneMissing = ({ apis, submit, loading, isMember }) => {
   const { formatMessage } = useIntl();
   return (
     <div className={style['mfa']}>
@@ -255,7 +259,7 @@ const MfaPhoneMissing = ({ apis, submit, loading }) => {
         <MobileOutlined />
       </span>
       <div className={style['mfa-title']}>{formatMessage({ id: 'OidcMfaPhoneMissing' })}</div>
-      <p className={style['mfa-desc']}>{formatMessage({ id: 'OidcMfaPhoneMissingDesc' })}</p>
+      <p className={style['mfa-desc']}>{formatMessage({ id: isMember ? 'OidcMfaMemberPhoneMissingDesc' : 'OidcMfaPhoneMissingDesc' })}</p>
       <Button type="primary" block size="large" className={style['mfa-submit']} loading={loading} onClick={() => submit(apis.mfaSend)}>
         {formatMessage({ id: 'OidcMfaBack' })}
       </Button>
@@ -301,7 +305,7 @@ const MfaStep = ({ data, apis, submit, loading, footerNode, onSwitchTenant }) =>
   }, []);
 
   if (mfa.phoneMissing) {
-    return <MfaPhoneMissing apis={apis} submit={submit} loading={loading} />;
+    return <MfaPhoneMissing apis={apis} submit={submit} loading={loading} isMember={!!data.params?.loginProvider} />;
   }
 
   const verify = async (value = code) => {
@@ -388,11 +392,20 @@ const InteractionInner = createWithRemoteLoader({
   const stepProps = { data, apis, submit, loading, footerNode: pinFooter ? footerNode : null };
   // 本系统自己登录：不提示「登录到 xx」，也不提供取消（取消只对其它 client / 子项目跳转过来有意义）
   const isSelfClient = !!data.client?.clientId && data.client.clientId === oidc?.config?.clientId;
+  const thirdLoginEnabled = isSelfClient && !!oidc.config.thirdLogin && !!oidc.loginWithThirdLogin;
   const goPickTenant = () => setPickingTenant(true);
   const loginOtherAccount = () => resumeLogin(oidc);
 
   const content = (() => {
     if (promptName === 'login') {
+      if (thirdLoginEnabled && data.params?.loginProvider) {
+        return <ThirdLoginStep data={data} apis={apis} uid={uid} oidc={oidc} />;
+      }
+      // 上次从第三方进入、现在登录已过期：从原渠道重新登录，不落到密码表单
+      const channel = thirdLoginEnabled ? oidc.thirdLogin.getChannel() : null;
+      if (channel) {
+        return <ThirdLoginEntry oidc={oidc} channel={channel} />;
+      }
       return (
         <LoginStep
           {...stepProps}
@@ -401,6 +414,7 @@ const InteractionInner = createWithRemoteLoader({
           forgetUrl={forgetUrl}
           title={loginTitle}
           isSelfClient={isSelfClient}
+          onLogin={isSelfClient ? () => oidc.thirdLogin?.clear() : null}
         />
       );
     }

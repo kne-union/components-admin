@@ -8,9 +8,10 @@ import { useIntl } from '@kne/react-intl';
 import { getSourceIcon, getSourceLabel, SOURCE_TAG_CLASS } from './constants';
 
 const AfterTenantLoginLayout = createWithRemoteLoader({
-  modules: ['components-admin:Authenticate@MainLayout', 'components-admin:UserTool']
+  modules: ['components-admin:Authenticate@MainLayout', 'components-admin:UserTool', 'components-core:Global@usePreset']
 })(({ remoteModules, navigation, switchTenantPath, children, ...props }) => {
-  const [MainLayout, UserTool] = remoteModules;
+  const [MainLayout, UserTool, usePreset] = remoteModules;
+  const { oidc } = usePreset();
   const { formatMessage } = useIntl();
   const navigate = useNavigate();
   return (
@@ -39,15 +40,17 @@ const AfterTenantLoginLayout = createWithRemoteLoader({
                         label: (
                           <Flex justify="space-between" flex={1} gap={8}>
                             <span key="name">{company.name}</span>
-                            <Button
-                              key="btn"
-                              type="link"
-                              className="btn-no-padding"
-                              onClick={() => {
-                                navigate(switchTenantPath);
-                              }}>
-                              {formatMessage({ id: 'SwitchTenant' })}
-                            </Button>
+                            {!oidc?.isMember?.() && (
+                              <Button
+                                key="btn"
+                                type="link"
+                                className="btn-no-padding"
+                                onClick={() => {
+                                  navigate(switchTenantPath);
+                                }}>
+                                {formatMessage({ id: 'SwitchTenant' })}
+                              </Button>
+                            )}
                           </Flex>
                         ),
                         iconType: 'gongsi'

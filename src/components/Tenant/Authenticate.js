@@ -126,7 +126,8 @@ const TenantUnavailable = createWithRemoteLoader({
       </Flex>
     </Result>
   );
-  if (!apis.tenant.availableList) {
+  // 第三方登录的租户用户锁定在一个租户，没有可切换的列表
+  if (!apis.tenant.availableList || oidc?.isMember?.()) {
     return renderFailed();
   }
   return (

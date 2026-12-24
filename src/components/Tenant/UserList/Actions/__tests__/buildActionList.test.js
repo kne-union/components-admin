@@ -46,6 +46,13 @@ describe('Tenant UserList Actions/buildActionList 重置二次验证', () => {
     expect(reset.hidden).toBeFalsy();
   });
 
+  test('没有平台账号但能用第三方渠道登录时显示重置验证', () => {
+    const apis = { ...baseProps.apis, resetMfa: { url: '/x', method: 'POST' } };
+    const isHidden = data => buildActionList({ ...baseProps, apis, data }).find(item => item.children === 'ResetMfa').hidden;
+    expect(isHidden({ id: 1, userId: null, syncSource: 'wecom' })).toBeFalsy();
+    expect(isHidden({ id: 1, userId: null, options: { thirdLogin: { dingtalk: { sourceId: 's1' } } } })).toBeFalsy();
+  });
+
   test('无 resetMfa 或未绑定账号时隐藏', () => {
     expect(buildActionList(baseProps).find(item => item.children === 'ResetMfa').hidden).toBeTruthy();
     expect(

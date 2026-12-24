@@ -1,9 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Fetch from '@kne/react-fetch';
 import { useSearchParams } from 'react-router-dom';
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import { Spin, Typography } from 'antd';
+import { removeToken } from '@kne/token-storage';
 import withLocale from '../withLocale';
+import { resolveReturnTo } from '../../Oidc/thirdLoginStore';
 import { withPublicUrl } from '../../../utils/publicUrl';
 import { usePlatformShell, ThirdLoginLoading, ThirdLoginError, ThirdLoginPanel } from './shared';
 import style from './style.module.scss';
@@ -57,11 +59,50 @@ const ThirdLoginContent = createWithRemoteLoader({
   );
 });
 
+/** 北森签名参数原样交给服务端核实，入口自身的参数不混入 */
+const getBeisenParams = searchParams => {
+  const { platform, tenantId, redirect, bindToken, targetId, ...params } = Object.fromEntries(searchParams.entries());
+  return params;
+};
+
+const OidcThirdLogin = ({ oidc, platform, tenantId, searchParams }) => {
+  const { formatMessage, title, logo } = usePlatformShell(platform);
+  const startedRef = useRef(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (startedRef.current) {
+      return;
+    }
+    startedRef.current = true;
+    // 服务端优先识别旧令牌，不清掉会继续使用上一次的身份
+    removeToken('X-Third-Login-Token');
+    oidc.loginWithThirdLogin({
+      platform,
+      tenantId,
+      targetId: searchParams.get('targetId') || undefined,
+      bindToken: searchParams.get('bindToken') || undefined,
+      params: platform === 'beisen' ? getBeisenParams(searchParams) : undefined,
+      returnTo: resolveReturnTo(searchParams.get('redirect'), withPublicUrl('/tenant'))
+    }).catch(e => {
+      console.error(e);
+      setFailed(true);
+    });
+  }, [oidc, platform, tenantId, searchParams]);
+
+  if (failed) {
+    return <ThirdLoginError title={title} logo={logo} message={formatMessage({ id: 'ThirdLoginAuthFailed' })} tip={formatMessage({ id: 'ContactAdmin' })} />;
+  }
+
+  return <ThirdLoginLoading title={title} logo={logo} tip={formatMessage({ id: 'ThirdLoginAuthenticating' })} />;
+};
+
 const ThirdLogin = createWithRemoteLoader({
   modules: ['components-core:Global@usePreset']
 })(({ remoteModules }) => {
   const [usePreset] = remoteModules;
-  const { apis } = usePreset();
+  const { apis, oidc } = usePreset();
+  const useOidc = !!oidc?.config?.thirdLogin;
   const [searchParams] = useSearchParams();
   const platform = searchParams.get('platform');
   const tenantId = searchParams.get('tenantId');
@@ -73,11 +114,11 @@ const ThirdLogin = createWithRemoteLoader({
 
   // 北森免登：入口 URL 已带 userId/timestamp/sign，直接跳结果页换票，不请求 auth_url
   useEffect(() => {
-    if (platform !== 'beisen' || !tenantId) {
+    if (useOidc || platform !== 'beisen' || !tenantId) {
       return;
     }
     window.location.href = `${withPublicUrl('/third-login-result')}${queryString ? `?${queryString}` : ''}`;
-  }, [platform, tenantId, queryString]);
+  }, [useOidc, platform, tenantId, queryString]);
 
   if (!platform || !tenantId) {
     return (
@@ -88,6 +129,10 @@ const ThirdLogin = createWithRemoteLoader({
         tip={formatMessage({ id: 'ContactAdmin' })}
       />
     );
+  }
+
+  if (useOidc) {
+    return <OidcThirdLogin oidc={oidc} platform={platform} tenantId={tenantId} searchParams={searchParams} />;
   }
 
   if (platform === 'beisen') {

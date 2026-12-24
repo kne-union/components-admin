@@ -111,6 +111,8 @@ const locale = {
   ThirdLoginAuthSuccess: '授权登录成功',
   ThirdLoginAuthFailed: '授权登录失败',
   ThirdLoginParamsMissing: '登录参数缺失，请检查链接是否正确',
+  ThirdLoginRetry: '重新登录',
+  ThirdLoginSessionLost: '登录会话已失效，请重新登录',
 
   // AfterTenantLoginLayout
   SwitchTenant: '切换租户',

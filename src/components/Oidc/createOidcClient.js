@@ -3,11 +3,13 @@ import { loadKeyPair, removeKeyPair, createProof, decodeJwtPayload } from './dpo
 import { getPublicBasePath } from '../../utils/publicUrl';
 import { registerOidcClient } from '../../utils/accountLogout';
 import AUTH_ACTION_CODES from './authActionCodes';
+import createThirdLoginStore, { isMemberSubject } from './thirdLoginStore';
 
 const SILENT_LOGIN_ERRORS = ['login_required', 'interaction_required', 'consent_required', 'account_selection_required'];
 const RELOGIN_GUARD_MS = 10 * 1000;
 const STEP_UP_GUARD_MS = 30 * 1000;
-const AUTH_FLOW_PATHS = ['/oidc-callback', '/oidc-interaction'];
+const THIRD_RELOGIN_MAX_MS = 10 * 60 * 1000;
+const AUTH_FLOW_PATHS = ['/oidc-callback', '/oidc-interaction', '/third-login', '/third-login-result'];
 /** 未登录可访问的账号页：401 时不要自动 login()，否则注册/找回会被打回交互登录页 */
 const PUBLIC_ACCOUNT_PATH_RE = /\/account\/(register|forget|reset-password)(\/|$)/;
 
@@ -42,6 +44,7 @@ const createOidcClient = options => {
       dpop: false,
       storageKey: null,
       refreshSkew: 30,
+      thirdLogin: false,
       extraParams: {}
     },
     options
@@ -60,6 +63,7 @@ const createOidcClient = options => {
   const txKey = `${storagePrefix}:tx`;
   const reloginKey = `${storagePrefix}:relogin-at`;
   const stepUpKey = `${storagePrefix}:step-up`;
+  const thirdLogin = createThirdLoginStore(storagePrefix);
   const dpopKeyName = `${config.storageKey || 'kne-oidc'}:${config.clientId}`;
 
   const claimTenantId = () => {
@@ -283,6 +287,10 @@ const createOidcClient = options => {
       )
     );
     saveTokens(result);
+    // 第三方登录往返渠道可能超过 RELOGIN_GUARD_MS，从换到新令牌起算，否则新令牌仍 401 时会反复跳转
+    if (isMember() && Date.now() - Number(window.sessionStorage.getItem(reloginKey) || 0) < THIRD_RELOGIN_MAX_MS) {
+      window.sessionStorage.setItem(reloginKey, String(Date.now()));
+    }
     if (tx.stepUp) {
       window.sessionStorage.setItem(stepUpKey, JSON.stringify({ action: tx.stepUp, returnedAt: Date.now() }));
     }
@@ -363,8 +371,8 @@ const createOidcClient = options => {
   /**
    * 401 统一跳转登录页，不把 JSON 报错留给用户：
    * - 首次：清令牌并重新发起登录（IdP 会话有效则静默换新令牌）
-   * - 短时间内再次 401：说明换来的令牌仍无效，退出 IdP 会话后回到登录页，由用户重新登录
-   * - 登录流程页（回调 / 交互）自身的 401 不处理，避免打断正在进行的登录，仅屏蔽报错
+   * - 短时间内再次 401：说明换来的令牌仍无效，退出 IdP 会话后回到登录页，由用户重新登录；第三方登录的租户用户改为展示错误
+   * - 登录流程页（回调 / 交互 / 第三方登录）自身的 401 不处理，避免打断正在进行的登录，仅屏蔽报错
    */
   const relogin = () => {
     if (unauthorizedHandled || isAuthFlowOrPublicAccountPath()) {
@@ -374,6 +382,11 @@ const createOidcClient = options => {
     const last = Number(window.sessionStorage.getItem(reloginKey) || 0);
     window.sessionStorage.setItem(reloginKey, String(Date.now()));
     if (Date.now() - last < RELOGIN_GUARD_MS) {
+      // 租户用户身份没有密码可输，退出只会停在账号登录页，改为展示错误
+      if (isMember()) {
+        setAuthError({ action: 'unauthorized' });
+        return true;
+      }
       logout();
       return true;
     }
@@ -445,6 +458,7 @@ const createOidcClient = options => {
   const logout = async ({ returnTo } = {}) => {
     const idToken = tokenSet?.idToken;
     loggingOut = true;
+    thirdLogin.clear();
     setTokenSet(null);
     if (config.dpop) {
       dpopHandle = null;
@@ -478,9 +492,30 @@ const createOidcClient = options => {
     return login({ returnTo, prompt: 'login' });
   };
 
+  /** 以第三方渠道登录：记住渠道供过期后重新登录，北森签名（params）与绑定 token 只在本次会话内暂存 */
+  const loginWithThirdLogin = ({ platform, tenantId, targetId, bindToken, params, returnTo }) => {
+    thirdLogin.setChannel({ platform, tenantId, targetId });
+    if (bindToken || params) {
+      thirdLogin.setHandoff({ platform, tenantId, bindToken, params });
+    } else {
+      thirdLogin.clearHandoff();
+    }
+    loggingOut = false;
+    authError = null;
+    // 换身份登录，不能沿用旧身份的 refresh token
+    setTokenSet(null);
+    return login({ returnTo: returnTo || '/', tenantId, params: { login_provider: platform, login_target: targetId } });
+  };
+
+  /** 未完成的登录原本要回到的页面 */
+  const getPendingReturnTo = () => readJson(window.sessionStorage, txKey)?.returnTo || null;
+
   const switchTenant = (tenantId, { returnTo } = {}) => login({ prompt: 'none', tenantId, returnTo });
 
   const getClaims = () => (tokenSet?.accessToken ? decodeJwtPayload(tokenSet.accessToken) : null);
+
+  /** 当前令牌是否为第三方登录的租户用户身份（没有平台账号） */
+  const isMember = () => isMemberSubject(getClaims()?.sub);
 
   const getIdTokenClaims = () => (tokenSet?.idToken ? decodeJwtPayload(tokenSet.idToken) : null);
 
@@ -503,6 +538,10 @@ const createOidcClient = options => {
     discover,
     login,
     restartLogin,
+    loginWithThirdLogin,
+    thirdLogin,
+    isMember,
+    getPendingReturnTo,
     handleCallback,
     refresh,
     logout,

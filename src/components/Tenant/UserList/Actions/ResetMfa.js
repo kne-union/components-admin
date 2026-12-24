@@ -19,7 +19,8 @@ const ResetMfa = createWithRemoteLoader({
       onClick={async () => {
         const { data: resData } = await ajax(
           merge({}, apis.resetMfa, {
-            data: { userId: data.userId }
+            // 账号登录与第三方登录是两份验证，一并重置；没有绑定账号时只有后者
+            data: Object.assign({ tenantUserId: data.id }, data.userId ? { userId: data.userId } : {})
           })
         );
         if (resData.code !== 0) {

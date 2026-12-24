@@ -4,7 +4,7 @@ import Invite from './Invite';
 import Remove from './Remove';
 import ResetMfa from './ResetMfa';
 import BindThirdLogin from './BindThirdLogin';
-import { listRemovableThirdLoginBindings } from '../listThirdLoginBindings';
+import { listThirdLoginBindings, listRemovableThirdLoginBindings } from '../listThirdLoginBindings';
 
 /**
  * 生成租户用户操作列的动作数组（纯函数，不做渲染）
@@ -12,6 +12,7 @@ import { listRemovableThirdLoginBindings } from '../listThirdLoginBindings';
  */
 const buildActionList = ({ formatMessage, apis, data, className, ...props }) => {
   const removableBindings = listRemovableThirdLoginBindings(data?.options, data?.syncSource);
+  const canLogin = !!data?.userId || !!data?.syncSource || listThirdLoginBindings(data?.options).length > 0;
   const canThirdLogin = apis.thirdLoginBindToken && apis.thirdLoginConfig;
   // className 须落到每个按钮：options 渲染器会把 options-btn 透传到列配置这一层
   const itemProps = {
@@ -39,8 +40,8 @@ const buildActionList = ({ formatMessage, apis, data, className, ...props }) => 
       ...itemProps,
       children: formatMessage({ id: 'ResetMfa' }),
       buttonComponent: ResetMfa,
-      // 租户 MFA 开启且用户已绑定账号时才展示；只清租户通过态，不解绑应用级凭证
-      hidden: !apis.resetMfa || !data?.userId,
+      // 租户 MFA 开启且用户能登录（已绑定账号或第三方渠道）时才展示；只清租户通过态，不解绑应用级凭证
+      hidden: !apis.resetMfa || !canLogin,
       message: formatMessage({ id: 'ResetMfaConfirm' }),
       isDelete: false
     },

@@ -333,6 +333,74 @@ describe('createOidcClient', () => {
     expect(window.localStorage.getItem('kne-oidc:hr-portal:token')).toBeNull();
   });
 
+  describe('third login', () => {
+    const memberToken = jwt({ sub: 'tenant-user:t1:u1', 'https://hr.example.com/tenant_id': 't1' });
+    const channelKey = 'kne-oidc:hr-portal:third-login-channel';
+
+    test('loginWithThirdLogin carries the channel and drops the previous identity', async () => {
+      window.localStorage.setItem(
+        'kne-oidc:hr-portal:token',
+        JSON.stringify({ accessToken: 'old', refreshToken: 'rt-old', expiresAt: Date.now() + 600000 })
+      );
+      const client = createClient({ thirdLogin: true });
+      client.loginWithThirdLogin({ platform: 'wecom', tenantId: 't1', targetId: 'x1', returnTo: '/' });
+      await flush();
+      const params = new URL(assign.mock.calls[0][0]).searchParams;
+      expect(params.get('login_provider')).toBe('wecom');
+      expect(params.get('tenant_id')).toBe('t1');
+      expect(params.get('login_target')).toBe('x1');
+      expect(client.getTokenSet()).toBeNull();
+      expect(client.getPendingReturnTo()).toBe('/');
+      expect(client.thirdLogin.getChannel()).toEqual({ platform: 'wecom', tenantId: 't1', targetId: 'x1' });
+    });
+
+    test('beisen signature and bind token never enter the authorization url or localStorage', async () => {
+      const client = createClient({ thirdLogin: true });
+      client.loginWithThirdLogin({
+        platform: 'beisen',
+        tenantId: 't1',
+        bindToken: 'bind-1',
+        params: { userId: '1', sign: 'secret-sign' },
+        returnTo: '/'
+      });
+      await flush();
+      expect(assign.mock.calls[0][0]).not.toMatch(/secret-sign|bind-1/);
+      expect(JSON.stringify({ ...window.localStorage })).not.toMatch(/secret-sign|bind-1/);
+      expect(client.thirdLogin.getHandoff({ platform: 'beisen', tenantId: 't1' }).params.sign).toBe('secret-sign');
+      expect(client.thirdLogin.getHandoff({ platform: 'beisen', tenantId: 't2' })).toBeNull();
+    });
+
+    test('second 401 for a member shows the error instead of logging out', async () => {
+      window.localStorage.setItem('kne-oidc:hr-portal:token', JSON.stringify({ accessToken: memberToken, expiresAt: Date.now() + 600000 }));
+      window.sessionStorage.setItem('kne-oidc:hr-portal:relogin-at', String(Date.now()));
+      const client = createClient({ thirdLogin: true });
+      expect(client.isMember()).toBe(true);
+      const interceptors = { request: { use: jest.fn() }, response: { use: jest.fn() } };
+      client.registerInterceptors(interceptors);
+      interceptors.response.use.mock.calls[0][0]({ status: 401, data: {} });
+      await flush();
+      expect(assign).not.toHaveBeenCalled();
+      expect(client.getAuthError()).toEqual({ action: 'unauthorized' });
+    });
+
+    test('guard restarts when a slow third login returns', async () => {
+      const client = createClient({ thirdLogin: true });
+      client.loginWithThirdLogin({ platform: 'wecom', tenantId: 't1', returnTo: '/' });
+      await flush();
+      const old = Date.now() - 60 * 1000;
+      window.sessionStorage.setItem('kne-oidc:hr-portal:relogin-at', String(old));
+      oauth.processAuthorizationCodeResponse.mockImplementation(async () => ({ access_token: memberToken, token_type: 'Bearer', expires_in: 600 }));
+      await expect(client.handleCallback('https://app.test/oidc-callback?code=abc&state=state-1')).resolves.toEqual({ returnTo: '/' });
+      expect(Number(window.sessionStorage.getItem('kne-oidc:hr-portal:relogin-at'))).toBeGreaterThan(old);
+    });
+
+    test('logout forgets the channel', async () => {
+      window.localStorage.setItem(channelKey, JSON.stringify({ platform: 'wecom', tenantId: 't1' }));
+      await createClient({ thirdLogin: true }).logout();
+      expect(window.localStorage.getItem(channelKey)).toBeNull();
+    });
+  });
+
   test('401 on the oidc callback page neither re-logins nor shows the error', async () => {
     setLocation('https://app.test/oidc-callback?code=abc');
     const onResponse = registerUnauthorizedHandler();

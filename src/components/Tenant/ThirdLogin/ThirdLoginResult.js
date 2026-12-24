@@ -5,6 +5,7 @@ import Fetch from '@kne/react-fetch';
 import { setToken } from '@kne/token-storage';
 import { Spin, Typography } from 'antd';
 import withLocale from '../withLocale';
+import { resolveReturnTo } from '../../Oidc/thirdLoginStore';
 import { withPublicUrl } from '../../../utils/publicUrl';
 import { usePlatformShell, ThirdLoginLoading, ThirdLoginError, ThirdLoginPanel } from './shared';
 import style from './style.module.scss';
@@ -82,11 +83,19 @@ const ThirdLoginResultContent = createWithRemoteLoader({
   );
 });
 
+const OidcThirdLoginRedirect = ({ url, children }) => {
+  useEffect(() => {
+    window.location.assign(url);
+  }, [url]);
+  return children;
+};
+
 const ThirdLoginResult = createWithRemoteLoader({
   modules: ['components-core:Global@usePreset']
 })(({ remoteModules }) => {
   const [usePreset] = remoteModules;
-  const { apis } = usePreset();
+  const { apis, oidc } = usePreset();
+  const useOidc = !!oidc?.config?.thirdLogin;
   const [searchParams] = useSearchParams();
   const params = Object.fromEntries(searchParams.entries());
   // message 为中间页状态文案，不参与业务接口；钉钉 URL 上的 code 为状态码（如 200），真实 auth code 由 JSAPI 获取
@@ -106,16 +115,43 @@ const ThirdLoginResult = createWithRemoteLoader({
   }
 
   const loading = <ThirdLoginLoading title={title} logo={logo} tip={formatMessage({ id: 'ThirdLoginResultProcessing' })} />;
+  const retry = () =>
+    oidc.loginWithThirdLogin({
+      platform,
+      tenantId: others.tenantId,
+      targetId: others.targetId,
+      bindToken: others.bindToken,
+      returnTo: oidc.getPendingReturnTo() || resolveReturnTo(others.redirect, withPublicUrl('/tenant'))
+    });
   const error = error => (
     <ThirdLoginError
       title={title}
       logo={logo}
       message={error || formatMessage({ id: 'ThirdLoginAuthFailed' })}
       tip={formatMessage({ id: 'ContactAdmin' })}
+      {...(useOidc && platform !== 'beisen' ? { actionText: formatMessage({ id: 'ThirdLoginRetry' }), onAction: retry } : {})}
     />
   );
 
-  const renderResult = props => (
+  const uid = useOidc ? oidc.thirdLogin.resolveUid({ redirect: others.redirect, platform, tenantId: others.tenantId }) : null;
+
+  // 找不到对应的登录会话（会话存储被清、回调链接被重复打开）：code 已无法使用，只能重新发起
+  if (useOidc && !uid) {
+    return error(formatMessage({ id: 'ThirdLoginSessionLost' }));
+  }
+
+  const renderOidcResult = props => (
+    <Fetch
+      {...Object.assign({}, apis.oidc.interaction.thirdLoginComplete, { showError: false })}
+      urlParams={{ uid }}
+      data={props}
+      loading={loading}
+      error={error}
+      render={({ data }) => <OidcThirdLoginRedirect url={data.redirectTo}>{loading}</OidcThirdLoginRedirect>}
+    />
+  );
+
+  const renderLegacyResult = props => (
     <Fetch
       {...Object.assign({}, apis.tenant.thirdLoginResult, {
         data: Object.assign({}, props)
@@ -125,6 +161,8 @@ const ThirdLoginResult = createWithRemoteLoader({
       render={({ data }) => <ThirdLoginResultContent data={data} />}
     />
   );
+
+  const renderResult = useOidc ? renderOidcResult : renderLegacyResult;
 
   if (platform === 'dingtalk') {
     return (

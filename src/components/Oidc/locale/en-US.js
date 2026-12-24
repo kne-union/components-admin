@@ -84,6 +84,18 @@ const locale = {
   OidcStepUpFailed: 'Verification could not be completed',
   OidcTenantSelectFailed: 'Unable to enter a tenant',
   OidcStepUpFailedDesc: 'You verified again but still cannot access this page. Go back to sign in to switch accounts, and contact your administrator if the problem persists.',
+  // ThirdLogin
+  OidcMfaMemberPhoneMissingDesc: 'This tenant requires SMS verification. Ask your administrator to add your phone number, then sign in again',
+  OidcUnauthorized: 'Your sign-in was not accepted',
+  OidcUnauthorizedDesc: 'You signed in again but still cannot access this page. Please contact your administrator.',
+  OidcThirdLoginProcessing: 'Signing you in…',
+  OidcThirdLoginExpired: 'Your sign-in has expired',
+  OidcThirdLoginExpiredDesc: 'Open this page in {platform}, or sign in with {platform} again',
+  OidcThirdLoginReenter: 'Go back to {platform} and open the app from there',
+  OidcThirdLoginRetry: 'Sign in with {platform}',
+  OidcThirdLoginFailed: 'Sign-in failed',
+  OidcThirdLoginFailedDesc: 'Sign in with {platform} again, and contact your administrator if the problem persists',
+  OidcUseAccountLogin: 'Sign in with an account',
   // TenantSwitch
   OidcSwitchTenant: 'Switch to another tenant',
   OidcSwitchingTenant: 'Switching tenant…',

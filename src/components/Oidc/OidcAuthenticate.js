@@ -12,6 +12,8 @@ import style from './style.module.scss';
 
 const defaultLeftInner = <LoginIllustration type="workforce" />;
 
+const AUTH_ERROR_TITLES = { tenantSelect: 'OidcTenantSelectFailed', unauthorized: 'OidcUnauthorized' };
+
 const OidcAuthenticate = withOidcClient(
   withLocale(({ client, loginParams, systemName, systemLogo, loginLeftInner = defaultLeftInner, children }) => {
     const { formatMessage } = useIntl();
@@ -43,11 +45,11 @@ const OidcAuthenticate = withOidcClient(
             <ResultPanel
               icon={<FailedIcon />}
               danger
-              title={formatMessage({ id: authError.action === 'tenantSelect' ? 'OidcTenantSelectFailed' : 'OidcStepUpFailed' })}
+              title={formatMessage({ id: AUTH_ERROR_TITLES[authError.action] || 'OidcStepUpFailed' })}
               description={
                 <>
                   {authError.message && <div>{authError.message}</div>}
-                  <div>{formatMessage({ id: 'OidcStepUpFailedDesc' })}</div>
+                  <div>{formatMessage({ id: authError.action === 'unauthorized' ? 'OidcUnauthorizedDesc' : 'OidcStepUpFailedDesc' })}</div>
                 </>
               }
               actionText={formatMessage({ id: 'OidcBackToLogin' })}

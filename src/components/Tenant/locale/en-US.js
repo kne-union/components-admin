@@ -111,6 +111,8 @@ const locale = {
   ThirdLoginAuthSuccess: 'Authorization successful',
   ThirdLoginAuthFailed: 'Authorization failed',
   ThirdLoginParamsMissing: 'Login parameters are missing. Please check the link.',
+  ThirdLoginRetry: 'Sign in again',
+  ThirdLoginSessionLost: 'Your sign-in session has expired. Please sign in again',
 
   // AfterTenantLoginLayout
   SwitchTenant: 'Switch Tenant',
