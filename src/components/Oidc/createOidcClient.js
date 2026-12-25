@@ -4,6 +4,7 @@ import { getPublicBasePath } from '../../utils/publicUrl';
 import { registerOidcClient } from '../../utils/accountLogout';
 import AUTH_ACTION_CODES from './authActionCodes';
 import createThirdLoginStore, { isMemberSubject } from './thirdLoginStore';
+import { followAuthorization } from './authorizationFetch';
 
 const SILENT_LOGIN_ERRORS = ['login_required', 'interaction_required', 'consent_required', 'account_selection_required'];
 const RELOGIN_GUARD_MS = 10 * 1000;
@@ -175,7 +176,12 @@ const createOidcClient = options => {
   };
 
   const tokenRequestOptions = async () =>
-    Object.assign({}, requestOptions, config.resource ? { additionalParameters: { resource: config.resource } } : {}, config.dpop ? { DPoP: await getDPoP() } : {});
+    Object.assign(
+      {},
+      requestOptions,
+      config.resource ? { additionalParameters: { resource: config.resource } } : {},
+      config.dpop ? { DPoP: await getDPoP() } : {}
+    );
 
   const withNonceRetry = async fn => {
     try {
@@ -205,25 +211,9 @@ const createOidcClient = options => {
   // 退出时清 token 会通知 OidcAuthenticate 发起登录；若登录跳转晚于 end_session 跳转，IdP 会话仍在会直接签发新 token
   let loggingOut = false;
 
-  const login = async ({ returnTo, prompt, tenantId, loginHint, params, stepUp } = {}) => {
-    if (loggingOut) {
-      return new Promise(() => {});
-    }
-    // 仅未登录：打开短链邀请先去注册页。已登录（如加入后 switchTenant）仍在 /join-tenant?invite= 时不得劫持
-    const current = new URL(window.location.href);
-    const alreadyAuthed = !!tokenSet && (!isExpiring(tokenSet) || !!tokenSet.refreshToken);
-    if (!alreadyAuthed && current.pathname.endsWith('/join-tenant') && current.searchParams.get('invite')) {
-      const register = new URL(`${appBase}/account/register`);
-      register.searchParams.set('scene', 'join');
-      register.searchParams.set('referer', `${current.pathname}${current.search}`);
-      const language = current.searchParams.get('language');
-      if (language) {
-        register.searchParams.set('language', language);
-      }
-      register.searchParams.set('invite', current.searchParams.get('invite'));
-      window.location.assign(register.toString());
-      return new Promise(() => {});
-    }
+  const canFetchAuthorization = () => issuerUrl.origin === origin;
+
+  const rememberAuthorization = async ({ returnTo, prompt, tenantId, loginHint, params, stepUp } = {}) => {
     const as = await discover();
     const codeVerifier = oauth.generateRandomCodeVerifier();
     const state = oauth.generateRandomState();
@@ -255,8 +245,33 @@ const createOidcClient = options => {
         url.searchParams.set(key, value);
       }
     });
-    window.sessionStorage.setItem(txKey, JSON.stringify({ state, nonce, codeVerifier, prompt, tenantId, stepUp, returnTo: returnTo || currentLocation() }));
-    window.location.assign(url.toString());
+    window.sessionStorage.setItem(
+      txKey,
+      JSON.stringify({ state, nonce, codeVerifier, prompt, tenantId, stepUp, returnTo: returnTo || currentLocation() })
+    );
+    return url.toString();
+  };
+
+  const login = async ({ returnTo, prompt, tenantId, loginHint, params, stepUp } = {}) => {
+    if (loggingOut) {
+      return new Promise(() => {});
+    }
+    // 仅未登录：打开短链邀请先去注册页。已登录（如加入后 switchTenant）仍在 /join-tenant?invite= 时不得劫持
+    const current = new URL(window.location.href);
+    const alreadyAuthed = !!tokenSet && (!isExpiring(tokenSet) || !!tokenSet.refreshToken);
+    if (!alreadyAuthed && current.pathname.endsWith('/join-tenant') && current.searchParams.get('invite')) {
+      const register = new URL(`${appBase}/account/register`);
+      register.searchParams.set('scene', 'join');
+      register.searchParams.set('referer', `${current.pathname}${current.search}`);
+      const language = current.searchParams.get('language');
+      if (language) {
+        register.searchParams.set('language', language);
+      }
+      register.searchParams.set('invite', current.searchParams.get('invite'));
+      window.location.assign(register.toString());
+      return new Promise(() => {});
+    }
+    window.location.assign(await rememberAuthorization({ returnTo, prompt, tenantId, loginHint, params, stepUp }));
     return new Promise(() => {});
   };
 
@@ -314,7 +329,11 @@ const createOidcClient = options => {
         const requestOptionsWithDPoP = await tokenRequestOptions();
         try {
           const result = await withNonceRetry(async () =>
-            oauth.processRefreshTokenResponse(as, client, await oauth.refreshTokenGrantRequest(as, client, clientAuth, tokenSet.refreshToken, requestOptionsWithDPoP))
+            oauth.processRefreshTokenResponse(
+              as,
+              client,
+              await oauth.refreshTokenGrantRequest(as, client, clientAuth, tokenSet.refreshToken, requestOptionsWithDPoP)
+            )
           );
           saveTokens(result);
           return tokenSet;
@@ -507,6 +526,36 @@ const createOidcClient = options => {
     return login({ returnTo: returnTo || '/', tenantId, params: { login_provider: platform, login_target: targetId } });
   };
 
+  /**
+   * 第三方登录改为后台发起授权：同源时用 fetch 走到交互步骤，页面不跳转。
+   * 登录服务不同源时仍整页跳转，返回 { type: 'redirected' }。
+   */
+  const beginThirdLogin = async ({ platform, tenantId, targetId, bindToken, params, returnTo }) => {
+    thirdLogin.setChannel({ platform, tenantId, targetId });
+    if (bindToken || params) {
+      thirdLogin.setHandoff({ platform, tenantId, bindToken, params });
+    } else {
+      thirdLogin.clearHandoff();
+    }
+    loggingOut = false;
+    authError = null;
+    setTokenSet(null);
+    if (!canFetchAuthorization()) {
+      await login({ returnTo: returnTo || '/', tenantId, params: { login_provider: platform, login_target: targetId } });
+      return { type: 'redirected' };
+    }
+    const step = await followAuthorization(
+      await rememberAuthorization({ returnTo: returnTo || '/', tenantId, params: { login_provider: platform, login_target: targetId } })
+    );
+    if (step.type === 'interaction') {
+      thirdLogin.setPending({ platform, tenantId, uid: step.uid });
+    }
+    return step;
+  };
+
+  /** 交互提交后继续授权。回调地址交给 handleCallback，仍需用户操作的步骤交回页面展示 */
+  const continueAuthorization = redirectTo => followAuthorization(new URL(redirectTo, `${origin}/`).href);
+
   /** 未完成的登录原本要回到的页面 */
   const getPendingReturnTo = () => readJson(window.sessionStorage, txKey)?.returnTo || null;
 
@@ -539,6 +588,9 @@ const createOidcClient = options => {
     login,
     restartLogin,
     loginWithThirdLogin,
+    beginThirdLogin,
+    continueAuthorization,
+    canFetchAuthorization,
     thirdLogin,
     isMember,
     getPendingReturnTo,
