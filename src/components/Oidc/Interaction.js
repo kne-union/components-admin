@@ -70,7 +70,7 @@ const ExpiredRecovery = ({ title, description, actionText, oidc }) => {
   return <ResultPanel icon={<ExpiredIcon />} title={title} description={description} actionText={actionText} onAction={() => resumeLogin(oidc)} />;
 };
 
-const useInteractionSubmit = ({ ajax, uid, oidc }) => {
+const useInteractionSubmit = ({ ajax, uid, oidc, onRedirect }) => {
   const [loading, setLoading] = useState(false);
   const { message } = App.useApp();
   const submit = async (api, data, { redirect = true } = {}) => {
@@ -80,6 +80,10 @@ const useInteractionSubmit = ({ ajax, uid, oidc }) => {
       if (resData.code !== 0) {
         // 旧 uid / cookie 已失效：不要停在表单上重试，直接开新授权（用户无需清缓存）
         if (isInteractionSessionLost(resData)) {
+          if (onRedirect) {
+            onRedirect(null, resData);
+            return null;
+          }
           resumeLogin(oidc);
           return null;
         }
@@ -89,7 +93,11 @@ const useInteractionSubmit = ({ ajax, uid, oidc }) => {
         return null;
       }
       if (redirect && resData.data?.redirectTo) {
-        window.location.assign(resData.data.redirectTo);
+        if (onRedirect) {
+          onRedirect(resData.data.redirectTo);
+        } else {
+          window.location.assign(resData.data.redirectTo);
+        }
       }
       return resData.data;
     } finally {
@@ -376,12 +384,12 @@ const MfaStep = ({ data, apis, submit, loading, footerNode, onSwitchTenant }) =>
 
 const InteractionInner = createWithRemoteLoader({
   modules: ['components-core:Global@usePreset']
-})(({ remoteModules, uid, data, accountType, registerUrl, forgetUrl, loginTitle, children }) => {
+})(({ remoteModules, uid, data, accountType, registerUrl, forgetUrl, loginTitle, onRedirect, children }) => {
   const [usePreset] = remoteModules;
   const { ajax, apis: presetApis, oidc } = usePreset();
   const { formatMessage } = useIntl();
   const apis = presetApis.oidc.interaction;
-  const { loading, submit } = useInteractionSubmit({ ajax, uid, oidc });
+  const { loading, submit } = useInteractionSubmit({ ajax, uid, oidc, onRedirect });
   const promptName = data.prompt?.name;
   // MFA 页点「切换其他租户」时前端切到租户选择页（仍走 selectTenant API）
   const [pickingTenant, setPickingTenant] = useState(false);
@@ -484,7 +492,8 @@ const Interaction = createWithRemoteLoader({
       registerUrl,
       forgetUrl,
       loginTitle,
-      allowLanguageSwitch = true
+      allowLanguageSwitch = true,
+      onRedirect
     }) => {
       const [usePreset] = remoteModules;
       const { apis, oidc } = usePreset();
@@ -533,6 +542,7 @@ const Interaction = createWithRemoteLoader({
                   registerUrl={registerUrl}
                   forgetUrl={forgetUrl}
                   loginTitle={loginTitle}
+                  onRedirect={onRedirect}
                 >
                   {({ promptName, body, footer, fill }) => renderShell(resolveContentAlign(promptName), body, footer, fill)}
                 </InteractionInner>

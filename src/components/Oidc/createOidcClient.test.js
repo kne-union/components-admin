@@ -394,6 +394,34 @@ describe('createOidcClient', () => {
       expect(Number(window.sessionStorage.getItem('kne-oidc:hr-portal:relogin-at'))).toBeGreaterThan(old);
     });
 
+    test('beginThirdLogin follows authorization in the background when the issuer is same-origin', async () => {
+      const fetchImpl = jest.fn(async () => ({
+        url: 'https://app.test/oidc-interaction?uid=uid-1',
+        text: async () => '',
+        headers: { get: () => 'text/html' }
+      }));
+      const originalFetch = global.fetch;
+      global.fetch = fetchImpl;
+      oauth.processDiscoveryResponse.mockImplementation(async () => ({
+        issuer: 'https://app.test/oidc',
+        authorization_endpoint: 'https://app.test/oidc/auth',
+        token_endpoint: 'https://app.test/oidc/token'
+      }));
+      try {
+        const client = createClient({ thirdLogin: true, issuer: 'https://app.test/oidc' });
+        await expect(client.beginThirdLogin({ platform: 'wecom', tenantId: 't1', returnTo: '/tenant' })).resolves.toEqual({
+          type: 'interaction',
+          uid: 'uid-1'
+        });
+        expect(assign).not.toHaveBeenCalled();
+        expect(client.thirdLogin.resolveUid({ platform: 'wecom', tenantId: 't1' })).toBe('uid-1');
+        expect(client.getPendingReturnTo()).toBe('/tenant');
+        expect(new URL(fetchImpl.mock.calls[0][0]).searchParams.get('login_provider')).toBe('wecom');
+      } finally {
+        global.fetch = originalFetch;
+      }
+    });
+
     test('logout forgets the channel', async () => {
       window.localStorage.setItem(channelKey, JSON.stringify({ platform: 'wecom', tenantId: 't1' }));
       await createClient({ thirdLogin: true }).logout();
