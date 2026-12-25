@@ -181,6 +181,7 @@ IdP 登录交互页，路由路径需与 fastify-oidc 的 `interactionPage`（�
 | details | GET | `{oidcPrefix}/interaction/{uid}/details` |
 | login | POST | `{oidcPrefix}/interaction/{uid}/login` |
 | thirdLoginStart | POST | `{oidcPrefix}/interaction/{uid}/third-login/start`（body：`bindToken?`，返回渠道授权地址） |
+| thirdLoginRedirect | POST | `{oidcPrefix}/third-login/redirect`（body：`code`，把回调里的短码还原成 `/oidc-interaction?uid=`） |
 | thirdLoginComplete | POST | `{oidcPrefix}/interaction/{uid}/third-login/complete`（body：渠道回调参数） |
 | tenant | POST | `{oidcPrefix}/interaction/{uid}/tenant` |
 | mfaSend | POST | `{oidcPrefix}/interaction/{uid}/mfa/send` |
