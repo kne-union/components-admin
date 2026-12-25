@@ -1,2 +1,0 @@
-"use strict";(Array.isArray(globalThis.webpackChunk_components_admin_1_1_187)?globalThis.webpackChunk_components_admin_1_1_187:globalThis.webpackChunk_components_admin_1_1_187=[]).push([[1960],{251960(_,a,n){n.r(a),n.d(a,{default:()=>e,getApis:()=>s.A});var s=n(837125);let e=({children:_})=>_({getApis:s.A})}}]);
-//# sourceMappingURL=1960.c61fb8e3.chunk.js.map
