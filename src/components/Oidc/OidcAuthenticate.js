@@ -63,9 +63,7 @@ const OidcAuthenticate = withOidcClient(
     if (!authenticated) {
       return (
         <div className={style['full-loading']}>
-          <Spin size="large" tip={formatMessage({ id: 'OidcRedirecting' })}>
-            <div className={style['full-loading-placeholder']} />
-          </Spin>
+          <Spin size="large" tip={formatMessage({ id: 'OidcRedirecting' })} />
         </div>
       );
     }

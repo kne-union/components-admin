@@ -595,11 +595,6 @@
   min-height: 240px;
 }
 
-.full-loading-placeholder {
-  width: 200px;
-  height: 80px;
-}
-
 @include resp.mobile-container {
   .tenant-list {
     max-height: none;

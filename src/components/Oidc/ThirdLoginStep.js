@@ -19,9 +19,7 @@ const Loading = () => {
   const { formatMessage } = useIntl();
   return (
     <div className={style['callback-loading']}>
-      <Spin size="large" tip={formatMessage({ id: 'OidcThirdLoginProcessing' })}>
-        <div className={style['full-loading-placeholder']} />
-      </Spin>
+      <Spin size="large" tip={formatMessage({ id: 'OidcThirdLoginProcessing' })} />
     </div>
   );
 };

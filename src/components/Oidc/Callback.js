@@ -73,9 +73,7 @@ const Callback = withOidcClient(
             />
           ) : (
             <div className={style['callback-loading']}>
-              <Spin size="large" tip={formatMessage({ id: 'OidcCallbackLoading' })}>
-                <div className={style['full-loading-placeholder']} />
-              </Spin>
+              <Spin size="large" tip={formatMessage({ id: 'OidcCallbackLoading' })} />
             </div>
           )}
         </LoginOuterContainer>
