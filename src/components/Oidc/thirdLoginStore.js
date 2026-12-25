@@ -34,6 +34,9 @@ export const resolveReturnTo = (redirect, fallback) => {
   }
 };
 
+/** 渠道回调里的短码：不是路径，也不是被编码过的地址 */
+export const isShortThirdLoginRedirect = redirect => /^[A-Za-z0-9]{4,32}$/.test(String(redirect || ''));
+
 /** 渠道回调的 redirect 形如 /oidc-interaction?uid=xxx */
 const parseInteractionUid = redirect => {
   if (!redirect) {

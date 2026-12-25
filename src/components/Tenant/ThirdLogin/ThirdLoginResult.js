@@ -5,7 +5,7 @@ import Fetch from '@kne/react-fetch';
 import { setToken } from '@kne/token-storage';
 import { Spin, Typography } from 'antd';
 import withLocale from '../withLocale';
-import { resolveReturnTo } from '../../Oidc/thirdLoginStore';
+import { isShortThirdLoginRedirect, resolveReturnTo } from '../../Oidc/thirdLoginStore';
 import { withPublicUrl } from '../../../utils/publicUrl';
 import { usePlatformShell, ThirdLoginLoading, ThirdLoginError, ThirdLoginPanel } from './shared';
 import style from './style.module.scss';
@@ -121,7 +121,7 @@ const ThirdLoginResult = createWithRemoteLoader({
       tenantId: others.tenantId,
       targetId: others.targetId,
       bindToken: others.bindToken,
-      returnTo: oidc.getPendingReturnTo() || resolveReturnTo(others.redirect, withPublicUrl('/tenant'))
+      returnTo: oidc.getPendingReturnTo() || resolveReturnTo(isShortThirdLoginRedirect(others.redirect) ? null : others.redirect, withPublicUrl('/tenant'))
     });
   const error = error => (
     <ThirdLoginError
@@ -133,60 +133,77 @@ const ThirdLoginResult = createWithRemoteLoader({
     />
   );
 
-  const uid = useOidc ? oidc.thirdLogin.resolveUid({ redirect: others.redirect, platform, tenantId: others.tenantId }) : null;
+  const continueWithRedirect = redirect => {
+    const callback = Object.assign({}, others, redirect ? { redirect } : {});
+    const uid = useOidc ? oidc.thirdLogin.resolveUid({ redirect: callback.redirect, platform, tenantId: callback.tenantId }) : null;
 
-  // 找不到对应的登录会话（会话存储被清、回调链接被重复打开）：code 已无法使用，只能重新发起
-  if (useOidc && !uid) {
-    return error(formatMessage({ id: 'ThirdLoginSessionLost' }));
-  }
+    // 找不到对应的登录会话（会话存储被清、回调链接被重复打开）：code 已无法使用，只能重新发起
+    if (useOidc && !uid) {
+      return error(formatMessage({ id: 'ThirdLoginSessionLost' }));
+    }
 
-  const renderOidcResult = props => (
-    <Fetch
-      {...Object.assign({}, apis.oidc.interaction.thirdLoginComplete, { showError: false })}
-      urlParams={{ uid }}
-      data={props}
-      loading={loading}
-      error={error}
-      render={({ data }) => <OidcThirdLoginRedirect url={data.redirectTo}>{loading}</OidcThirdLoginRedirect>}
-    />
-  );
-
-  const renderLegacyResult = props => (
-    <Fetch
-      {...Object.assign({}, apis.tenant.thirdLoginResult, {
-        data: Object.assign({}, props)
-      })}
-      loading={loading}
-      error={error}
-      render={({ data }) => <ThirdLoginResultContent data={data} />}
-    />
-  );
-
-  const renderResult = useOidc ? renderOidcResult : renderLegacyResult;
-
-  if (platform === 'dingtalk') {
-    return (
+    const renderOidcResult = props => (
       <Fetch
-        data={others}
-        loader={({ data }) => {
-          return import('./dingTalkCode').then(({ default: dingTalkCode }) => {
-            return dingTalkCode({
-              corpId: decodeURIComponent(data.corpId),
-              clientId: decodeURIComponent(data.clientId)
-            });
-          });
-        }}
+        {...Object.assign({}, apis.oidc.interaction.thirdLoginComplete, { showError: false })}
+        urlParams={{ uid }}
+        data={props}
         loading={loading}
         error={error}
-        render={({ data }) => {
-          return renderResult(Object.assign({}, others, { code: data.code }));
-        }}
+        render={({ data }) => <OidcThirdLoginRedirect url={data.redirectTo}>{loading}</OidcThirdLoginRedirect>}
+      />
+    );
+
+    const renderLegacyResult = props => (
+      <Fetch
+        {...Object.assign({}, apis.tenant.thirdLoginResult, {
+          data: Object.assign({}, props)
+        })}
+        loading={loading}
+        error={error}
+        render={({ data }) => <ThirdLoginResultContent data={data} />}
+      />
+    );
+
+    const renderResult = useOidc ? renderOidcResult : renderLegacyResult;
+
+    if (platform === 'dingtalk') {
+      return (
+        <Fetch
+          data={callback}
+          loader={({ data }) => {
+            return import('./dingTalkCode').then(({ default: dingTalkCode }) => {
+              return dingTalkCode({
+                corpId: decodeURIComponent(data.corpId),
+                clientId: decodeURIComponent(data.clientId)
+              });
+            });
+          }}
+          loading={loading}
+          error={error}
+          render={({ data }) => {
+            return renderResult(Object.assign({}, callback, { code: data.code }));
+          }}
+        />
+      );
+    }
+
+    // 企业微信等：URL 上的 code 即为 OAuth auth code，需传给业务接口
+    return renderResult(Object.assign({}, callback, urlCode ? { code: urlCode } : {}));
+  };
+
+  if (useOidc && isShortThirdLoginRedirect(others.redirect)) {
+    return (
+      <Fetch
+        {...Object.assign({}, apis.oidc.interaction.thirdLoginRedirect, { showError: false })}
+        data={{ code: others.redirect }}
+        loading={loading}
+        error={error}
+        render={({ data }) => continueWithRedirect(data.redirect)}
       />
     );
   }
 
-  // 企业微信等：URL 上的 code 即为 OAuth auth code，需传给业务接口
-  return renderResult(Object.assign({}, others, urlCode ? { code: urlCode } : {}));
+  return continueWithRedirect(others.redirect);
 });
 
 export default withLocale(ThirdLoginResult);

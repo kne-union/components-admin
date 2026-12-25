@@ -1,4 +1,4 @@
-import createThirdLoginStore, { resolveReturnTo } from './thirdLoginStore';
+import createThirdLoginStore, { isShortThirdLoginRedirect, resolveReturnTo } from './thirdLoginStore';
 
 const origin = window.location.origin;
 
@@ -17,6 +17,18 @@ describe('resolveReturnTo', () => {
     ['/oidc-interaction?uid=1', '/tenant']
   ])('%s -> %s', (redirect, expected) => {
     expect(resolveReturnTo(redirect, '/tenant')).toBe(expected);
+  });
+});
+
+describe('isShortThirdLoginRedirect', () => {
+  test.each([
+    ['A1B2C3', true],
+    ['/oidc-interaction?uid=u1', false],
+    ['%2Foidc-interaction%3Fuid%3Du1', false],
+    ['/', false],
+    ['', false]
+  ])('%s -> %s', (redirect, expected) => {
+    expect(isShortThirdLoginRedirect(redirect)).toBe(expected);
   });
 });
 
