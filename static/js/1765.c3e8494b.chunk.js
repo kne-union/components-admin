@@ -1,2 +1,0 @@
-"use strict";(Array.isArray(globalThis.webpackChunk_components_admin_1_1_186)?globalThis.webpackChunk_components_admin_1_1_186:globalThis.webpackChunk_components_admin_1_1_186=[]).push([[1765,4146],{534146(e,a,r){r.r(a);var n=r(773884),s=r(794679);r.d(a,["default",0,()=>{let e=(0,s.useNavigate)(),[a]=(0,s.useSearchParams)(),r=a.get("referer");return(0,n.useCallback)((a,n)=>{if(r){let s=new URLSearchParams(a.split("?")[1]);return s.append("referer",r),e(a+"?"+s.toString(),n)}return e(a,n)},[e,r])}])}}]);
-//# sourceMappingURL=1765.c3e8494b.chunk.js.map
