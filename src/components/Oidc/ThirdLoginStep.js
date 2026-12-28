@@ -97,6 +97,7 @@ export const ThirdLoginEntry = ({ oidc, channel, title, description }) => {
 const ThirdLoginStep = ({ data, apis, uid, oidc }) => {
   const { formatMessage } = useIntl();
   const { loginProvider: platform, tenantId } = data.params;
+  const platformName = formatSyncSourceLabel(platform, formatMessage, platform);
   const target = { platform, tenantId };
   const store = oidc.thirdLogin;
   const isBeisen = platform === 'beisen';
