@@ -1,6 +1,7 @@
 import { Empty, Flex, Tag } from 'antd';
 import classnames from 'classnames';
 import get from 'lodash/get';
+import { formatRoleDescription, formatRoleName } from './systemRoleLabels';
 import style from './RoleMobileList.module.scss';
 
 const resolveRowId = (item, rowKey = 'id') => get(item, typeof rowKey === 'function' ? rowKey(item) : rowKey);
@@ -37,12 +38,12 @@ const RoleMobileList = ({ dataSource = [], columns, rowKey = 'id', context, empt
           const typeTag = resolveTypeTag(item, formatMessage);
           const actions = optionsColumn?.getValueOf?.(item, { context })?.children;
           const code = item?.code;
-          const description = item?.description;
+          const description = formatRoleDescription(item, formatMessage);
 
           return (
             <div key={id} className={classnames(style.card, 'info-page-table-mobile-card')}>
               <div className={style.body}>
-                <div className={style.title}>{item?.name || '-'}</div>
+                <div className={style.title}>{formatRoleName(item, formatMessage) || '-'}</div>
 
                 <Flex align="center" gap={8} wrap="wrap" className={style.meta}>
                   <Tag color={typeTag.color} className={style.type}>

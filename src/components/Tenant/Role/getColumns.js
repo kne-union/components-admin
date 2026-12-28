@@ -1,3 +1,5 @@
+import { formatRoleDescription, formatRoleName } from './systemRoleLabels';
+
 const getColumns = ({ formatMessage }) => {
   return [
     {
@@ -8,7 +10,8 @@ const getColumns = ({ formatMessage }) => {
     {
       name: 'name',
       title: formatMessage({ id: 'RoleName' }),
-      renderType: 'main'
+      renderType: 'main',
+      getValueOf: item => formatRoleName(item, formatMessage)
     },
     {
       name: 'type',
@@ -34,7 +37,8 @@ const getColumns = ({ formatMessage }) => {
       name: 'description',
       title: formatMessage({ id: 'Description' }),
       renderType: 'description',
-      ellipsis: true
+      ellipsis: true,
+      getValueOf: item => formatRoleDescription(item, formatMessage)
     }
   ];
 };
