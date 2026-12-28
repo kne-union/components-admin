@@ -3,6 +3,7 @@ import { Card, Checkbox, Radio, Tag } from 'antd';
 import { useIntl } from '@kne/react-intl';
 import { collectDataScopeModules } from './collectDataScopeModules';
 import withLocale from '../withLocale';
+import { formatPermissionBreadcrumb, formatPermissionLabel } from '../permissionLabels';
 import styles from './SharedGroupModulesField.module.scss';
 
 /** 在 dataScope.list 允许的 access 中取值；非法或缺省时用 list 第一项（与权限配置顺序一致） */
@@ -109,16 +110,22 @@ const SharedGroupModulesField = withLocale(({ permissions, value = [], onChange,
 
   const rowsWithSections = useMemo(() => {
     const rows = [];
-    let lastSection = null;
+    let lastSectionKey = null;
     for (const item of options) {
-      if (item.section !== lastSection) {
-        rows.push({ type: 'section', key: `s-${item.section}`, label: item.section });
-        lastSection = item.section;
+      const sectionKey = (item.moduleCode || '').split(':')[0] || item.moduleCode;
+      if (sectionKey !== lastSectionKey) {
+        const sectionFallback = item.namePath?.[0] || item.section;
+        rows.push({
+          type: 'section',
+          key: `s-${sectionKey}`,
+          label: formatPermissionLabel(sectionKey, sectionFallback, formatMessage)
+        });
+        lastSectionKey = sectionKey;
       }
       rows.push({ type: 'item', key: item.moduleCode, item });
     }
     return rows;
-  }, [options]);
+  }, [options, formatMessage]);
 
   const body = (
     <>
@@ -146,7 +153,7 @@ const SharedGroupModulesField = withLocale(({ permissions, value = [], onChange,
                 <div className={styles.rowMain}>
                   <Checkbox checked={checked} disabled={disabled} onChange={e => toggleModule(item, e.target.checked)}>
                     <span className={styles.moduleTitle}>
-                      <strong>{item.name}</strong>
+                      <strong>{formatPermissionLabel(item.moduleCode, item.name, formatMessage)}</strong>
                       <Tag className={styles.scopeTag} color="processing">
                         {formatMessage({
                           id:
@@ -173,7 +180,12 @@ const SharedGroupModulesField = withLocale(({ permissions, value = [], onChange,
                 </div>
                 {item.namePath.length > 1 && (
                   <div className={styles.rowMeta}>
-                    {item.breadcrumb ? `${item.breadcrumb} → ${item.name}` : item.namePath.join(' / ')}
+                    {[
+                      formatPermissionBreadcrumb(item.moduleCode, item.namePath, formatMessage),
+                      formatPermissionLabel(item.moduleCode, item.name, formatMessage)
+                    ]
+                      .filter(Boolean)
+                      .join(' → ') || item.namePath.join(' / ')}
                   </div>
                 )}
               </div>
