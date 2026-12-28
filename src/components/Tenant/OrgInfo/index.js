@@ -31,7 +31,8 @@ import { useIntl } from '@kne/react-intl';
 import style from './style.module.scss';
 import '@kne/react-org-chart/dist/index.css';
 
-import { getSourceIcon, SOURCE_LABEL_MAP } from '../constants';
+import { getSourceIcon } from '../constants';
+import { formatSyncSourceLabel } from '../syncSourceLabels';
 
 const ImportStep = ({ index, title, extra, children }) => (
   <div className={style['import-step']}>
@@ -612,7 +613,7 @@ const OrgInfo = createWithRemoteLoader({
                   )
                 });
               }}>
-              {linkedSource ? `${SOURCE_LABEL_MAP[linkedSource] || linkedSource}` : formatMessage({ id: 'OrgLinkTitle' })}
+              {linkedSource ? formatSyncSourceLabel(linkedSource, formatMessage) : formatMessage({ id: 'OrgLinkTitle' })}
             </Button>
           ) : null}
           {thirdLoginSettingProps ? (

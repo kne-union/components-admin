@@ -8,14 +8,9 @@ import Fetch from '@kne/react-fetch';
 import merge from 'lodash/merge';
 import dayjs from 'dayjs';
 import { getSourceIcon } from '../constants';
+import { SOURCE_LOCALE_IDS, formatSyncSourceLabel } from '../syncSourceLabels';
 import SettingIntro from './SettingIntro';
 import style from './style.module.scss';
-
-const SOURCE_LOCALE_IDS = {
-  wecom: 'SourceWecom',
-  dingtalk: 'SourceDingtalk',
-  beisen: 'SourceBeisen'
-};
 
 const SYNC_INTERVAL_OPTIONS = [
   { value: 'daily', labelId: 'OrgLinkIntervalDaily' },
@@ -24,8 +19,6 @@ const SYNC_INTERVAL_OPTIONS = [
   { value: 'yearly', labelId: 'OrgLinkIntervalYearly' },
   { value: 'off', labelId: 'OrgLinkIntervalOff' }
 ];
-
-const getSourceLabel = (value, formatMessage) => formatMessage({ id: SOURCE_LOCALE_IDS[value] });
 
 const getSyncIntervalLabel = (value, formatMessage) => {
   const item = SYNC_INTERVAL_OPTIONS.find(o => o.value === value);
@@ -153,7 +146,7 @@ const OrgLinkSetting = createWithRemoteLoader({
                     {sourceOptions.map(item => (
                       <span key={item.value} className={style['setting-source-item']}>
                         {getSourceIcon(item.value)}
-                        {getSourceLabel(item.value, formatMessage)}
+                        {formatSyncSourceLabel(item.value, formatMessage)}
                       </span>
                     ))}
                   </div>
@@ -231,7 +224,7 @@ const OrgLinkSetting = createWithRemoteLoader({
               <Flex gap={12} align="center">
                 <span className={style['setting-card-icon']}>{getSourceIcon(config.source)}</span>
                 <Flex vertical className={style['setting-card-main']}>
-                  <span className={style['setting-card-name']}>{getSourceLabel(config.source, formatMessage)}</span>
+                  <span className={style['setting-card-name']}>{formatSyncSourceLabel(config.source, formatMessage)}</span>
                   <span className={style['setting-card-sub']}>{formatMessage({ id: 'OrgLinkSource' })}</span>
                 </Flex>
                 <Tag bordered={false} color={statusInfo ? statusInfo.color : 'default'} icon={isRunning ? <LoadingOutlined /> : null}>

@@ -8,7 +8,8 @@ import withLocale from '../../withLocale';
 import getUserOrgDisplayItems from '../getUserOrgDisplayItems';
 import buildRolesTitle from '../../Role/buildRolesTitle';
 import style from './style.module.scss';
-import { getSourceIcon, getSourceLabel, SOURCE_TAG_CLASS } from '../../constants';
+import { getSourceIcon, SOURCE_TAG_CLASS } from '../../constants';
+import { formatSyncSourceLabel } from '../../syncSourceLabels';
 
 /** 副标题单行省略，悬停展示完整内容 */
 const renderEllipsisTitle = text => {
@@ -106,7 +107,7 @@ const buildPersonalCardProps = (data, context = {}) => {
       color="processing"
       style={{ marginLeft: 6, verticalAlign: 'middle' }}
     >
-      {getSourceLabel(data.syncSource)}
+      {formatSyncSourceLabel(data.syncSource, formatMessage)}
     </Tag>
   ) : null;
 
