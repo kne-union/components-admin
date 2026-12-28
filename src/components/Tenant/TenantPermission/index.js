@@ -9,6 +9,7 @@ import merge from 'lodash/merge';
 import { useIntl } from '@kne/react-intl';
 import { ExclamationCircleFilled } from '@ant-design/icons';
 import withLocale from '../withLocale';
+import { formatPermissionLabel } from '../permissionLabels';
 import style from './style.module.scss';
 
 export const PermissionPanel = createWithRemoteLoader({
@@ -71,7 +72,7 @@ export const PermissionPanel = createWithRemoteLoader({
                               })
                             }
                           />
-                          <div>{name}</div>
+                          <div>{formatPermissionLabel(itemCode, name, formatMessage)}</div>
                         </Flex>
                         {!disabled && !hasAllChildren && (
                           <Button
@@ -111,7 +112,7 @@ export const PermissionPanel = createWithRemoteLoader({
                         })
                       }
                     >
-                      {item.name}
+                      {formatPermissionLabel(itemCode, item.name, formatMessage)}
                     </Checkbox>
                   );
                 })}

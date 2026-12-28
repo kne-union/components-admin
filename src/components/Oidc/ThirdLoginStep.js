@@ -4,7 +4,7 @@ import Fetch from '@kne/react-fetch';
 import { useIntl } from '@kne/react-intl';
 import { FailedIcon, ExpiredIcon } from './CallbackIcons';
 import ResultPanel from './ResultPanel';
-import { SOURCE_LABEL_MAP } from '../Tenant/constants';
+import { formatSyncSourceLabel } from '../Tenant/syncSourceLabels';
 import style from './style.module.scss';
 
 /** 只有在渠道自己的客户端里才自动跳转授权，外部浏览器跳过去会停在渠道的提示页 */
@@ -57,7 +57,7 @@ const AccountLoginButton = ({ oidc }) => {
 export const ThirdLoginEntry = ({ oidc, channel, title, description }) => {
   const { formatMessage } = useIntl();
   const { platform } = channel;
-  const platformName = SOURCE_LABEL_MAP[platform] || platform;
+  const platformName = formatSyncSourceLabel(platform, formatMessage, platform);
   const isBeisen = platform === 'beisen';
   const auto = !title && isInPlatformApp(platform);
   const startedRef = useRef(false);
@@ -131,7 +131,7 @@ const ThirdLoginStep = ({ data, apis, uid, oidc }) => {
               <div>
                 {formatMessage(
                   { id: isBeisen ? 'OidcThirdLoginReenter' : 'OidcThirdLoginFailedDesc' },
-                  { platform: SOURCE_LABEL_MAP[platform] || platform }
+                  { platform: platformName }
                 )}
               </div>
             </>

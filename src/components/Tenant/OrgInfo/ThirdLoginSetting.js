@@ -5,14 +5,10 @@ import withLocale from '../withLocale';
 import { useIntl } from '@kne/react-intl';
 import Fetch from '@kne/react-fetch';
 import merge from 'lodash/merge';
-import { getSourceIcon, SOURCE_LABEL_MAP } from '../constants';
+import { getSourceIcon } from '../constants';
+import { formatSyncSourceLabel } from '../syncSourceLabels';
 import SettingIntro from './SettingIntro';
 import style from './style.module.scss';
-
-const getSourceLabel = (value, sourceOptions) => {
-  const item = (sourceOptions || []).find(o => o.value === value);
-  return item ? item.label : value;
-};
 
 const getLinkedEnvArgs = envArgs => (envArgs || []).filter(item => item.key && item.key.startsWith('TARGET_LINKED_'));
 
@@ -37,7 +33,7 @@ const LinkFormInner = withLocale(
             defaultValue={sourceOptions?.[0]?.value || 'wecom'}
             options={(sourceOptions || []).map(item => ({
               value: item.value,
-              label: item.label
+              label: formatSyncSourceLabel(item.value, formatMessage, item.label)
             }))}
           />,
           <Select
@@ -144,7 +140,7 @@ const ThirdLoginSetting = createWithRemoteLoader({
                       <span className={style['setting-card-icon']}>{getSourceIcon(item.source)}</span>
                       <Flex vertical className={style['setting-card-main']}>
                         <span className={style['setting-card-name']}>
-                          {SOURCE_LABEL_MAP[item.source] || getSourceLabel(item.source, sourceOptions)}
+                          {formatSyncSourceLabel(item.source, formatMessage)}
                         </span>
                         <Tooltip title={targetName ? item.targetId : null}>
                           <span className={style['setting-card-sub']}>{targetName || item.targetId}</span>

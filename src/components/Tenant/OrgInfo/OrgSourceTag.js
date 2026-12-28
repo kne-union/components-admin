@@ -1,7 +1,8 @@
 import { Tag, Tooltip } from 'antd';
 import classnames from 'classnames';
 import { useIntl } from '@kne/react-intl';
-import { getSourceIcon, getSourceLabel, SOURCE_LABEL_MAP, SOURCE_TAG_CLASS } from '../constants';
+import { getSourceIcon, SOURCE_TAG_CLASS } from '../constants';
+import { formatSyncSourceLabel } from '../syncSourceLabels';
 import style from './style.module.scss';
 
 const OrgSourceTag = ({ source }) => {
@@ -9,9 +10,9 @@ const OrgSourceTag = ({ source }) => {
   if (!source) {
     return null;
   }
-  const label = getSourceLabel(source);
+  const label = formatSyncSourceLabel(source, formatMessage);
   return (
-    <Tooltip title={formatMessage({ id: 'OrgSourceFrom' }, { source: SOURCE_LABEL_MAP[source] || source })}>
+    <Tooltip title={formatMessage({ id: 'OrgSourceFrom' }, { source: label })}>
       <Tag className={classnames(style['org-source-tag'], SOURCE_TAG_CLASS)} icon={getSourceIcon(source)} color="processing">
         {label}
       </Tag>

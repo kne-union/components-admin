@@ -1,6 +1,6 @@
 import merge from 'lodash/merge';
 import { Tag, Flex } from 'antd';
-import { getSourceLabel } from '../../constants';
+import { formatSyncSourceLabel } from '../../syncSourceLabels';
 
 export const filterExternalUsers = (selectedRows = []) =>
   (selectedRows || []).filter(row => row.syncSource && row.sourceId);
@@ -26,7 +26,7 @@ export const openSendOrgMessage = ({
   }
 
   const syncSource = externalUsers[0].syncSource;
-  const sourceLabel = getSourceLabel(syncSource);
+  const sourceLabel = formatSyncSourceLabel(syncSource, formatMessage);
   const { TextArea, RadioGroup, Input } = FormInfo.fields;
 
   formModal({

@@ -2,7 +2,7 @@ import { createWithRemoteLoader } from '@kne/remote-loader';
 import { App, Button } from 'antd';
 import withLocale from '../../withLocale';
 import { useIntl } from '@kne/react-intl';
-import { getSourceLabel } from '../../constants';
+import { formatSyncSourceLabel } from '../../syncSourceLabels';
 import { filterExternalUsers, openSendOrgMessage } from './openSendOrgMessage';
 
 const SendMessage = createWithRemoteLoader({
@@ -16,7 +16,7 @@ const SendMessage = createWithRemoteLoader({
 
   const externalUsers = filterExternalUsers(selectedRows);
   const syncSource = externalUsers.length > 0 ? externalUsers[0].syncSource : null;
-  const sourceLabel = getSourceLabel(syncSource);
+  const sourceLabel = formatSyncSourceLabel(syncSource, formatMessage);
 
   const handleClick = () => {
     openSendOrgMessage({

@@ -12,7 +12,7 @@ import { useIntl } from '@kne/react-intl';
 import useRefCallback from '@kne/use-ref-callback';
 import BizUnit from '@components/BizUnit';
 import TablePageRender from '@components/BizUnit/TablePageRender';
-import { getSourceLabel } from '../constants';
+import { formatSyncSourceLabel } from '../syncSourceLabels';
 
 import useFilterList from './useFilterList';
 import useColumns from './useColumns';
@@ -244,7 +244,7 @@ const UserList = createWithRemoteLoader({
           if (apis.sendOrgMessage) {
             const externalUsers = filterExternalUsers(selectedRows);
             const syncSource = externalUsers[0]?.syncSource;
-            const sourceLabel = getSourceLabel(syncSource) || formatMessage({ id: 'SourceWecom' });
+            const sourceLabel = formatSyncSourceLabel(syncSource, formatMessage);
             list.push({
               key: 'send-org-message',
               label: formatMessage({ id: 'SendOrgMessage' }, { type: sourceLabel }),

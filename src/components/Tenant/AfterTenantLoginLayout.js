@@ -5,7 +5,8 @@ import Authenticate from './Authenticate';
 import withLocale from './withLocale';
 import { useIntl } from '@kne/react-intl';
 
-import { getSourceIcon, getSourceLabel, SOURCE_TAG_CLASS } from './constants';
+import { getSourceIcon, SOURCE_TAG_CLASS } from './constants';
+import { formatSyncSourceLabel } from './syncSourceLabels';
 
 const AfterTenantLoginLayout = createWithRemoteLoader({
   modules: ['components-admin:Authenticate@MainLayout', 'components-admin:UserTool', 'components-core:Global@usePreset']
@@ -31,7 +32,7 @@ const AfterTenantLoginLayout = createWithRemoteLoader({
                 rightOptions: (
                   <UserTool
                     name={tenantUserInfo.syncSource ? (
-                      <>{tenantUserInfo.name}<Tag className={SOURCE_TAG_CLASS} title={tenantUserInfo.syncSource} icon={getSourceIcon(tenantUserInfo.syncSource)} color="processing" style={{ marginLeft: 6, verticalAlign: 'middle' }}>{getSourceLabel(tenantUserInfo.syncSource)}</Tag></>
+                      <>{tenantUserInfo.name}<Tag className={SOURCE_TAG_CLASS} title={tenantUserInfo.syncSource} icon={getSourceIcon(tenantUserInfo.syncSource)} color="processing" style={{ marginLeft: 6, verticalAlign: 'middle' }}>{formatSyncSourceLabel(tenantUserInfo.syncSource, formatMessage)}</Tag></>
                     ) : tenantUserInfo.name}
                     email={tenantUserInfo.email || tenantUserInfo.phone}
                     avatar={tenantUserInfo.avatar}

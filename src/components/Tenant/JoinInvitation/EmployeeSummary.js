@@ -5,7 +5,8 @@ import { useIntl } from '@kne/react-intl';
 import withLocale from '../withLocale';
 import getUserOrgDisplayItems from '../UserList/getUserOrgDisplayItems';
 import buildRolesTitle from '../Role/buildRolesTitle';
-import { getSourceIcon, getSourceLabel } from '../constants';
+import { getSourceIcon } from '../constants';
+import { formatSyncSourceLabel } from '../syncSourceLabels';
 import style from './style.module.scss';
 
 const resolveAvatarId = avatar => {
@@ -54,7 +55,7 @@ const EmployeeSummary = withLocale(({ data, positionList }) => {
             {user.name}
             {user.syncSource && (
               <Tag bordered={false} icon={getSourceIcon(user.syncSource)} className={style.employeeSource}>
-                {getSourceLabel(user.syncSource)}
+                {formatSyncSourceLabel(user.syncSource, formatMessage)}
               </Tag>
             )}
           </div>

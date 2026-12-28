@@ -6,15 +6,16 @@ import CardList from '@components/MailGateway/CardList';
 import withLocale from '../withLocale';
 import Actions from './Actions';
 import { buildPersonalCardProps } from './UserPersonalCard';
-import { getSourceIcon, getSourceLabel } from '../constants';
+import { getSourceIcon } from '../constants';
+import { formatSyncSourceLabel } from '../syncSourceLabels';
 import style from './UserMobileList.module.scss';
 
 const resolveRowId = (item, rowKey = 'id') => get(item, typeof rowKey === 'function' ? rowKey(item) : rowKey);
 
-const SourceTag = ({ source }) => (
+const SourceTag = ({ source, formatMessage }) => (
   <Tooltip title={source}>
     <Tag className={style.sourceTag} icon={getSourceIcon(source)} color="processing">
-      {getSourceLabel(source)}
+      {formatSyncSourceLabel(source, formatMessage)}
     </Tag>
   </Tooltip>
 );
@@ -72,7 +73,7 @@ const UserMobileList = createWithRemoteLoader({
           return {
             leading: avatar({ className: style.avatar, size: 40 }),
             title: item.name || item.email || item.phone || '-',
-            extra: item.syncSource ? <SourceTag source={item.syncSource} /> : null,
+            extra: item.syncSource ? <SourceTag source={item.syncSource} formatMessage={formatMessage} /> : null,
             description,
             fields: [
               // 单个部门且不显示路径时 PersonalCard 的 label 与 content 都是部门名

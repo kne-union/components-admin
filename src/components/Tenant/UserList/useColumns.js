@@ -3,7 +3,8 @@ import get from 'lodash/get';
 import { Space, Tag } from 'antd';
 import UserOrgTags from './UserOrgTags';
 import buildRolesTitle from '../Role/buildRolesTitle';
-import { getSourceIcon, getSourceLabel, SOURCE_LABEL_MAP, SOURCE_TAG_CLASS } from '../constants';
+import { getSourceIcon, SOURCE_TAG_CLASS } from '../constants';
+import { formatSyncSourceLabel } from '../syncSourceLabels';
 import listThirdLoginBindings from './listThirdLoginBindings';
 
 const getColumns = ({ formatMessage }) => {
@@ -61,7 +62,7 @@ const getColumns = ({ formatMessage }) => {
         }
         return (
           <Tag className={SOURCE_TAG_CLASS} title={item.syncSource} icon={getSourceIcon(item.syncSource)} color="processing">
-            {getSourceLabel(item.syncSource)}
+            {formatSyncSourceLabel(item.syncSource, formatMessage)}
           </Tag>
         );
       }
@@ -80,7 +81,7 @@ const getColumns = ({ formatMessage }) => {
           <Space size={[4, 4]} wrap>
             {bindings.map(binding => (
               <Tag key={binding.platform} className={SOURCE_TAG_CLASS} icon={getSourceIcon(binding.platform)} color="processing">
-                {SOURCE_LABEL_MAP[binding.platform] || binding.platform}
+                {formatSyncSourceLabel(binding.platform, formatMessage, binding.platform)}
               </Tag>
             ))}
           </Space>

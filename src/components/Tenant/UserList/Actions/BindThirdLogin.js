@@ -4,7 +4,8 @@ import { App, Button, Flex, Input, Radio, Space, Typography, Tag, Spin } from 'a
 import { CopyOutlined } from '@ant-design/icons';
 import withLocale from '../../withLocale';
 import { useIntl } from '@kne/react-intl';
-import { getSourceIcon, SOURCE_LABEL_MAP } from '../../constants';
+import { getSourceIcon } from '../../constants';
+import { formatSyncSourceLabel } from '../../syncSourceLabels';
 import { useEffect, useRef, useState } from 'react';
 import { listThirdLoginBindings, listRemovableThirdLoginBindings } from '../listThirdLoginBindings';
 
@@ -84,7 +85,7 @@ const BindModalContent = ({ channels, data, apis, ajax, formatMessage, message }
               label: (
                 <Space align="center">
                   {getSourceIcon(item.source)}
-                  <span>{SOURCE_LABEL_MAP[item.source] || item.source}</span>
+                  <span>{formatSyncSourceLabel(item.source, formatMessage, item.source)}</span>
                   {item.targetId ? <Tag>{item.targetId}</Tag> : null}
                 </Space>
               )
@@ -94,7 +95,7 @@ const BindModalContent = ({ channels, data, apis, ajax, formatMessage, message }
       ) : (
         <Space>
           <Tag icon={getSourceIcon(channels[0].source)} color="processing">
-            {SOURCE_LABEL_MAP[channels[0].source] || channels[0].source}
+            {formatSyncSourceLabel(channels[0].source, formatMessage, channels[0].source)}
           </Tag>
           {channels[0].targetId ? <Tag>{channels[0].targetId}</Tag> : null}
         </Space>
@@ -160,7 +161,7 @@ const UnbindModalContent = ({ bindings, data, apis, ajax, formatMessage, message
           label: (
             <Space align="center">
               {getSourceIcon(item.platform)}
-              <span>{SOURCE_LABEL_MAP[item.platform] || item.platform}</span>
+              <span>{formatSyncSourceLabel(item.platform, formatMessage, item.platform)}</span>
             </Space>
           )
         }))}
