@@ -1,0 +1,1 @@
+"use strict";(Array.isArray(globalThis.webpackChunk_components_admin_1_1_192)?globalThis.webpackChunk_components_admin_1_1_192:globalThis.webpackChunk_components_admin_1_1_192=[]).push([[8205],{128205(a){a.exports=JSON.parse('{"data":{"companyName":"\u817E\u8BAF\u4E91","logo":null}}')}}]);
