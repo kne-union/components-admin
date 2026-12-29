@@ -24,12 +24,14 @@ import messageMangerData from './message-manger-data.json';
 import oidcData from './oidc-data.json';
 import mailGatewayMock, { mailGatewayData } from './mail-gateway';
 import createMailSettingMock from './mail-setting';
-import createMfaSettingMock from './mfa-setting';
+import createMfaSettingMock, { getTenantMfaConfig } from './mfa-setting';
 import { buildTaskStatisticsOverview } from './task-statistics';
 import { enums as mailGatewayEnums } from '@components/MailGateway';
 import fileManagerMock from './file-manager';
+import appManagerMock from './app-manager';
 import fileList from './file-list.json';
 import webhookMock from './webhook';
+import auditMock, { auditCenterMock } from './audit';
 import { createPlatformLinkAjax } from './withPlatformLinkAjax';
 
 /** mock 用相对偏移生成未来 startTime，避免写死日期过期后看不到相对执行文案 */
@@ -281,11 +283,24 @@ const mcpCatalogMock = [
   }
 ];
 
+const upsertMcpAllowlist = data => {
+  const hit = mcpCatalogMock.find(item => item.method === data?.method && item.path === data?.path);
+  if (hit) {
+    Object.assign(hit, {
+      enabled: data.enabled !== false,
+      scenarios: Array.isArray(data.scenarios) ? data.scenarios : hit.scenarios,
+      confirm: data.confirm !== undefined ? !!data.confirm : hit.confirm
+    });
+  }
+  return { ...(hit || data), id: hit?.path || 'mock' };
+};
+
 // 示例切换租户会话（availableList / switchDefaultTenant / oidc.switchTenant 共用）
 const mockOidcState = { tenantId: 'tenant-1' };
 
-const apis = merge({}, getApis(), webhookMock, {
+const apis = merge({}, getApis(), webhookMock, auditMock, {
   fileManager: fileManagerMock,
+  appManager: appManagerMock,
   mcp: {
     catalog: {
       operations: {
@@ -294,17 +309,10 @@ const apis = merge({}, getApis(), webhookMock, {
     },
     allowlist: {
       create: {
-        loader: ({ data } = {}) => {
-          const hit = mcpCatalogMock.find(item => item.method === data?.method && item.path === data?.path);
-          if (hit) {
-            Object.assign(hit, {
-              enabled: data.enabled !== false,
-              scenarios: Array.isArray(data.scenarios) ? data.scenarios : hit.scenarios,
-              confirm: data.confirm !== undefined ? !!data.confirm : hit.confirm
-            });
-          }
-          return { ...(hit || data), id: hit?.path || 'mock' };
-        }
+        loader: ({ data } = {}) => upsertMcpAllowlist(data)
+      },
+      batch: {
+        loader: ({ data } = {}) => (data?.items || []).map(upsertMcpAllowlist)
       }
     },
     keys: {
@@ -986,6 +994,9 @@ const apis = merge({}, getApis(), webhookMock, {
     userRemove: {
       loader: () => ({ code: 0 })
     },
+    sendOrgMessage: {
+      loader: () => ({ code: 0 })
+    },
     userSetStatus: {
       loader: () => ({ code: 0 })
     },
@@ -1239,7 +1250,7 @@ const apis = merge({}, getApis(), webhookMock, {
     orgLinkSync: {
       loader: () => ({ code: 0 })
     },
-    mailSetting: createMailSettingMock(),
+    mailSetting: createMailSettingMock({ admin: true }),
     mfaSetting: createMfaSettingMock(),
     thirdLoginConfig: {
       loader: thirdLoginConfigMock
@@ -1287,6 +1298,12 @@ const apis = merge({}, getApis(), webhookMock, {
         }
         return { code: 0 };
       }
+    },
+    userRemove: {
+      loader: () => ({ code: 0 })
+    },
+    sendOrgMessage: {
+      loader: () => ({ code: 0 })
     },
     userSetStatus: {
       loader: () => ({ code: 0 })
@@ -1912,6 +1929,25 @@ const apis = merge({}, getApis(), webhookMock, {
       remove: {
         loader: () => ({})
       }
+    },
+    appMfa: {
+      config: {
+        loader: () => ({ enabled: true })
+      },
+      reset: {
+        loader: () => ({})
+      }
+    },
+    tenantMfa: {
+      config: {
+        loader: getTenantMfaConfig
+      },
+      reset: {
+        loader: () => ({})
+      },
+      adminReset: {
+        loader: () => ({})
+      }
     }
   },
   mailGateway: mailGatewayMock
@@ -2063,6 +2099,11 @@ const ajax = async ({ loader, ...props }) => {
   return { data: { code: 0, data: {} } };
 };
 ajax.sse = createMockAjaxSse();
+// 上传类调用只传 url，按 url 找到对应的 mock loader
+ajax.postForm = props => {
+  const api = Object.values(fileManagerMock).find(item => item.url === props?.url);
+  return ajax(Object.assign({ method: 'POST' }, props, api?.loader ? { loader: api.loader } : {}));
+};
 
 const preset = {
   ajax,
@@ -2074,3 +2115,8 @@ const preset = {
 };
 
 export default preset;
+
+// 独立审计中心模式的示例数据
+export const auditCenterPreset = Object.assign({}, preset, {
+  apis: Object.assign({}, apis, { audit: merge({}, apis.audit, auditCenterMock.audit) })
+});

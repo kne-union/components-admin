@@ -3,10 +3,11 @@ import { useIntl } from '@kne/react-intl';
 import withLocale from '../withLocale';
 
 /**
- * 平台管理左侧菜单：文件 / 消息 / 认证 / 密钥 / 应用管理 / 平台关联 / MCP
+ * 平台管理左侧菜单：文件 / 消息 / 认证 / 密钥 / 应用管理 / 平台关联 / MCP / 审计管理
  * - 应用管理：setting.appManagerEnabled
  * - 平台关联：setting.appOpsEnabled
  * - MCP：setting.mcpEnabled（宿主 getAdminSetting 注入，如 !!fastify.mcp）
+ * - 审计管理：setting.auditEnabled（宿主 getAdminSetting 注入，如 !!fastify.audit）
  */
 const PlatformMenu = createWithRemoteLoader({
   modules: ['components-core:Menu', 'components-core:Global@useGlobalContext']
@@ -18,11 +19,13 @@ const PlatformMenu = createWithRemoteLoader({
     const appManagerEnabled = !!global?.setting?.appManagerEnabled;
     const appOpsEnabled = !!global?.setting?.appOpsEnabled;
     const mcpEnabled = !!global?.setting?.mcpEnabled;
+    const auditEnabled = !!global?.setting?.auditEnabled;
     const root = (baseUrl || '').replace(/\/$/, '');
     const fileRoot = `${root}/file`;
     const messageRoot = `${root}/message`;
     const oidcRoot = `${root}/oidc`;
     const mcpRoot = `${root}/mcp`;
+    const auditRoot = `${root}/audit`;
 
     const items = [
       {
@@ -74,6 +77,19 @@ const PlatformMenu = createWithRemoteLoader({
         children: [
           { label: formatMessage({ id: 'NavMcpSettings' }), key: 'mcp-settings', path: mcpRoot },
           { label: formatMessage({ id: 'NavMcpKeys' }), key: 'mcp-keys', path: `${mcpRoot}/keys` }
+        ]
+      },
+      auditEnabled && {
+        label: formatMessage({ id: 'NavAuditManagement' }),
+        key: 'audit',
+        children: [
+          { label: formatMessage({ id: 'NavAuditOverview' }), key: 'audit-overview', path: auditRoot },
+          { label: formatMessage({ id: 'NavAuditTraffic' }), key: 'audit-traffic', path: `${auditRoot}/traffic` },
+          { label: formatMessage({ id: 'NavAuditSearch' }), key: 'audit-search', path: `${auditRoot}/search` },
+          { label: formatMessage({ id: 'NavAuditActions' }), key: 'audit-actions', path: `${auditRoot}/actions` },
+          { label: formatMessage({ id: 'NavAuditEvents' }), key: 'audit-events', path: `${auditRoot}/events` },
+          { label: formatMessage({ id: 'NavAuditApiCalls' }), key: 'audit-api-calls', path: `${auditRoot}/api-calls` },
+          { label: formatMessage({ id: 'NavAuditSettings' }), key: 'audit-settings', path: `${auditRoot}/settings` }
         ]
       }
     ].filter(Boolean);

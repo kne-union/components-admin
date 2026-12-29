@@ -1,4 +1,5 @@
 import { getWebhookApis } from './webhook';
+import { getAuditApis } from './audit';
 
 const getApis = options => {
   const { prefix, oidcPrefix, mcpAdminPrefix } = Object.assign(
@@ -132,6 +133,8 @@ const getApis = options => {
     },
     // 对齐 @kne/fastify-webhook；旧版单资源 webhook CRUD 已由下列分组替代
     ...getWebhookApis(),
+    // 对齐 @kne/fastify-audit
+    ...getAuditApis(`${prefix}/audit`),
 
     task: {
       complete: {

@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react';
+import { Spin } from 'antd';
 import AppChildrenRouter from '@kne/app-children-router';
 import RemoteLoader from '@kne/remote-loader';
 import { Navigate, Routes, Route } from 'react-router-dom';
@@ -7,6 +9,8 @@ import Signature from '@components/Signature';
 import withLocale from '../withLocale';
 import PlatformMenu from './Menu';
 import Mcp from './Mcp';
+
+const Audit = lazy(() => import('@components/Audit'));
 
 /** 应用管理：透传平台左栏 menu（Manager 入口未统一转发时本地挂 List/Detail） */
 const AppManagerEntry = ({ baseUrl, menu }) => {
@@ -20,7 +24,7 @@ const AppManagerEntry = ({ baseUrl, menu }) => {
 };
 
 /**
- * 平台管理：左栏「文件 / 消息 / 认证 / 密钥 / 应用管理 / 平台关联 / MCP」
+ * 平台管理：左栏「文件 / 消息 / 认证 / 密钥 / 应用管理 / 平台关联 / MCP / 审计管理」
  */
 const PlatformManagement = withLocale(({ baseUrl, pageProps = {}, mcpServerName = 'mcp' }) => {
   // 与菜单一致：避免 baseUrl 缺失时拼出相对路径 "undefined/oidc"
@@ -70,6 +74,14 @@ const PlatformManagement = withLocale(({ baseUrl, pageProps = {}, mcpServerName 
         {
           path: 'mcp/*',
           element: <Mcp baseUrl={mcpBase} pageProps={sharedPageProps} serverName={mcpServerName} />
+        },
+        {
+          path: 'audit/*',
+          element: (
+            <Suspense fallback={<Spin style={{ display: 'block', margin: '48px auto' }} />}>
+              <Audit baseUrl={`${root}/audit`} pageProps={sharedPageProps} />
+            </Suspense>
+          )
         }
       ]}
     />

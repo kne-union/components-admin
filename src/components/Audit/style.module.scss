@@ -1,0 +1,637 @@
+@use '~@kne/responsive-utils/scss' as resp;
+
+$ink: #1c2024;
+$muted: #80838d;
+$line: #e8e8ec;
+$text: #60646c;
+$soft: #f7f7f8;
+$danger: #d4380d;
+$danger-soft: #fff4f0;
+$good: #2b8a5b;
+$good-soft: #effaf4;
+$focus: #5b5bd6;
+$mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
+
+// 整行可点的内容使用原生 button，保留键盘操作
+@mixin row-button {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $focus;
+    outline-offset: -2px;
+  }
+}
+
+@mixin ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.strip3.strip3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.muted {
+  font-size: 13px;
+  color: $muted;
+}
+
+.wrap {
+  word-break: break-word;
+}
+
+.pushRight {
+  margin-left: auto;
+}
+
+.textBlock {
+  max-height: 360px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: $soft;
+  font-size: 12px;
+  line-height: 20px;
+  color: $ink;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.capabilities {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: $soft;
+  }
+}
+
+.capabilityHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.emptyActions {
+  margin-top: 12px;
+}
+
+.tipLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  :global(.anticon) {
+    font-size: 12px;
+    color: $muted;
+  }
+}
+
+.jsonBlock {
+  max-height: 480px;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: $soft;
+  font-size: 12px;
+}
+
+.filterCard {
+  padding: 8px 16px;
+  border: 1px solid $line;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.blockLabel {
+  font-size: 13px;
+  font-weight: 500;
+  color: $text;
+}
+
+.errorMessage {
+  font-size: 14px;
+  line-height: 22px;
+  color: $danger;
+  word-break: break-word;
+}
+
+.before {
+  color: $muted;
+  word-break: break-word;
+}
+
+.after {
+  font-weight: 500;
+  color: $ink;
+  word-break: break-word;
+}
+
+.refreshing {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.rangeList {
+  display: contents;
+}
+
+.rangeFixed {
+  flex: none;
+}
+
+.spinning :global(.anticon) {
+  animation: audit-spin 1s linear infinite;
+}
+
+@keyframes audit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.half {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tabRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.switchLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: $text;
+  cursor: pointer;
+}
+
+// 时间线
+.timeline {
+  min-width: 0;
+}
+
+.timelineDay {
+  padding: 8px 0 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: $muted;
+}
+
+.recordLine {
+  @include row-button;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 8px;
+
+  &:hover:not(:disabled) {
+    background: $soft;
+  }
+}
+
+.recordTime {
+  flex: none;
+  font-family: $mono;
+  font-size: 12px;
+  color: $muted;
+}
+
+.recordDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.recordMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.recordTitle {
+  @include ellipsis;
+  font-size: 14px;
+  line-height: 22px;
+  color: $ink;
+}
+
+.recordMeta {
+  @include ellipsis;
+  font-size: 12px;
+  line-height: 18px;
+  color: $muted;
+}
+
+.recordAbnormal .recordTitle {
+  color: $danger;
+}
+
+.recordActive {
+  background: $soft;
+
+  .recordTitle {
+    font-weight: 600;
+  }
+}
+
+// 可下钻排行
+.drillList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 -8px;
+}
+
+.drillItem {
+  @include row-button;
+  display: flex;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 8px;
+
+  &:hover:not(:disabled) {
+    background: $soft;
+  }
+}
+
+.drillIndex {
+  flex: none;
+  width: 18px;
+  font-size: 13px;
+  line-height: 22px;
+  text-align: right;
+  color: $muted;
+}
+
+.drillMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.drillHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 22px;
+  color: $ink;
+}
+
+.drillTitle {
+  @include ellipsis;
+}
+
+.drillMeta {
+  font-size: 12px;
+  line-height: 18px;
+  color: $muted;
+}
+
+.allGood {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: $good;
+}
+
+.healthStrip {
+  @include row-button;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 12px 20px;
+  border: 1px solid $line;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 13px;
+  color: $text;
+
+  &:hover {
+    background: $soft;
+  }
+}
+
+// 排障入口
+.sceneGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.scene {
+  @include row-button;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid $line;
+  border-radius: 10px;
+
+  > :global(.anticon) {
+    color: $muted;
+  }
+
+  &:hover {
+    border-color: $muted;
+    background: $soft;
+  }
+}
+
+.sceneIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 18px;
+}
+
+.sceneMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  b {
+    font-weight: 600;
+    color: $ink;
+  }
+
+  span {
+    font-size: 12px;
+    line-height: 18px;
+    color: $muted;
+  }
+}
+
+.probing {
+  margin-top: 12px;
+  color: $muted;
+}
+
+.recent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.recentTag {
+  max-width: 280px;
+  margin: 0;
+  cursor: pointer;
+  @include ellipsis;
+}
+
+// 链路瀑布图
+.waterfall {
+  min-width: 0;
+}
+
+.waterfallHead,
+.waterfallRow {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 16px;
+  padding: 6px 8px;
+}
+
+.waterfallHead {
+  border-bottom: 1px solid $line;
+}
+
+.waterfallAxis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: $muted;
+}
+
+.waterfallRow {
+  @include row-button;
+  border-radius: 8px;
+
+  &:hover {
+    background: $soft;
+  }
+}
+
+.waterfallLabel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.waterfallTrack {
+  position: relative;
+  height: 10px;
+  border-radius: 3px;
+  background: $soft;
+}
+
+.waterfallBar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 4px;
+  border-radius: 3px;
+}
+
+.kindLegend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 12px;
+  color: $text;
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.conclusion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  background: $good-soft;
+  color: $good;
+
+  > :global(.anticon) {
+    flex: none;
+    font-size: 20px;
+  }
+}
+
+.conclusionBad {
+  background: $danger-soft;
+  color: $danger;
+}
+
+.conclusionText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  word-break: break-word;
+
+  span {
+    font-size: 13px;
+    color: $text;
+  }
+}
+
+// 设置项
+.settingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid $line;
+
+  &:first-of-type {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+}
+
+.settingMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.settingLabel {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+  color: $ink;
+}
+
+.settingValue {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+@include resp.mobile-container {
+  .half,
+  .capabilities,
+  .strip3.strip3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .waterfallHead,
+  .waterfallRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .conclusion {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+
+  .recordLine {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .recordDot {
+    margin-top: 7px;
+  }
+
+  .rangeList {
+    display: flex;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .rangeItem.rangeItem {
+    flex: 1 0 auto;
+  }
+
+  button.rangeFixed {
+    width: 32px;
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinning :global(.anticon) {
+    animation: none;
+  }
+}

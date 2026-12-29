@@ -1,0 +1,96 @@
+{
+  "isFull": true,
+  "list": [
+    {
+      "title": "完整模块",
+      "description": "左侧菜单 + 子路由：概览、流量分析、排障检索、操作审计、前端事件、接口调用与设置。",
+      "isFull": true,
+      "code": "./base.js",
+      "scope": [
+        {
+          "name": "_Audit",
+          "packageName": "@components/Audit"
+        },
+        {
+          "name": "_mockPreset",
+          "packageName": "@root/mockPreset"
+        },
+        {
+          "name": "remoteLoader",
+          "packageName": "@kne/remote-loader"
+        },
+        {
+          "name": "reactRouterDom",
+          "packageName": "react-router-dom"
+        }
+      ]
+    },
+    {
+      "title": "独立审计中心",
+      "description": "后端启用独立审计中心时，新增接入应用管理，可查看接入示例、轮换服务端密钥并检查采集端心跳；记录查询与排障按应用切换。",
+      "isFull": true,
+      "code": "./center.js",
+      "scope": [
+        {
+          "name": "_Audit",
+          "packageName": "@components/Audit"
+        },
+        {
+          "name": "_mockPreset",
+          "packageName": "@root/mockPreset"
+        },
+        {
+          "name": "remoteLoader",
+          "packageName": "@kne/remote-loader"
+        },
+        {
+          "name": "reactRouterDom",
+          "packageName": "react-router-dom"
+        }
+      ]
+    },
+    {
+      "title": "单独挂载页面",
+      "description": "宿主自行组织路由，通过 URL 参数直达指定用户的记录、会话时间线和链路详情。",
+      "isFull": true,
+      "code": "./standalone.js",
+      "scope": [
+        {
+          "name": "_Audit",
+          "packageName": "@components/Audit"
+        },
+        {
+          "name": "_mockPreset",
+          "packageName": "@root/mockPreset"
+        },
+        {
+          "name": "remoteLoader",
+          "packageName": "@kne/remote-loader"
+        },
+        {
+          "name": "reactRouterDom",
+          "packageName": "react-router-dom"
+        },
+        {
+          "name": "antd",
+          "packageName": "antd"
+        }
+      ]
+    },
+    {
+      "title": "接入宿主菜单",
+      "description": "使用 getMenuItems 生成菜单项，交给宿主后台自己的侧边栏渲染，支持中英文。",
+      "code": "./menu.js",
+      "scope": [
+        {
+          "name": "_Audit",
+          "packageName": "@components/Audit"
+        },
+        {
+          "name": "antd",
+          "packageName": "antd"
+        }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 **核心特性**
 
-- **AdminLayout 统一壳**：顶栏内置用户 / 平台管理 / Webhook（Webhook 需 `webhookEnabled`）；平台管理左栏为「文件 / 消息 / 认证 / 密钥 / 应用管理 / 平台关联 / MCP」（应用管理需 `appManagerEnabled`，平台关联需 `appOpsEnabled`，MCP 需 `mcpEnabled`）
+- **AdminLayout 统一壳**：顶栏内置用户 / 平台管理 / Webhook（Webhook 需 `webhookEnabled`）；平台管理左栏为「文件 / 消息 / 认证 / 密钥 / 应用管理 / 平台关联 / MCP / 审计」（应用管理需 `appManagerEnabled`，平台关联需 `appOpsEnabled`，MCP 需 `mcpEnabled`，审计需 `auditEnabled`）
 - **业务只追加自己的模块**：任务、租户等用 `navigation.list` + `list` 挂上即可，不必再手写公共导航和路由
 - **系统初始化 InitAdmin**：首次部署时引导创建超级管理员，完成后自动进入后台
 - **用户管理**：列表、加用户、改资料与密码、设超管、启停账号，走统一账号接口
@@ -15,5 +15,5 @@
 
 **技术亮点**
 
-- 导航项可按 `getSuperAdminInfo` 下发的 `setting` 显隐（Webhook `webhookEnabled`、应用管理 `appManagerEnabled`、平台关联 `appOpsEnabled`、MCP `mcpEnabled`）
+- 导航项可按 `getSuperAdminInfo` 下发的 `setting` 显隐（Webhook `webhookEnabled`、应用管理 `appManagerEnabled`、平台关联 `appOpsEnabled`、MCP `mcpEnabled`、审计 `auditEnabled`）
 - 与 `AfterAdminUserLoginLayout` 配套：登录态、顶栏、业务页一层布局，避免再套一层 Layout

@@ -1,0 +1,539 @@
+import seed from './audit-data.json';
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const MB = 1024 * 1024;
+const now = Date.now();
+
+const hex = (prefix, index) => `${prefix}${index.toString(16).padStart(32 - prefix.length, '0')}`;
+
+const sessions = Array.from({ length: 28 }, (_, i) => {
+  const user = seed.users[i % seed.users.length];
+  const lastSeenAt = now - (i * 45 + 5) * MINUTE;
+  return {
+    id: `s${i}`,
+    sessionId: hex('5e', i + 1),
+    visitorId: hex('a1', (i % seed.users.length) + 1),
+    app: 'storefront',
+    env: 'production',
+    release: '1.8.2',
+    ...user,
+    identities: [{ actorType: user.actorType, actorId: user.actorId }],
+    bizId: `SO20261229${String(i).padStart(4, '0')}`,
+    label: null,
+    startedAt: lastSeenAt - 6 * MINUTE,
+    lastSeenAt,
+    firstSeenAt: lastSeenAt - 20 * DAY,
+    pvCount: 3,
+    durationMs: 4 * MINUTE,
+    entryRoute: seed.pages[i % seed.pages.length],
+    exitRoute: seed.pages[3],
+    referrer: 'https://www.example.com/',
+    utmSource: i % 2 ? 'newsletter' : null,
+    ua: `Mozilla/5.0 (${user.os}) ${user.browser}`,
+    country: 'CN'
+  };
+});
+
+const commonOf = (session, prefix, i, offset) => ({
+  id: `${prefix}${i}`,
+  eventId: `${prefix}-evt-${i}`,
+  occurredAt: session.lastSeenAt - offset * MINUTE,
+  receivedAt: session.lastSeenAt - offset * MINUTE + 800,
+  app: session.app,
+  env: session.env,
+  release: session.release,
+  instanceId: 'node-a',
+  tenantId: session.tenantId,
+  actorType: session.actorType,
+  actorId: session.actorId,
+  sessionId: session.sessionId,
+  traceId: hex('7c', i + 1),
+  bizId: session.bizId
+});
+
+const apiCalls = sessions.map((session, i) => {
+  const call = seed.calls[i % seed.calls.length];
+  const base = commonOf(session, 'c', i, 2);
+  return {
+    ...base,
+    ...call,
+    direction: 'inbound',
+    path: call.route,
+    slow: call.durationMs > 1000,
+    requestSize: 420,
+    responseSize: 5820,
+    ip: session.ip,
+    ua: session.ua,
+    browser: session.browser,
+    city: session.city,
+    bodyExpiresAt: base.occurredAt + 3 * DAY,
+    forgottenAt: call.bodyState === 'forgotten' ? base.occurredAt + MINUTE : null
+  };
+});
+
+const events = sessions.flatMap((session, i) => {
+  const call = apiCalls[i];
+  const base = {
+    visitorId: session.visitorId,
+    route: session.entryRoute,
+    pageUrl: `https://shop.example.com${session.entryRoute}`,
+    browser: session.browser,
+    os: session.os,
+    deviceType: session.deviceType,
+    city: session.city
+  };
+  const list = [{ ...commonOf(session, 'e', i, 3), ...base, type: 'track', name: 'pageview', level: 'info', payload: { from: 'menu' } }];
+  if (call.statusCode >= 500) {
+    list.unshift({
+      ...commonOf(session, 'e', i, 1),
+      ...base,
+      id: `err${i}`,
+      type: 'error',
+      name: 'TypeError',
+      level: 'error',
+      errorType: 'js',
+      message: "Cannot read properties of undefined (reading 'status')",
+      payload: {
+        source: '/static/js/checkout.js',
+        lineno: 128,
+        stack:
+          "TypeError: Cannot read properties of undefined (reading 'status')\n    at pay (checkout.js:128:17)\n    at onSubmit (checkout.js:96:5)"
+      }
+    });
+  }
+  return list;
+});
+
+const actions = sessions.map((session, i) => ({
+  ...commonOf(session, 'a', i, 0),
+  ...seed.actions[i % seed.actions.length],
+  targetId: session.bizId,
+  changes: { status: { before: 'pending', after: 'done' } },
+  count: 1,
+  ip: session.ip,
+  payload: null
+}));
+
+const IGNORED = ['from', 'to', 'cursor', 'limit', 'kind', 'keyword', 'minDuration'];
+const filterList = (list, params = {}, timeKey = 'occurredAt') =>
+  list.filter(item => {
+    if (params.from && item[timeKey] < Number(params.from)) return false;
+    if (params.to && item[timeKey] > Number(params.to)) return false;
+    if (params.minDuration && item.durationMs < Number(params.minDuration)) return false;
+    if (params.keyword && !JSON.stringify(item).toLowerCase().includes(String(params.keyword).toLowerCase())) return false;
+    if (params.outcome === 'failed' && item.outcome === 'success') return false;
+    return Object.keys(params).every(
+      key => IGNORED.includes(key) || (key === 'outcome' && params.outcome === 'failed') || String(item[key]) === String(params[key])
+    );
+  });
+
+const paginate = (list, { cursor, limit = 20 } = {}) => {
+  const start = Number(cursor) || 0;
+  const end = start + Number(limit);
+  return { pageData: list.slice(start, end), nextCursor: end < list.length ? String(end) : null };
+};
+
+const required = (params, center) => {
+  if (center && !params?.app) throw new Error('app is required');
+  return params;
+};
+
+const resource = (list, center) => ({
+  list: { loader: ({ params }) => paginate(filterList(list, required(params, center)), params) },
+  detail: { loader: ({ params }) => list.find(item => item.id === params.id) || null }
+});
+
+const config = {
+  enabled: true,
+  bodyEnabled: true,
+  clientEnabled: true,
+  apiSampleRate: 1,
+  clientSampleRate: 0.8,
+  slowThresholdMs: 1000,
+  excludeRoutes: ['/healthz'],
+  countOnlyRoutes: ['/api/v1/heartbeat'],
+  redactKeys: ['bankAccount', 'idNumber'],
+  retentionDays: { body: 3, bodyError: 14, apiCall: 7, apiCallKept: 30, event: 30, action: 180, session: 90, rollup: 90 },
+  capacityMB: { body: 5120, light: 5120, rollup: 1024 }
+};
+
+const setting = {
+  config,
+  limits: Object.assign({}, config, {
+    clientSampleRate: 1,
+    retentionDays: { body: 7, bodyError: 30, apiCall: 14, apiCallKept: 60, event: 60, action: 365, session: 180, rollup: 180 },
+    capacityMB: { body: 10240, light: 10240, rollup: 2048 }
+  }),
+  capabilities: {
+    mode: 'dedicated',
+    body: true,
+    bodyReason: null,
+    storage: true,
+    storageProvider: 's3',
+    storageReason: null,
+    logs: false,
+    alerts: false,
+    sourcemap: false,
+    replay: false
+  },
+  health: {
+    status: 'ready',
+    mode: 'dedicated',
+    error: null,
+    queued: 42,
+    queuedBytes: 68 * 1024,
+    written: 1284300,
+    dropped: { body: 12, normal: 0 },
+    failed: 0,
+    breakerOpen: false,
+    lastCleanupAt: now - 3 * MINUTE,
+    paused: []
+  },
+  storage: {
+    usage: [
+      { category: 'body', dbBytes: 1800 * MB, objectBytes: 2500 * MB, limitBytes: 5120 * MB },
+      { category: 'light', dbBytes: 960 * MB, objectBytes: 0, limitBytes: 5120 * MB },
+      { category: 'rollup', dbBytes: 120 * MB, objectBytes: 0, limitBytes: 1024 * MB }
+    ],
+    segments: Array.from({ length: 24 }, (_, i) => ({
+      kind: i % 2 ? 'api_body' : 'event',
+      category: i % 4 === 1 ? 'e' : 'n',
+      tableName: `t_audit_${i % 2 ? 'b' : 'e'}_${i % 4 === 1 ? 'e' : 'n'}_${new Date(now - (i + 1) * DAY).toISOString().slice(0, 13).replace(/[-T]/g, '')}`,
+      startAt: now - (i + 1) * DAY,
+      endAt: now - i * DAY,
+      bytes: (30 + i) * MB
+    })),
+    objectBacklog: 3
+  }
+};
+
+// 按应用与环境缩放，便于在示例中看出筛选生效
+const getScale = ({ app, env }) => (app === 'console' ? 0.3 : 1) * (env === 'staging' ? 0.2 : 1);
+const COUNTS = ['pv', 'uv', 'sessions', 'loginUsers', 'apiCalls', 'apiErrors', 'apiSlow', 'errors'];
+const share = (total, parts) => parts.map(([name, percent]) => ({ name, value: Math.round((total * percent) / 100) })).filter(item => item.value > 0);
+
+const stats = params => {
+  const from = Number(params.from);
+  const to = Number(params.to);
+  const scale = getScale(params);
+  const span = to - from;
+  const step = span > 2 * DAY ? DAY : HOUR;
+  const trend = [];
+  for (let time = Math.floor(from / step) * step, i = 0; time <= to; time += step, i++) {
+    const pv = Math.round((900 + Math.sin(i / 3) * 400) * (step === DAY ? 12 : 1) * scale);
+    const apiCalls = pv * 5;
+    trend.push({
+      time,
+      pv,
+      uv: Math.round(pv / 4),
+      sessions: Math.round(pv / 3),
+      apiCalls,
+      apiErrors: Math.round(apiCalls * (i % 7 === 5 ? 0.045 : 0.012)),
+      apiSlow: Math.round(apiCalls * 0.02),
+      apiAvgMs: Math.round(180 + Math.cos(i / 2) * 60),
+      errors: Math.round(pv / 80)
+    });
+  }
+  const sum = key => trend.reduce((total, row) => total + row[key], 0);
+  const pv = sum('pv');
+  const apiErrors = sum('apiErrors');
+  const apiSlow = sum('apiSlow');
+  const errors = sum('errors');
+  const total = {
+    pv,
+    uv: Math.round(pv / 6),
+    sessions: sum('sessions'),
+    loginUsers: Math.round(pv / 11),
+    apiCalls: sum('apiCalls'),
+    apiErrors,
+    apiSlow,
+    apiAvgMs: 186,
+    errors
+  };
+  const limited = span > 30 * DAY;
+  const apis = seed.calls.map((call, i) => {
+    const calls = Math.round(total.apiCalls / (i + 3));
+    return {
+      route: `${call.method} ${call.route}`,
+      calls,
+      errors: call.outcome === 'success' ? 0 : Math.round(apiErrors / (i + 2)),
+      slow: call.durationMs > 1000 ? Math.round(apiSlow / 2) : 0,
+      avgMs: call.durationMs
+    };
+  });
+  const rank = key => apis.filter(item => item[key] > 0).sort((a, b) => b[key] - a[key]);
+  return {
+    from,
+    to,
+    granularity: step === DAY ? 'day' : 'hour',
+    online: Math.round(186 * scale),
+    ...total,
+    previous: limited ? null : { ...Object.fromEntries(COUNTS.map((key, i) => [key, Math.round(total[key] * (0.86 + i * 0.03))])), apiAvgMs: 172 },
+    envs: ['production', 'staging'],
+    trend,
+    topPages: seed.pages.map((route, i) => {
+      const count = Math.round(pv / (i + 3));
+      return { route, pv: count, uv: limited ? null : Math.round(count / 3) };
+    }),
+    outcomes: share(apiErrors, [
+      ['server_error', 46],
+      ['client_error', 28],
+      ['biz_error', 18],
+      ['timeout', 8]
+    ]),
+    errorTypes: share(errors, [
+      ['js', 52],
+      ['api', 24],
+      ['resource', 16],
+      ['promise', 8]
+    ]),
+    apis: { errors: rank('errors'), slow: rank('slow'), calls: rank('calls') },
+    breakdown: {
+      deviceType: share(total.sessions, [
+        ['desktop', 64],
+        ['mobile', 33],
+        ['tablet', 3]
+      ]),
+      browser: share(total.sessions, [
+        ['Chrome', 58],
+        ['Safari', 24],
+        ['Edge', 12],
+        [null, 6]
+      ]),
+      os: share(total.sessions, [
+        ['Windows', 42],
+        ['macOS', 25],
+        ['iOS', 18],
+        ['Android', 15]
+      ]),
+      region: share(total.sessions, [
+        ['上海', 32],
+        ['北京', 26],
+        ['深圳', 22],
+        [null, 20]
+      ]),
+      source: share(total.sessions, [
+        [null, 55],
+        ['newsletter', 27],
+        ['www.example.com', 18]
+      ])
+    },
+    limited
+  };
+};
+
+const createAudit = ({ events, apiCalls, actions, sessions }, center) => {
+  const records = { event: events, api_call: apiCalls, action: actions };
+  return {
+    overview: {
+      loader: ({ params }) => {
+        const { limited, breakdown, ...data } = stats(params);
+        return { ...data, uvDetailLimited: limited, health: setting.health };
+      }
+    },
+    traffic: {
+      loader: ({ params }) => {
+        const { limited, outcomes, errorTypes, apis, ...data } = stats(params);
+        return { ...data, uvDetailLimited: limited };
+      }
+    },
+    event: resource(events, center),
+    action: resource(actions, center),
+    apiCall: Object.assign(resource(apiCalls, center), {
+      body: {
+        loader: ({ params }) => {
+          const call = apiCalls.find(item => item.id === params.id);
+          const saved = ['saved', 'truncated'].includes(call.bodyState);
+          return {
+            id: call.id,
+            state: call.bodyState,
+            reason: call.bodyReason || null,
+            forgottenAt: call.forgottenAt,
+            request: saved ? seed.body.request : null,
+            response: saved ? seed.body.response : null
+          };
+        }
+      }
+    }),
+    trace: {
+      detail: {
+        loader: ({ params }) => ({
+          traceId: required(params, center).traceId,
+          apiCalls: filterList(apiCalls, params),
+          events: filterList(events, params),
+          actions: filterList(actions, params)
+        })
+      }
+    },
+    session: {
+      list: { loader: ({ params }) => paginate(filterList(sessions, required(params, center), 'lastSeenAt'), params) },
+      detail: { loader: ({ params }) => sessions.find(item => item.sessionId === params.sessionId) || null },
+      timeline: {
+        loader: ({ params }) => {
+          const list = Object.keys(records)
+            .filter(kind => !params.kind || params.kind === kind)
+            .flatMap(kind => filterList(records[kind], params).map(item => ({ ...item, kind })))
+            .sort((a, b) => b.occurredAt - a.occurredAt);
+          return paginate(list, params);
+        }
+      }
+    },
+    export: {
+      loader: ({ params }) => {
+        const list = filterList(records[params.kind], required(params, center));
+        const keys = ['id', 'occurredAt', 'actorId', 'traceId'];
+        const content = [keys.join(','), ...list.map(item => keys.map(key => item[key]).join(','))].join('\n');
+        return { filename: `audit-${params.kind}.csv`, content, rows: list.length, truncated: false };
+      }
+    },
+    setting: {
+      detail: { loader: () => JSON.parse(JSON.stringify(setting)) },
+      save: {
+        loader: ({ data }) => {
+          ['retentionDays', 'capacityMB'].forEach(key => (data[key] = Object.assign({}, setting.config[key], data[key])));
+          Object.assign(setting.config, data);
+          return JSON.parse(JSON.stringify(setting));
+        }
+      }
+    },
+    privacy: {
+      remove: {
+        loader: ({ data }) => {
+          required(data, center);
+          return { accepted: true };
+        }
+      }
+    },
+    app: { list: { loader: () => ({ center: false, pageData: [] }) } }
+  };
+};
+
+const reporter = (instanceId, minutes, health) => ({
+  instanceId,
+  release: '1.8.2',
+  lastSeenAt: Date.now() - minutes * MINUTE,
+  health: { ...setting.health, mode: 'remote', lastCleanupAt: null, ...health }
+});
+
+let keySeq = 0;
+const issueKey = app => {
+  keySeq += 1;
+  const secret = `aud_demo${keySeq}${hex('', keySeq)}`;
+  app.keys.push({ id: `key${keySeq}`, hint: `${secret.slice(0, 8)}…${secret.slice(-4)}`, createdAt: Date.now(), lastUsedAt: null });
+  return secret;
+};
+const createApp = ({ app, title, env, allowedOrigins = [], rateLimit = 120000, quotaMB = 2048 }, extra) => ({
+  app,
+  title: title || app,
+  env: env || 'production',
+  enabled: true,
+  clientKey: `pub_demo_${app.replace(/[^a-z0-9]/g, '')}`,
+  allowedOrigins,
+  rateLimit,
+  quotaMB,
+  usedBytes: 0,
+  createdAt: Date.now(),
+  keys: [],
+  reporters: [],
+  ...extra
+});
+
+let apps = [
+  createApp(
+    { app: 'storefront', title: '线上商城', allowedOrigins: ['https://shop.example.com'] },
+    { usedBytes: 860 * MB, createdAt: now - 40 * DAY, reporters: [reporter('node-a', 0), reporter('node-b', 25)] }
+  ),
+  createApp(
+    { app: 'console', title: '运营后台', env: 'staging', rateLimit: 30000, quotaMB: 1024 },
+    {
+      usedBytes: 120 * MB,
+      createdAt: now - 12 * DAY,
+      reporters: [reporter('console-1', 0, { status: 'degraded', error: '审计中心连接超时', failed: 3, breakerOpen: true })]
+    }
+  )
+];
+apps.forEach(app => {
+  issueKey(app);
+  Object.assign(app.keys[0], { createdAt: app.createdAt, lastUsedAt: now - 2 * MINUTE });
+});
+const findApp = ({ app }) => apps.find(item => item.app === app);
+const copy = value => JSON.parse(JSON.stringify(value));
+const SELF_APP = 'audit-center';
+
+const withSecondApp = list => [...list, ...list.slice(0, 8).map(item => ({ ...item, id: `x${item.id}`, app: 'console', env: 'staging' }))];
+const inConsoleSessions = withSecondApp(sessions).map(item =>
+  item.app === 'console' ? { ...item, sessionId: item.sessionId.replace('5e', '6e') } : item
+);
+const toScope = list => withSecondApp(list).map(item => (item.app === 'console' ? { ...item, sessionId: item.sessionId.replace('5e', '6e') } : item));
+
+export const auditCenterMock = {
+  audit: Object.assign(
+    createAudit(
+      {
+        sessions: inConsoleSessions,
+        apiCalls: toScope(apiCalls),
+        events: [
+          ...toScope(events),
+          { ...events[0], id: 'srv1', type: 'error', level: 'error', errorType: 'task', name: 'SyncError', message: 'inventory sync failed' }
+        ],
+        actions: [
+          ...toScope(actions),
+          {
+            ...actions[0],
+            id: 'self1',
+            app: SELF_APP,
+            action: 'audit.app.create',
+            targetType: 'app',
+            targetId: 'console',
+            sessionId: null,
+            changes: null
+          }
+        ]
+      },
+      true
+    ),
+    {
+      app: {
+        list: { loader: () => ({ center: true, selfApp: SELF_APP, pageData: copy(apps) }) },
+        create: {
+          loader: ({ data }) => {
+            if (data.app === SELF_APP || findApp(data)) throw new Error('应用标识已存在');
+            const app = createApp(data);
+            const secret = issueKey(app);
+            apps = [...apps, app];
+            return { app: copy(app), secret };
+          }
+        },
+        save: { loader: ({ data }) => copy(Object.assign(findApp(data), data)) },
+        remove: {
+          loader: ({ data }) => {
+            apps = apps.filter(item => item.app !== data.app);
+            return {};
+          }
+        },
+        key: {
+          create: {
+            loader: ({ data }) => {
+              const app = findApp(data);
+              const secret = issueKey(app);
+              return { app: copy(app), secret };
+            }
+          },
+          remove: {
+            loader: ({ data }) => {
+              const app = findApp(data);
+              app.keys = app.keys.filter(item => item.id !== data.keyId);
+              return copy(app);
+            }
+          }
+        }
+      }
+    }
+  )
+};
+
+const auditMock = { audit: createAudit({ events, apiCalls, actions, sessions }) };
+
+export default auditMock;

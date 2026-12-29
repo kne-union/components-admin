@@ -139,6 +139,24 @@ const fileManagerMock = Object.assign({}, fileManagerUrls, {
   folderList: Object.assign({}, fileManagerUrls.folderList, {
     loader: () => ({ pageData: [], totalCount: 0 })
   }),
+  folderMkdir: Object.assign({}, fileManagerUrls.folderMkdir, {
+    loader: () => ({ success: true })
+  }),
+  folderUpload: Object.assign({}, fileManagerUrls.folderUpload, {
+    loader: () => ({ success: true })
+  }),
+  folderRemove: Object.assign({}, fileManagerUrls.folderRemove, {
+    loader: () => ({ success: true })
+  }),
+  folderMove: Object.assign({}, fileManagerUrls.folderMove, {
+    loader: () => ({ success: true })
+  }),
+  folderCopy: Object.assign({}, fileManagerUrls.folderCopy, {
+    loader: () => ({ success: true })
+  }),
+  folderRename: Object.assign({}, fileManagerUrls.folderRename, {
+    loader: () => ({ success: true })
+  }),
   folderAddFiles: Object.assign({}, fileManagerUrls.folderAddFiles, {
     loader: () => []
   })
