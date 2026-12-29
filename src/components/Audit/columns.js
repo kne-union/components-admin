@@ -1,4 +1,4 @@
-import { ENUMS, KINDS, formatField, getEnum, getLabel, getRecordStatus, getSummary } from './schema';
+import { ENUMS, KINDS, formatField, getEnum, getLabel, getLogText, getRecordStatus, getSummary } from './schema';
 import createCardRenders from '../Webhook/components/cardRenders';
 import { IdLink, StatusTag } from './components/ui';
 import { formatDuration, formatTime, isBlank, toText } from './utils';
@@ -28,6 +28,12 @@ export const getRecordColumns = ({ formatMessage, kind, onOpen, onTrace, hidden 
     request: main(item => [item.method, item.route || item.path].filter(Boolean).join(' ') || '-'),
     target: { getValueOf: getTarget, ellipsis: true }
   };
+  if (kind === 'log') {
+    Object.assign(renders, {
+      message: { ...main(getLogText), width: 420 },
+      level: { width: 100, renderType: 'status', getValueOf: item => getEnum(formatMessage, 'logLevel', item.level) }
+    });
+  }
   return [
     ...getColumns(
       formatMessage,
@@ -55,7 +61,10 @@ export const getRecordCards = ({ formatMessage, kind, onOpen }) =>
     subtitle: formatTime(item.occurredAt),
     onClick: () => onOpen(item),
     fields: [
-      { label: getLabel(formatMessage, 'actorId'), value: toText(item.actorId) },
+      kind === 'log'
+        ? { label: getLabel(formatMessage, 'module'), value: toText(item.module) }
+        : { label: getLabel(formatMessage, 'actorId'), value: toText(item.actorId) },
+      kind === 'log' && { label: getLabel(formatMessage, 'instanceId'), value: toText(item.instanceId) },
       kind === 'api_call' && { label: getLabel(formatMessage, 'durationMs'), value: formatDuration(item.durationMs) },
       kind === 'event' && { label: getLabel(formatMessage, 'route'), value: toText(item.route) },
       kind === 'action' && { label: getLabel(formatMessage, 'target'), value: getTarget(item) }

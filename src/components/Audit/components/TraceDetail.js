@@ -7,6 +7,7 @@ import { Dot, Metric, Panel } from '../../../utils/dashboard/ui';
 import webhookStyle from '../../Webhook/style.module.scss';
 import { getEnum, getLabel, getSummary, isAbnormal } from '../schema';
 import { formatDuration, formatNumber, formatTime, toText } from '../utils';
+import { TraceLogs } from './Logs';
 import { toTraceList } from './RecordDetail';
 import { KIND_COLORS, colorOf, useOpenRecord } from './Timeline';
 import { useAudit, useRequest } from './hooks';
@@ -59,11 +60,18 @@ const Waterfall = ({ list, start, total }) => {
   );
 };
 
-const TraceContent = ({ traceId, data }) => {
+const TraceContent = ({ traceId, data, at }) => {
   const { formatMessage, go, app } = useAudit();
   const open = useOpenRecord();
   const list = toTraceList(data);
-  if (!list.length) return <EmptyHint text={formatMessage({ id: 'TraceEmpty' })} />;
+  if (!list.length) {
+    return (
+      <>
+        <EmptyHint text={formatMessage({ id: 'TraceEmpty' })} />
+        <TraceLogs traceId={traceId} list={list} at={at} />
+      </>
+    );
+  }
 
   const start = Math.min(...list.map(item => Number(item.occurredAt)));
   const total = Math.max(Math.max(...list.map(endOf)) - start, 1);
@@ -153,6 +161,7 @@ const TraceContent = ({ traceId, data }) => {
       >
         <Waterfall list={list} start={start} total={total} />
       </Panel>
+      <TraceLogs traceId={traceId} list={list} />
     </>
   );
 };
@@ -163,7 +172,7 @@ const TraceDetail = () => {
   const traceId = searchParams.get('traceId');
   const request = useRequest(apis.trace?.detail, traceId ? Object.assign({ traceId }, app ? { app } : {}) : null);
   if (!traceId) return <EmptyHint text={formatMessage({ id: 'RecordMissing' })} />;
-  return <RequestView request={request}>{data => <TraceContent traceId={traceId} data={data} />}</RequestView>;
+  return <RequestView request={request}>{data => <TraceContent traceId={traceId} data={data} at={searchParams.get('at')} />}</RequestView>;
 };
 
 export default TraceDetail;

@@ -4,10 +4,10 @@ import { getCenterApps, readStoredApp, resolveApp, storeApp } from '../center';
 import { AuditContext, useAudit } from './hooks';
 
 /** 中心模式的应用选项；URL 中的应用可能已被删除，历史数据仍可查询 */
-export const getAppOptions = (formatMessage, center, current) => {
-  const options = getCenterApps(center).map(({ app, label, self }) => ({
+export const getAppOptions = (_formatMessage, center, current) => {
+  const options = getCenterApps(center).map(({ app, label }) => ({
     value: app,
-    label: self ? formatMessage({ id: 'SelfApp' }, { app }) : label
+    label
   }));
   if (current && !options.some(item => item.value === current)) options.push({ value: current, label: current });
   return options;

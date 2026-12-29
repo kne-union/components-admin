@@ -343,7 +343,9 @@ const Search = () => {
         <div className={style.stack}>
           <SearchInput key={query.q || ''} value={query.q} onSearch={q => setQuery({ q, app, ...range })} />
           <Recent onOpen={item => openMatch(item.field, item.value, range)} />
-          <FilterBar bare fields={NO_FIELDS} ranges={RECORD_RANGES} query={query} setQuery={next => setQuery({ ...next, q: query.q })} />
+          <div className={style.searchFilter}>
+            <FilterBar bare fields={NO_FIELDS} ranges={RECORD_RANGES} query={query} setQuery={next => setQuery({ ...next, q: query.q })} />
+          </div>
         </div>
       </Panel>
       {query.q ? <Probe value={query.q} params={params} query={query} setQuery={setQuery} /> : <Start />}

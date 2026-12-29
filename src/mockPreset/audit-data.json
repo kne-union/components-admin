@@ -7,6 +7,7 @@
       "browser": "Chrome",
       "os": "Windows",
       "deviceType": "desktop",
+      "language": "zh-CN",
       "city": "Hangzhou",
       "ip": "203.0.113.21"
     },
@@ -17,6 +18,7 @@
       "browser": "Safari",
       "os": "iOS",
       "deviceType": "mobile",
+      "language": "en-US",
       "city": "Beijing",
       "ip": "203.0.113.45"
     },
@@ -27,6 +29,7 @@
       "browser": "Edge",
       "os": "macOS",
       "deviceType": "desktop",
+      "language": "zh-CN",
       "city": "Shanghai",
       "ip": "198.51.100.8"
     }

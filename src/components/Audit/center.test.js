@@ -98,6 +98,7 @@ describe('Audit 中心模式探测', () => {
 describe('Audit 应用选择', () => {
   it('包含中心自身应用，按 URL、上次选择、第一个的顺序取值', () => {
     expect(getCenterApps(center).map(item => item.app)).toEqual(['a', 'b', 'self']);
+    expect(getCenterApps({ apps: [{ app: 'self' }, { app: 'a' }], selfApp: 'self' }).map(item => item.self)).toEqual([true, false]);
     expect(resolveApp(center, 'b', 'a')).toBe('b');
     expect(resolveApp(center, null, 'self')).toBe('self');
     expect(resolveApp(center, null, 'gone')).toBe('a');
@@ -171,7 +172,11 @@ describe('Audit 接入应用', () => {
     const paths = group => Object.keys(group).flatMap(key => (group[key].method ? [key] : paths(group[key]).map(sub => `${key}.${sub}`)));
     const get = (group, path) => path.split('.').reduce((target, key) => target?.[key], group);
     paths(getApis().audit.app).forEach(path => expect(get(auditCenterMock.audit.app, path)?.loader).toBeInstanceOf(Function));
-    expect(auditMock.audit.app.list.loader()).toEqual({ center: false, pageData: [] });
+    expect(auditMock.audit.app.list.loader()).toEqual({
+      center: false,
+      features: ['logs', 'issues', 'sourcemap', 'apiStats', 'alerts'],
+      pageData: []
+    });
     const { app, event } = auditCenterMock.audit;
     const created = app.create.loader({ data: { app: 'demo' } });
     app.key.create.loader({ data: { app: 'demo' } });

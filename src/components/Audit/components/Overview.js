@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import { Button, Segmented } from 'antd';
-import { CheckCircleOutlined, DashboardOutlined, ExclamationCircleOutlined, RightOutlined } from '@ant-design/icons';
+import { AlertFilled, CheckCircleOutlined, DashboardOutlined, ExclamationCircleFilled, RightOutlined } from '@ant-design/icons';
 import { defaultColors } from '@kne/react-box';
 import { Legend, Panel, StackBar, formatPercent } from '../../../utils/dashboard/ui';
 import { pickMetricState } from '../../../utils/dashboard/chart';
 import dashboardStyle from '../../../utils/dashboard/dashboard.module.scss';
-import webhookStyle from '../../Webhook/style.module.scss';
+import { getActiveAlertsQuery, getAlertTitle } from '../alertRules';
+import { IssueTags, getIssueTitle } from '../Issues/parts';
 import { getEnum } from '../schema';
-import { formatDuration, formatNumber, sumDropped, toText } from '../utils';
-import { useAudit } from './hooks';
+import { formatDuration, formatNumber, formatTime, pickRange, sumDropped, toText } from '../utils';
+import { useAudit, useFeature } from './hooks';
 import { Delta, DrillList, StatMetric, StatsShell, TrendPanel } from './StatsParts';
 import { getAttentions, rate, splitRoute } from './statsData';
-import { EmptyHint, StatusTag } from './ui';
+import { EmptyHint, StatusTag, TipLabel } from './ui';
 import style from '../style.module.scss';
 
 const COLORS = {
@@ -28,9 +29,13 @@ const PART_COLORS = [defaultColors.Red, defaultColors.Orange, defaultColors.Purp
 const toPercent = value => (value == null ? null : Math.round(value * 1000) / 10);
 const percentText = value => (value == null ? '-' : `${toPercent(value)}%`);
 
-const Attention = ({ data, drill }) => {
+const SEVERITY_COLORS = { critical: defaultColors.Red, warning: defaultColors.Orange, info: defaultColors.Blue };
+
+/** 首页顶部提示条：未恢复的告警在前，按所选范围自动判断的异常在后；每条一行、整行可点 */
+const Attention = ({ data, drill, showAlerts }) => {
   const { formatMessage, go } = useAudit();
-  const list = getAttentions(data);
+  const alerts = showAlerts && Array.isArray(data.activeAlerts) ? data.activeAlerts : [];
+  const more = showAlerts ? (data.activeAlertCount ?? alerts.length) - alerts.length : 0;
   const targets = {
     health: () => go('/settings'),
     lost: () => go('/settings'),
@@ -39,33 +44,105 @@ const Attention = ({ data, drill }) => {
     errorGrowth: () => go('/events', { ...drill, type: 'error' }),
     slow: () => go('/api-calls', { ...drill, slow: 'true' })
   };
+  const items = [
+    ...alerts.map(item => ({
+      key: `alert-${item.id}`,
+      icon: AlertFilled,
+      color: SEVERITY_COLORS[item.severity] || defaultColors.Orange,
+      title: getAlertTitle(item),
+      meta: [
+        `${getEnum(formatMessage, 'severity', item.severity).text}${formatMessage({ id: 'AttentionAlert' })}`,
+        item.summary ? toText(item.summary) : null,
+        formatTime(item.firedAt)
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      action: formatMessage({ id: 'ViewDetail' }),
+      onClick: () => go('/alerts/detail', { id: item.id })
+    })),
+    ...(more > 0
+      ? [
+          {
+            key: 'more',
+            icon: AlertFilled,
+            color: defaultColors.Orange,
+            title: formatMessage({ id: 'AttentionMoreAlerts' }, { count: formatNumber(more) }),
+            action: formatMessage({ id: 'ViewAll' }),
+            onClick: () => go('/alerts', getActiveAlertsQuery(drill, alerts))
+          }
+        ]
+      : []),
+    ...getAttentions(data).map(item => ({
+      key: item.key,
+      icon: ExclamationCircleFilled,
+      color: item.level === 'danger' ? defaultColors.Red : defaultColors.Orange,
+      title: formatMessage({ id: `Attention_${item.key}` }, { rate: percentText(item.value), route: item.route || '' }),
+      meta: formatMessage({ id: `AttentionDesc_${item.key}` }, { count: formatNumber(item.count ?? 0), calls: formatNumber(item.calls ?? 0) }),
+      action: formatMessage({ id: ['health', 'lost'].includes(item.key) ? 'ViewStatus' : 'Investigate' }),
+      onClick: () => targets[item.key](item)
+    }))
+  ];
   return (
-    <Panel title={formatMessage({ id: 'AttentionTitle' })} subtitle={formatMessage({ id: 'AttentionHint' })}>
-      {list.length ? (
-        <ul className={webhookStyle['attention-list']}>
-          {list.map(item => (
-            <li key={item.key} className={webhookStyle['attention-item']}>
-              <ExclamationCircleOutlined style={{ fontSize: 18, color: item.level === 'danger' ? defaultColors.Red : defaultColors.Orange }} />
-              <div className={webhookStyle['attention-main']}>
-                <div className={webhookStyle['attention-title']}>
-                  {formatMessage({ id: `Attention_${item.key}` }, { rate: percentText(item.value), route: item.route || '' })}
-                </div>
-                <div className={webhookStyle['attention-meta']}>
-                  {formatMessage({ id: `AttentionDesc_${item.key}` }, { count: formatNumber(item.count ?? 0) })}
-                </div>
-              </div>
-              <Button size="small" onClick={() => targets[item.key](item)}>
-                {formatMessage({ id: ['health', 'lost'].includes(item.key) ? 'ViewStatus' : 'Investigate' })}
-              </Button>
-            </li>
+    <section className={style.notice}>
+      <div className={style.noticeLabel}>
+        <TipLabel label={formatMessage({ id: 'AttentionTitle' })} tip={formatMessage({ id: showAlerts ? 'AttentionHintAlerts' : 'AttentionHint' })} />
+      </div>
+      {items.length ? (
+        <div className={style.noticeList}>
+          {items.map(({ key, icon: Icon, color, title, meta, action, onClick }) => (
+            <button key={key} type="button" className={style.noticeRow} onClick={onClick}>
+              <Icon style={{ color }} />
+              <span className={style.noticeMain}>
+                <b>{title}</b>
+                {meta ? <span>{meta}</span> : null}
+              </span>
+              <span className={style.noticeAction}>
+                {action} <RightOutlined />
+              </span>
+            </button>
           ))}
-        </ul>
+        </div>
       ) : (
         <div className={style.allGood}>
-          <CheckCircleOutlined />
-          {formatMessage({ id: 'AttentionEmpty' })}
+          <CheckCircleOutlined /> {formatMessage({ id: showAlerts ? 'AttentionEmptyAlerts' : 'AttentionEmpty' })}
         </div>
       )}
+    </section>
+  );
+};
+
+const TopIssues = ({ list, drill }) => {
+  const { formatMessage, go } = useAudit();
+  const max = Math.max(...list.map(item => Number(item.count) || 0), 1);
+  return (
+    <Panel
+      title={formatMessage({ id: 'TopIssues' })}
+      subtitle={formatMessage({ id: 'TopIssuesHint' })}
+      extra={
+        <Button type="link" size="small" onClick={() => go('/issues', { app: drill.app, ...pickRange(drill), sort: 'count' })}>
+          {formatMessage({ id: 'ViewAll' })}
+        </Button>
+      }
+    >
+      <DrillList
+        emptyText={formatMessage({ id: 'TopIssuesEmpty' })}
+        items={list.map(item => ({
+          key: item.id,
+          title: getIssueTitle(item),
+          value: formatNumber(item.count),
+          ratio: (Number(item.count) || 0) / max,
+          color: COLORS.failed,
+          meta: (
+            <span className={style.issueMeta}>
+              <IssueTags issue={item} />
+              <span>
+                {formatMessage({ id: 'IssueLastSeen' })} {formatTime(item.lastSeenAt)}
+              </span>
+            </span>
+          ),
+          onClick: () => go('/issues/detail', { id: item.id, ...pickRange(drill) })
+        }))}
+      />
     </Panel>
   );
 };
@@ -166,6 +243,8 @@ const HealthStrip = ({ health }) => {
 const OverviewContent = ({ data, drill }) => {
   const { formatMessage } = useAudit();
   const { go } = useAudit();
+  const showAlerts = useFeature('alerts') && (Array.isArray(data.activeAlerts) || data.activeAlertCount != null);
+  const showIssues = useFeature('issues') && Array.isArray(data.topIssues);
   const t = id => formatMessage({ id });
   const rows = data.trend || [];
   const previous = data.previous || {};
@@ -218,7 +297,7 @@ const OverviewContent = ({ data, drill }) => {
 
   return (
     <>
-      <Attention data={data} drill={drill} />
+      <Attention data={data} drill={drill} showAlerts={showAlerts} />
       <div className={dashboardStyle.metricStrip}>
         <StatMetric
           label={t('M_apiCalls')}
@@ -266,23 +345,50 @@ const OverviewContent = ({ data, drill }) => {
         />
       </div>
       <TrendPanel title={t('RunTrend')} data={data} modes={modes} />
-      <div className={dashboardStyle.mainGrid}>
-        <ApiRank data={data} drill={drill} />
-        <div className={dashboardStyle.sideStack}>
-          <Composition
-            titleId="FailureComposition"
-            group="outcome"
-            list={data.outcomes}
-            onView={() => go('/api-calls', { ...drill, outcome: 'failed' })}
-          />
-          <Composition
-            titleId="ErrorComposition"
-            group="errorType"
-            list={data.errorTypes}
-            onView={() => go('/events', { ...drill, type: 'error' })}
-          />
+      {showIssues ? (
+        <div className={style.overviewGrid}>
+          <div className={style.overviewIssues}>
+            <TopIssues list={data.topIssues} drill={drill} />
+          </div>
+          <div className={style.overviewRank}>
+            <ApiRank data={data} drill={drill} />
+          </div>
+          <div className={style.overviewFailure}>
+            <Composition
+              titleId="FailureComposition"
+              group="outcome"
+              list={data.outcomes}
+              onView={() => go('/api-calls', { ...drill, outcome: 'failed' })}
+            />
+          </div>
+          <div className={style.overviewError}>
+            <Composition
+              titleId="ErrorComposition"
+              group="errorType"
+              list={data.errorTypes}
+              onView={() => go('/events', { ...drill, type: 'error' })}
+            />
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className={dashboardStyle.mainGrid}>
+          <ApiRank data={data} drill={drill} />
+          <div className={dashboardStyle.sideStack}>
+            <Composition
+              titleId="FailureComposition"
+              group="outcome"
+              list={data.outcomes}
+              onView={() => go('/api-calls', { ...drill, outcome: 'failed' })}
+            />
+            <Composition
+              titleId="ErrorComposition"
+              group="errorType"
+              list={data.errorTypes}
+              onView={() => go('/events', { ...drill, type: 'error' })}
+            />
+          </div>
+        </div>
+      )}
       <HealthStrip health={data.health} />
     </>
   );

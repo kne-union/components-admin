@@ -13,7 +13,7 @@ import { CopyText, DetailHero, EmptyHint, FieldList, IdLink, RequestView } from 
 import style from '../style.module.scss';
 
 const VISITOR = ['actorType', 'visitorId', 'identities', 'bizId', 'label', 'firstSeenAt'];
-const CLIENT = ['browser', 'browserVersion', 'os', 'osVersion', 'deviceType', 'ip', 'isp', 'country', 'province', 'city', 'ua'];
+const CLIENT = ['browser', 'browserVersion', 'os', 'osVersion', 'deviceType', 'language', 'systemLanguage', 'ip', 'isp', 'country', 'province', 'city', 'ua'];
 const SHOWN = ['sessionId', 'actorId', 'startedAt', 'lastSeenAt', 'pvCount', 'durationMs', ...VISITOR, ...CLIENT];
 const ENTRY = SESSION_FIELDS.filter(field => !SHOWN.includes(field));
 

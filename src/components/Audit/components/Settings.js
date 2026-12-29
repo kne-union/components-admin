@@ -1,29 +1,26 @@
 import { useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { Alert, App, Button, Switch, Tag } from 'antd';
-import { CheckCircleOutlined, DeleteOutlined, EditOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, EditOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import classnames from 'classnames';
 import { defaultColors } from '@kne/react-box';
 import { Metric, Panel, StackBar, formatPercent } from '../../../utils/dashboard/ui';
 import { CHART_NEUTRAL, pickMetricState } from '../../../utils/dashboard/chart';
 import dashboardStyle from '../../../utils/dashboard/dashboard.module.scss';
-import webhookStyle from '../../Webhook/style.module.scss';
-import { CAPACITY, LISTS, RATES, RETENTION, SWITCHES, getConfigPatch, groupField, toFormData } from '../config';
+import { CAPACITY, LISTS, RATES, RETENTION, getCapabilities, getCapacity, getSwitches, getConfigPatch, groupField, toFormData } from '../config';
 import { getColumns } from '../columns';
-import { getEnum, getLabel } from '../schema';
+import { getEnum } from '../schema';
 import { formatBytes, formatNumber, formatTime, isBlank, requestApi, toText } from '../utils';
-import { readStoredApp, resolveApp } from '../center';
-import { getAppOptions } from './AppScope';
 import HealthPanel from './HealthPanel';
+import Privacy from './Privacy';
+import Sourcemaps from './Sourcemaps';
 import { isBlocked, isHealthy } from './statsData';
-import { useAudit, useRequest } from './hooks';
+import { useAudit, useFeature, useRequest } from './hooks';
 import { RecordTable, RefreshButton, RequestView, StatusTag } from './ui';
 import style from '../style.module.scss';
 
-const TABS = ['status', 'rules', 'retention', 'privacy'];
-const CAPABILITIES = ['body', 'storage', 'logs', 'alerts', 'sourcemap', 'replay'];
+const TABS = ['status', 'rules', 'retention', 'sourcemap', 'privacy'];
 const SEGMENT_PREVIEW = 10;
-const PRIVACY_FIELDS = ['actorId', 'visitorId'];
 const MB = 1024 * 1024;
 const USAGE_STATE = { warn: 0.8, danger: 0.95, higherIsWorse: true };
 
@@ -71,7 +68,7 @@ const Capabilities = ({ capabilities }) => {
   return (
     <Panel title={formatMessage({ id: 'Capabilities' })} subtitle={formatMessage({ id: 'CapabilitiesHint' })}>
       <ul className={style.capabilities}>
-        {CAPABILITIES.map(key => {
+        {getCapabilities(capabilities).map(key => {
           const reason = capabilities[`${key}Reason`];
           return (
             <li key={key}>
@@ -254,7 +251,7 @@ const Rules = ({ config, limits, onSaved }) => {
     <>
       <Alert type="info" showIcon title={t('RuntimeConfigHint')} />
       <Panel title={t('CfgGroupCollect')} subtitle={t('SwitchHint')}>
-        {SWITCHES.map(key => {
+        {getSwitches(config).map(key => {
           const locked = limits[key] === false;
           const inactive = key !== 'enabled' && !config.enabled;
           return (
@@ -323,7 +320,7 @@ const Capacity = ({ config, storage, onEdit }) => {
       extra={<EditButton onClick={onEdit} />}
     >
       <div className={`${dashboardStyle.metricStrip} ${style.strip3}`}>
-        {CAPACITY.map(category => {
+        {getCapacity(config, storage).map(category => {
           const item = (storage.usage || []).find(row => row.category === category);
           const db = Number(item?.dbBytes) || 0;
           const object = Number(item?.objectBytes) || 0;
@@ -380,73 +377,13 @@ const Retention = ({ config, limits, storage, onSaved }) => {
   );
 };
 
-const Privacy = () => {
-  const { apis, ajax, formatMessage, FormInfo, confirmModal, center } = useAudit();
-  const { Form, SubmitButton } = FormInfo;
-  const { Input, Select } = FormInfo.fields;
-  const { message } = App.useApp();
-  const [formKey, setFormKey] = useState(0);
-  const t = id => formatMessage({ id });
-  const valueOf = item => (item && typeof item === 'object' ? item.value : item);
-
-  const submit = formData => {
-    const field = valueOf(formData.field);
-    const value = String(formData.value || '').trim();
-    const app = center ? valueOf(formData.app) : undefined;
-    if (!PRIVACY_FIELDS.includes(field) || !value || (center && !app)) return;
-    confirmModal({
-      danger: true,
-      title: t('PrivacyConfirmTitle'),
-      message: formatMessage({ id: app ? 'PrivacyConfirmApp' : 'PrivacyConfirm' }, { field: getLabel(formatMessage, field), value, app }),
-      onConfirm: async () => {
-        const { ok } = await requestApi(ajax, apis.privacy?.remove, { data: app ? { app, [field]: value } : { [field]: value } });
-        if (!ok) return;
-        message.success(t('PrivacyAccepted'));
-        setFormKey(prev => prev + 1);
-      }
-    });
-  };
-
-  return (
-    <Panel className={webhookStyle['danger-panel']} title={t('PrivacyTitle')} subtitle={t('PrivacyHint')}>
-      <Form
-        key={formKey}
-        data={Object.assign({ field: 'actorId' }, center ? { app: resolveApp(center, null, readStoredApp(apis.app?.list)) } : {})}
-        onSubmit={submit}
-      >
-        <FormInfo
-          column={center ? 3 : 2}
-          list={[
-            center ? (
-              <Select key="app" name="app" label={getLabel(formatMessage, 'app')} rule="REQ" options={getAppOptions(formatMessage, center)} />
-            ) : null,
-            <Select
-              key="field"
-              name="field"
-              label={t('PrivacyField')}
-              rule="REQ"
-              options={PRIVACY_FIELDS.map(value => ({ value, label: getLabel(formatMessage, value) }))}
-            />,
-            <Input key="value" name="value" label={t('PrivacyValue')} rule="REQ" />
-          ].filter(Boolean)}
-        />
-        <div className={webhookStyle['panel-footer']}>
-          <div className={webhookStyle['panel-note']}>{t('PrivacyNote')}</div>
-          <SubmitButton danger type="primary" icon={<DeleteOutlined />}>
-            {t('PrivacyRemove')}
-          </SubmitButton>
-        </div>
-      </Form>
-    </Panel>
-  );
-};
-
 const Settings = () => {
   const { apis, formatMessage, StateBar } = useAudit();
   const { state } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const request = useRequest(apis.setting?.detail);
-  const tabs = TABS.filter(key => key !== 'privacy' || apis.privacy?.remove);
+  const showSourcemap = useFeature('sourcemap') && !!apis.sourcemap?.list;
+  const tabs = TABS.filter(key => (key !== 'privacy' || apis.privacy?.remove) && (key !== 'sourcemap' || showSourcemap));
   const tab = tabs.includes(searchParams.get('tab')) ? searchParams.get('tab') : tabs[0];
   const onTab = key => setSearchParams(key === tabs[0] ? {} : { tab: key }, { replace: true, state });
   const onSaved = next => (next?.config ? request.setData(next) : request.reload());
@@ -454,15 +391,20 @@ const Settings = () => {
   return (
     <>
       <StateBar activeKey={tab} onChange={onTab} stateOption={tabs.map(key => ({ key, tab: formatMessage({ id: `SettingTab_${key}` }) }))} />
-      <RequestView request={request}>
-        {data => {
-          const props = { config: data.config || {}, limits: data.limits || {}, storage: data.storage || {}, onSaved };
-          if (tab === 'rules') return <Rules {...props} />;
-          if (tab === 'retention') return <Retention {...props} />;
-          if (tab === 'privacy') return <Privacy />;
-          return <Status data={data} onRefresh={request.reload} onTab={onTab} />;
-        }}
-      </RequestView>
+      {tab === 'sourcemap' ? (
+        <Sourcemaps />
+      ) : tab === 'privacy' ? (
+        <Privacy />
+      ) : (
+        <RequestView request={request}>
+          {data => {
+            const props = { config: data.config || {}, limits: data.limits || {}, storage: data.storage || {}, onSaved };
+            if (tab === 'rules') return <Rules {...props} />;
+            if (tab === 'retention') return <Retention {...props} />;
+            return <Status data={data} onRefresh={request.reload} onTab={onTab} />;
+          }}
+        </RequestView>
+      )}
     </>
   );
 };

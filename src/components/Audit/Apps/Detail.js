@@ -18,17 +18,25 @@ import style from '../style.module.scss';
 
 const MB = 1024 * 1024;
 
+const SecretField = ({ label, hint, value }) => (
+  <div className={style.secretField}>
+    <div className={style.secretLabel}>
+      <b>{label}</b>
+      <span>{hint}</span>
+    </div>
+    <div className={style.secretValue}>
+      <CopyText value={String(value)} wrap />
+    </div>
+  </div>
+);
+
 /** 弹窗在页面上下文之外渲染，文案函数由调用方传入 */
 export const SecretResult = ({ data, secret, formatMessage }) => (
-  <div className={style.stack}>
+  <div className={style.secretResult}>
     <Alert type="warning" showIcon title={formatMessage({ id: 'SecretOnce' })} />
-    <div className={webhookStyle['secret-box']}>
-      <CopyText value={String(secret)} wrap />
-    </div>
+    <SecretField label={formatMessage({ id: 'SecretTitle' })} hint={formatMessage({ id: 'SecretHint' })} value={secret} />
     {data?.clientKey ? (
-      <div className={style.muted}>
-        {formatMessage({ id: 'F_clientKey' })}: <CopyText value={data.clientKey} wrap />
-      </div>
+      <SecretField label={formatMessage({ id: 'F_clientKey' })} hint={formatMessage({ id: 'ClientKeyHint' })} value={data.clientKey} />
     ) : null}
   </div>
 );

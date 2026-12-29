@@ -4,7 +4,10 @@ const { useState } = React;
 
 const MenuExample = () => {
   const [locale, setLocale] = useState('zh-CN');
-  const items = getMenuItems({ locale, rootPath: '/console/audit' });
+  const [extended, setExtended] = useState(false);
+  // 取自 apis.audit.app.list 返回的 features，旧版后端没有该字段
+  const features = extended ? ['logs', 'issues', 'sourcemap', 'apiStats', 'alerts'] : [];
+  const items = getMenuItems({ locale, rootPath: '/console/audit', features });
   const toAntdItems = list =>
     list.map(item =>
       item.children
@@ -21,6 +24,11 @@ const MenuExample = () => {
         <Flex gap={8}>
           <Typography.Link onClick={() => setLocale('zh-CN')}>中文</Typography.Link>
           <Typography.Link onClick={() => setLocale('en-US')}>English</Typography.Link>
+        </Flex>
+        <Typography.Text>后端能力：</Typography.Text>
+        <Flex gap={8}>
+          <Typography.Link onClick={() => setExtended(false)}>基础功能</Typography.Link>
+          <Typography.Link onClick={() => setExtended(true)}>包含排障功能</Typography.Link>
         </Flex>
         <Typography.Text type="secondary">菜单 key 即页面路径，可直接交给宿主路由跳转</Typography.Text>
       </Flex>

@@ -11,24 +11,43 @@ const unwrap = value => {
   return isBlank(current) || typeof current === 'object' ? undefined : String(current);
 };
 
+const unwrapList = value =>
+  []
+    .concat(value ?? [])
+    .map(unwrap)
+    .filter(Boolean)
+    .join(',') || undefined;
+
+const NO_MULTI = [];
+
 const optionsOf = (formatMessage, name, options) => options?.[name] || getOptions(formatMessage, name);
 
 const formatRange = ({ from, to }) => `${dayjs(from).format(TIME_FORMAT)} ~ ${dayjs(to).format(TIME_FORMAT)}`;
 
 /** 筛选项配置：时间范围在前，有枚举的字段用选择器，其余用输入框 */
-export const buildFilterList = ({ Filter, formatMessage, fields, options, ranges = RECORD_RANGES, showPreset = true }) => {
+export const buildFilterList = ({
+  Filter,
+  formatMessage,
+  fields,
+  options,
+  multi = NO_MULTI,
+  ranges = RECORD_RANGES,
+  showPreset = true,
+  timeless = false
+}) => {
   const { InputFilterItem, SuperSelectFilterItem, DateRangePickerFilterItem } = Filter.fields;
   return [
-    showPreset && {
-      type: SuperSelectFilterItem,
-      props: {
-        name: 'range',
-        label: formatMessage({ id: 'TimeRange' }),
-        single: true,
-        options: ranges.map(value => ({ value, label: formatMessage({ id: `Range_${value}` }) }))
-      }
-    },
-    {
+    showPreset &&
+      !timeless && {
+        type: SuperSelectFilterItem,
+        props: {
+          name: 'range',
+          label: formatMessage({ id: 'TimeRange' }),
+          single: true,
+          options: ranges.map(value => ({ value, label: formatMessage({ id: `Range_${value}` }) }))
+        }
+      },
+    !timeless && {
       type: DateRangePickerFilterItem,
       props: { name: 'customRange', label: formatMessage({ id: 'RangeCustom' }), showTime: { format: 'HH:mm' }, format: TIME_FORMAT }
     },
@@ -36,44 +55,63 @@ export const buildFilterList = ({ Filter, formatMessage, fields, options, ranges
       const label = getLabel(formatMessage, name);
       const list = optionsOf(formatMessage, name, options);
       return list
-        ? { type: SuperSelectFilterItem, props: { name, label, single: true, options: list } }
+        ? { type: SuperSelectFilterItem, props: { name, label, single: !multi.includes(name), options: list } }
         : { type: InputFilterItem, props: { name, label } };
     })
   ].filter(Boolean);
 };
 
 /** URL 条件 → 筛选值；未指定时间时也展示实际生效的默认区间 */
-export const toFilterValue = ({ query, fields, formatMessage, options, ranges = RECORD_RANGES, showPreset = true }) => {
+export const toFilterValue = ({
+  query,
+  fields,
+  formatMessage,
+  options,
+  multi = NO_MULTI,
+  ranges = RECORD_RANGES,
+  showPreset = true,
+  timeless = false
+}) => {
   const custom = getCustomRange(query);
   const preset = getPresetRange(query, ranges);
-  const time = custom
-    ? {
-        name: 'customRange',
-        label: formatMessage({ id: 'RangeCustom' }),
-        value: { label: formatRange(custom), value: [new Date(custom.from), new Date(custom.to)] }
-      }
-    : showPreset && {
-        name: 'range',
-        label: formatMessage({ id: 'TimeRange' }),
-        value: { label: formatMessage({ id: `Range_${preset}` }), value: preset }
-      };
+  const time = timeless
+    ? null
+    : custom
+      ? {
+          name: 'customRange',
+          label: formatMessage({ id: 'RangeCustom' }),
+          value: { label: formatRange(custom), value: [new Date(custom.from), new Date(custom.to)] }
+        }
+      : showPreset && {
+          name: 'range',
+          label: formatMessage({ id: 'TimeRange' }),
+          value: { label: formatMessage({ id: `Range_${preset}` }), value: preset }
+        };
   return [
     time,
     ...fields
       .filter(name => !isBlank(query[name]))
       .map(name => {
-        const option = (optionsOf(formatMessage, name, options) || []).find(item => item.value === query[name]);
-        return { name, label: getLabel(formatMessage, name), value: { label: option ? option.label : query[name], value: query[name] } };
+        const list = optionsOf(formatMessage, name, options) || [];
+        const pick = value => {
+          const option = list.find(item => item.value === value);
+          return { label: option ? option.label : value, value };
+        };
+        return {
+          name,
+          label: getLabel(formatMessage, name),
+          value: multi.includes(name) ? String(query[name]).split(',').filter(Boolean).map(pick) : pick(query[name])
+        };
       })
   ].filter(Boolean);
 };
 
 /** 筛选值 → URL 条件；预设与自定义时间互斥，以本次新选的为准 */
-export const fromFilterValue = (value, fields, prev = {}, showPreset = true) => {
+export const fromFilterValue = (value, fields, prev = {}, showPreset = true, multi = NO_MULTI) => {
   const values = {};
   (value || []).forEach(item => (values[item.name] = item.value));
   const result = {};
-  fields.forEach(name => (result[name] = unwrap(values[name])));
+  fields.forEach(name => (result[name] = multi.includes(name) ? unwrapList(values[name]) : unwrap(values[name])));
 
   const range = unwrap(values.range);
   const custom = values.customRange?.value;

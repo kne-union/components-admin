@@ -1,13 +1,45 @@
 import isEqual from 'lodash/isEqual';
 import { isBlank } from './utils';
 
-export const SWITCHES = ['enabled', 'bodyEnabled', 'clientEnabled'];
+export const SWITCHES = ['enabled', 'bodyEnabled', 'clientEnabled', 'logEnabled'];
 export const RATES = ['apiSampleRate', 'clientSampleRate'];
-export const LISTS = ['excludeRoutes', 'countOnlyRoutes', 'redactKeys'];
-export const RETENTION = ['body', 'bodyError', 'apiCall', 'apiCallKept', 'event', 'action', 'session', 'rollup'];
-export const CAPACITY = ['body', 'light', 'rollup'];
+export const LISTS = ['excludeRoutes', 'countOnlyRoutes', 'ignoredRoutes', 'redactKeys'];
+export const RETENTION = [
+  'body',
+  'bodyError',
+  'log',
+  'logError',
+  'apiCall',
+  'apiCallKept',
+  'event',
+  'action',
+  'session',
+  'issue',
+  'alert',
+  'sourcemap',
+  'rollup',
+  'minute'
+];
+const BASE_CAPACITY = ['body', 'light', 'rollup'];
+export const CAPACITY = [...BASE_CAPACITY, 'log', 'sourcemap'];
+const CAPABILITIES = ['body', 'storage', 'issues', 'logs', 'alerts', 'sourcemap', 'replay'];
+// 后加入的配置项仅在后端返回时展示
+const OPTIONAL = ['logEnabled', 'issues'];
 
 const GROUPS = { retentionDays: RETENTION, capacityMB: CAPACITY };
+
+export const getSwitches = (config = {}) => SWITCHES.filter(key => !OPTIONAL.includes(key) || typeof config[key] === 'boolean');
+
+export const getCapacity = (config = {}, storage = {}) =>
+  CAPACITY.filter(
+    key => BASE_CAPACITY.includes(key) || !isBlank(config.capacityMB?.[key]) || (storage.usage || []).some(item => item.category === key)
+  );
+
+/** 规划中的能力不展示 */
+export const getCapabilities = (capabilities = {}) => {
+  const planned = Array.isArray(capabilities.planned) ? capabilities.planned : [];
+  return CAPABILITIES.filter(key => !planned.includes(key) && (!OPTIONAL.includes(key) || key in capabilities));
+};
 
 export const groupField = (group, key) => `${group}_${key}`;
 

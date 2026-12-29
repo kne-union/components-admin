@@ -1,3 +1,4 @@
+import classnames from 'classnames';
 import { buildFilterList, fromFilterValue, toFilterValue } from '../filters';
 import { useAudit } from './hooks';
 import { getAppOptions } from './AppScope';
@@ -16,7 +17,7 @@ const FilterBar = ({ fields = [], query, setQuery, options, ranges, showPreset =
     options: Object.assign({}, options, center ? { app: getAppOptions(formatMessage, center, current.app) } : null)
   };
   return (
-    <div className={bare ? undefined : style.filterCard}>
+    <div className={classnames(style.filterBar, !bare && style.filterCard)}>
       <Filter
         list={buildFilterList({ ...config, Filter })}
         value={toFilterValue({ ...config, query: current })}

@@ -1,5 +1,6 @@
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import { useIntl } from '@kne/react-intl';
+import useFeatures from '../../Audit/useFeatures';
 import withLocale from '../withLocale';
 
 /**
@@ -8,18 +9,20 @@ import withLocale from '../withLocale';
  * - 平台关联：setting.appOpsEnabled
  * - MCP：setting.mcpEnabled（宿主 getAdminSetting 注入，如 !!fastify.mcp）
  * - 审计管理：setting.auditEnabled（宿主 getAdminSetting 注入，如 !!fastify.audit）
+ * - 接入应用：同一嗅探接口 `/app/list` 返回 `center: true` 时显示
  */
 const PlatformMenu = createWithRemoteLoader({
-  modules: ['components-core:Menu', 'components-core:Global@useGlobalContext']
+  modules: ['components-core:Menu', 'components-core:Global@useGlobalContext', 'components-core:Global@usePreset']
 })(
   withLocale(({ remoteModules, baseUrl }) => {
-    const [Menu, useGlobalContext] = remoteModules;
+    const [Menu, useGlobalContext, usePreset] = remoteModules;
     const { formatMessage } = useIntl();
     const { global } = useGlobalContext('userInfo');
     const appManagerEnabled = !!global?.setting?.appManagerEnabled;
     const appOpsEnabled = !!global?.setting?.appOpsEnabled;
     const mcpEnabled = !!global?.setting?.mcpEnabled;
     const auditEnabled = !!global?.setting?.auditEnabled;
+    const { features: auditFeatures, center: auditCenter } = useFeatures(usePreset(), auditEnabled);
     const root = (baseUrl || '').replace(/\/$/, '');
     const fileRoot = `${root}/file`;
     const messageRoot = `${root}/message`;
@@ -85,12 +88,21 @@ const PlatformMenu = createWithRemoteLoader({
         children: [
           { label: formatMessage({ id: 'NavAuditOverview' }), key: 'audit-overview', path: auditRoot },
           { label: formatMessage({ id: 'NavAuditTraffic' }), key: 'audit-traffic', path: `${auditRoot}/traffic` },
+          auditFeatures.includes('apiStats') && {
+            label: formatMessage({ id: 'NavAuditApiStats' }),
+            key: 'audit-api-stats',
+            path: `${auditRoot}/api-stats`
+          },
           { label: formatMessage({ id: 'NavAuditSearch' }), key: 'audit-search', path: `${auditRoot}/search` },
+          auditFeatures.includes('alerts') && { label: formatMessage({ id: 'NavAuditAlerts' }), key: 'audit-alerts', path: `${auditRoot}/alerts` },
+          auditFeatures.includes('issues') && { label: formatMessage({ id: 'NavAuditIssues' }), key: 'audit-issues', path: `${auditRoot}/issues` },
           { label: formatMessage({ id: 'NavAuditActions' }), key: 'audit-actions', path: `${auditRoot}/actions` },
           { label: formatMessage({ id: 'NavAuditEvents' }), key: 'audit-events', path: `${auditRoot}/events` },
           { label: formatMessage({ id: 'NavAuditApiCalls' }), key: 'audit-api-calls', path: `${auditRoot}/api-calls` },
+          auditFeatures.includes('logs') && { label: formatMessage({ id: 'NavAuditLogs' }), key: 'audit-logs', path: `${auditRoot}/logs` },
+          auditCenter && { label: formatMessage({ id: 'NavAuditApps' }), key: 'audit-apps', path: `${auditRoot}/apps` },
           { label: formatMessage({ id: 'NavAuditSettings' }), key: 'audit-settings', path: `${auditRoot}/settings` }
-        ]
+        ].filter(Boolean)
       }
     ].filter(Boolean);
 

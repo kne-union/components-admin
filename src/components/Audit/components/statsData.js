@@ -52,7 +52,7 @@ export const getAttentions = data => {
   const top = data.apis?.errors?.[0];
   if (top && rate(top.errors, top.calls) > ERROR_RATE.warn) {
     const value = rate(top.errors, top.calls);
-    list.push({ key: 'topApi', level: value > ERROR_RATE.danger ? 'danger' : 'warn', value, count: top.errors, route: top.route });
+    list.push({ key: 'topApi', level: value > ERROR_RATE.danger ? 'danger' : 'warn', value, count: top.errors, calls: top.calls, route: top.route });
   }
   const growth = getDelta(data.errors, data.previous?.errors);
   if (growth > ERROR_GROWTH && data.errors >= ERROR_MIN) list.push({ key: 'errorGrowth', level: 'warn', value: growth, count: data.errors });
@@ -65,3 +65,11 @@ export const formatCaption = ({ from, to, granularity }) => {
   const format = granularity === 'day' ? 'YYYY-MM-DD' : 'MM-DD HH:mm';
   return `${dayjs(Number(from)).format(format)} ~ ${dayjs(Number(to)).format(format)}`;
 };
+
+/** 接口性能下钻到调用明细：去掉首个单词作为 route，并保持方向一致 */
+export const getApiDrillQuery = (drill, direction, route, extra) => ({
+  ...drill,
+  direction,
+  ...(route ? splitRoute(route) : {}),
+  ...extra
+});
