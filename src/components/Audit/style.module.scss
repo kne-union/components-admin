@@ -125,6 +125,16 @@ $mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   font-size: 12px;
 }
 
+.filterBar {
+  :global(.react-filter .title),
+  :global(.react-filter .more-row),
+  :global(.react-filter .children),
+  :global(.react-filter .value-display) {
+    padding: 0;
+    border-bottom: none;
+  }
+}
+
 .filterCard {
   padding: 8px 16px;
   border: 1px solid $line;
@@ -186,6 +196,41 @@ $mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+}
+
+.overviewGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 16px;
+
+  > * {
+    display: flex;
+    min-width: 0;
+  }
+
+  > * > section {
+    flex: 1;
+  }
+}
+
+.overviewIssues {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.overviewRank {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.overviewFailure {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.overviewError {
+  grid-column: 2;
+  grid-row: 2;
 }
 
 .tabRow {
@@ -333,6 +378,18 @@ $mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   color: $muted;
 }
 
+.issueTags,
+.issueMeta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.issueMeta {
+  column-gap: 8px;
+}
+
 .allGood {
   display: flex;
   align-items: center;
@@ -356,6 +413,75 @@ $mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   &:hover {
     background: $soft;
   }
+}
+
+// 首页提示条，与 healthStrip 同一外观
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px 20px;
+  padding: 6px 20px;
+  border: 1px solid $line;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 13px;
+  line-height: 20px;
+  color: $text;
+
+  > .allGood {
+    padding: 6px 0;
+  }
+}
+
+.noticeLabel {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  font-weight: 600;
+}
+
+.noticeList {
+  flex: 1;
+  min-width: 0;
+  // 抵消行内边距，使文字与上下提示条对齐
+  margin: 0 -8px;
+}
+
+.noticeRow {
+  @include row-button;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+
+  &:hover {
+    background: $soft;
+  }
+}
+
+.noticeMain {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  min-width: 0;
+  word-break: break-word;
+
+  b {
+    font-weight: 500;
+    color: $ink;
+  }
+
+  span {
+    color: $muted;
+  }
+}
+
+.noticeAction {
+  flex: none;
 }
 
 // 排障入口
@@ -424,6 +550,84 @@ $mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+// 新建密钥结果：两个值同一版式，复制按钮靠右对齐
+.secretResult {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.secretField {
+  min-width: 0;
+}
+
+.secretLabel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-bottom: 8px;
+
+  b {
+    color: $ink;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  span {
+    color: $muted;
+    font-size: 12px;
+  }
+}
+
+.secretValue {
+  padding: 10px 12px;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: $soft;
+
+  > * {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+  }
+}
+
+// 检索框下的筛选条：只调外观，两行标签等宽，筛选项与已选标签左对齐
+.searchFilter {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: $soft;
+
+  :global(.react-filter .label) {
+    min-width: 48px;
+    color: $muted;
+    font-weight: 400;
+  }
+
+  :global(.react-filter .title .list) {
+    margin-left: -8px;
+  }
+
+  :global(.react-filter .item) {
+    padding: 0 8px;
+    border-radius: 4px;
+  }
+
+  :global(.react-filter .value-display) {
+    margin-top: 10px;
+  }
+
+  :global(.react-filter .value-tag) {
+    margin: 0;
+    border-color: $line;
+    border-radius: 4px;
+    background: #fff;
+  }
 }
 
 .recentTag {
@@ -522,6 +726,15 @@ $mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   color: $danger;
 }
 
+.conclusionPlain {
+  background: $soft;
+  color: $text;
+
+  b {
+    color: $ink;
+  }
+}
+
 .conclusionText {
   display: flex;
   flex: 1;
@@ -580,7 +793,642 @@ $mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   margin-top: 8px;
 }
 
+.release {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.listState {
+  display: block;
+  padding: 16px 0;
+}
+
+.uploadField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 420px;
+}
+
+.uploadIcon {
+  margin-bottom: 8px;
+  font-size: 28px;
+  color: $focus;
+}
+
+.uploadFolder,
+.uploadFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.uploadList {
+  max-height: 360px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid $line;
+  border-radius: 8px;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+
+    + li {
+      border-top: 1px solid $line;
+    }
+  }
+}
+
+.uploadMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.uploadError {
+  margin-top: 2px;
+  font-size: 12px;
+  color: $danger;
+}
+
+.privacySearch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  > :global(.ant-select) {
+    width: 220px;
+  }
+
+  > :last-child {
+    flex: 1;
+    min-width: 260px;
+    max-width: 640px;
+  }
+}
+
+.privacyFallback {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.privacyScope {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: $soft;
+
+  dt {
+    font-weight: 500;
+    color: $ink;
+  }
+
+  dd {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: $text;
+  }
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  > * {
+    width: 260px;
+    max-width: 100%;
+  }
+}
+
+// 终端视图：服务端日志与前端事件
+.terminal {
+  --term-bg: #16191f;
+  --term-text: #d5dae3;
+  --term-dim: #8b95a5;
+  --term-hover: #20252e;
+
+  min-height: 320px;
+  padding-bottom: 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--term-bg);
+  color: var(--term-text);
+  font-family: $mono;
+  font-size: 12px;
+  line-height: 20px;
+  font-variant-ligatures: none;
+
+  ::selection {
+    background: #3a4f7a;
+    color: #fff;
+  }
+}
+
+.terminalDay {
+  padding: 8px 16px 4px;
+  color: var(--term-dim);
+}
+
+.terminalLine {
+  display: grid;
+  grid-template-columns: 12ch 5ch minmax(0, 1fr);
+  gap: 0 2ch;
+  padding: 1px 16px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--term-hover);
+  }
+}
+
+.terminalTime {
+  align-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--term-dim);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+
+  .terminalLine:hover & {
+    color: var(--term-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #9db2ff;
+    outline-offset: 1px;
+  }
+}
+
+.terminalLevel {
+  overflow: hidden;
+  color: #7fb4f5;
+  text-transform: uppercase;
+}
+
+.terminalText {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.terminalTag {
+  margin-right: 1ch;
+  color: #6fc7b8;
+}
+
+.terminalExtra {
+  margin-left: 1ch;
+  color: var(--term-dim);
+}
+
+.terminalIdentity {
+  margin-right: 1ch;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #2a313d;
+  color: #b9c3d3;
+  box-decoration-break: clone;
+}
+
+.terminalEmpty {
+  padding: 16px;
+  color: var(--term-dim);
+}
+
+.terminal_warn {
+  .terminalLevel,
+  .terminalText {
+    color: #f0c674;
+  }
+}
+
+.terminal_error,
+.terminal_fatal {
+  background: #2b1d21;
+
+  &:hover {
+    background: #38242a;
+  }
+
+  .terminalLevel,
+  .terminalText {
+    color: #ff9c94;
+  }
+}
+
+.terminal_fatal .terminalLevel {
+  background: #ff9c94;
+  color: #2b1d21;
+  font-weight: 600;
+}
+
+.terminal_debug,
+.terminal_trace {
+  .terminalLevel,
+  .terminalText {
+    color: var(--term-dim);
+  }
+}
+
+// 日志行
+.logLines {
+  max-height: 560px;
+  overflow: auto;
+  border: 1px solid $line;
+  border-radius: 8px;
+}
+
+.logLine {
+  @include row-button;
+  display: grid;
+  grid-template-columns: 96px 76px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid $line;
+  line-height: 22px;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover:not(:disabled) {
+    background: $soft;
+  }
+}
+
+.logLevel {
+  min-width: 0;
+}
+
+.logText {
+  min-width: 0;
+  font-family: $mono;
+  font-size: 12px;
+  color: $ink;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.logModule {
+  margin-right: 6px;
+  color: $muted;
+}
+
+.logLine.recordAbnormal {
+  background: $danger-soft;
+
+  .logText {
+    color: $danger;
+  }
+}
+
+.logLine.logActive,
+.logLine.logActive:hover:not(:disabled) {
+  background: rgba(91, 91, 214, 0.1);
+  box-shadow: inset 3px 0 0 $focus;
+
+  .logText {
+    font-weight: 600;
+  }
+}
+
+// 堆栈
+.frames {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid $line;
+  border-radius: 8px;
+  list-style: none;
+}
+
+.frame + .frame {
+  border-top: 1px solid $line;
+}
+
+.frameHead {
+  @include row-button;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 20px;
+
+  &:hover:not(:disabled) {
+    background: $soft;
+  }
+
+  > :global(.ant-tag) {
+    flex: none;
+    margin: 0;
+  }
+}
+
+.frameIcon {
+  flex: none;
+  width: 12px;
+  font-size: 10px;
+  color: $muted;
+}
+
+.frameText {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  min-width: 0;
+  font-family: $mono;
+  color: $text;
+  word-break: break-all;
+
+  b {
+    font-weight: 600;
+    color: $ink;
+  }
+}
+
+.frameMuted .frameText,
+.frameMuted .frameText b {
+  font-weight: 400;
+  color: $muted;
+}
+
+.codeContext {
+  overflow-x: auto;
+  border-top: 1px solid $line;
+  background: $soft;
+  font-family: $mono;
+  font-size: 12px;
+  line-height: 20px;
+  color: $ink;
+}
+
+.codeInner {
+  display: table;
+  min-width: 100%;
+  padding: 6px 0;
+}
+
+.codeLine {
+  display: flex;
+  gap: 12px;
+  min-width: max-content;
+  padding-right: 12px;
+
+  code {
+    font-family: inherit;
+    white-space: pre;
+  }
+}
+
+.codeNumber {
+  flex: none;
+  min-width: 48px;
+  padding-left: 8px;
+  text-align: right;
+  color: $muted;
+  user-select: none;
+}
+
+.codeActive {
+  background: rgba(212, 56, 13, 0.1);
+  box-shadow: inset 3px 0 0 $danger;
+  font-weight: 600;
+
+  .codeNumber {
+    color: $danger;
+  }
+}
+
+.details summary {
+  font-size: 13px;
+  color: $text;
+  cursor: pointer;
+}
+
+.details[open] summary {
+  margin-bottom: 8px;
+}
+
+// 会话构成：行底色表示占比
+.shareGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 14px 32px;
+}
+
+// 按内容收起高度，不随左侧面板拉伸
+.sharePanel {
+  align-self: start;
+}
+
+.shareCard {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.shareTitle {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: $muted;
+}
+
+.shareRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  box-sizing: border-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 20px;
+  color: $ink;
+}
+
+button.shareRow {
+  @include row-button;
+  padding: 0 10px;
+  font-size: 13px;
+  line-height: 20px;
+
+  &:hover {
+    background: $soft;
+  }
+
+  &:hover .shareArrow {
+    color: $ink;
+  }
+}
+
+.shareFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  min-width: 3px;
+  border-radius: 6px;
+  background: rgba(22, 119, 255, 0.12);
+}
+
+.shareMuted .shareFill {
+  background: rgba(28, 32, 36, 0.07);
+}
+
+.shareName {
+  @include ellipsis;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.shareCount,
+.sharePercent,
+.shareArrow {
+  position: relative;
+  flex: none;
+}
+
+.shareCount {
+  color: $text;
+}
+
+.sharePercent {
+  min-width: 44px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.shareArrow {
+  width: 10px;
+  font-size: 10px;
+  color: $muted;
+}
+
+.shareChild {
+  margin-left: 16px;
+  font-size: 12px;
+
+  .shareFill {
+    background: rgba(22, 119, 255, 0.07);
+  }
+
+  .sharePercent {
+    font-weight: 400;
+  }
+}
+
+.shareHint {
+  margin-left: 16px;
+  padding: 0 10px;
+  font-size: 12px;
+  line-height: 28px;
+  color: $muted;
+}
+
 @include resp.mobile-container {
+  .notice {
+    flex-direction: column;
+    padding: 8px 12px;
+  }
+
+  .noticeList {
+    width: 100%;
+    margin: 0;
+  }
+
+  .noticeRow {
+    padding: 6px 0;
+  }
+
+  .overviewGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overviewIssues,
+  .overviewRank,
+  .overviewFailure,
+  .overviewError {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .privacyScope {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .privacySearch > :global(.ant-select) {
+    width: 100%;
+  }
+
+  .uploadList li {
+    flex-wrap: wrap;
+  }
+
+  .uploadMain {
+    flex-basis: 100%;
+  }
+
+  .toolbar > * {
+    width: 100%;
+  }
+
+  .terminalLine {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 4px 12px;
+  }
+
+  .terminalDay {
+    padding-inline: 12px;
+  }
+
+  .terminalText {
+    grid-column: 1 / -1;
+  }
+
+  .logLine {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 8px;
+  }
+
+  .logText {
+    grid-column: 1 / -1;
+  }
+
+  .frameText {
+    flex-direction: column;
+  }
+
   .half,
   .capabilities,
   .strip3.strip3 {

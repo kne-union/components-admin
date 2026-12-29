@@ -9,7 +9,7 @@ import { StatusTag } from './ui';
 import style from '../style.module.scss';
 
 export const KIND_COLORS = { event: defaultColors.Blue, api_call: defaultColors.Purple, action: defaultColors.Green };
-export const colorOf = record => (isAbnormal(record) ? defaultColors.Red : KIND_COLORS[record.kind]);
+export const colorOf = record => (isAbnormal(record) ? defaultColors.Red : KIND_COLORS[record.kind] || defaultColors.Blue);
 
 export const useOpenRecord = () => {
   const { go } = useAudit();

@@ -1,4 +1,5 @@
 import seed from './audit-data.json';
+import { FEATURES, createTroubleshoot, withIssues, withOutbound } from './auditTroubleshoot';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -7,6 +8,17 @@ const MB = 1024 * 1024;
 const now = Date.now();
 
 const hex = (prefix, index) => `${prefix}${index.toString(16).padStart(32 - prefix.length, '0')}`;
+
+// 预览按当前浏览器的 navigator.language 和系统语言统计，不写死语言
+const previewLanguages = () => {
+  const nav = typeof navigator === 'undefined' ? {} : navigator;
+  return {
+    language: nav.language || null,
+    systemLanguage: nav.systemLanguage || nav.userLanguage || null
+  };
+};
+
+const previewShare = (total, name) => (total > 0 ? [{ name: name || null, value: total }] : []);
 
 const sessions = Array.from({ length: 28 }, (_, i) => {
   const user = seed.users[i % seed.users.length];
@@ -32,7 +44,8 @@ const sessions = Array.from({ length: 28 }, (_, i) => {
     referrer: 'https://www.example.com/',
     utmSource: i % 2 ? 'newsletter' : null,
     ua: `Mozilla/5.0 (${user.os}) ${user.browser}`,
-    country: 'CN'
+    country: 'CN',
+    ...previewLanguages()
   };
 });
 
@@ -149,22 +162,54 @@ const config = {
   enabled: true,
   bodyEnabled: true,
   clientEnabled: true,
+  logEnabled: true,
   apiSampleRate: 1,
   clientSampleRate: 0.8,
   slowThresholdMs: 1000,
   excludeRoutes: ['/healthz'],
   countOnlyRoutes: ['/api/v1/heartbeat'],
+  ignoredRoutes: [],
   redactKeys: ['bankAccount', 'idNumber'],
-  retentionDays: { body: 3, bodyError: 14, apiCall: 7, apiCallKept: 30, event: 30, action: 180, session: 90, rollup: 90 },
-  capacityMB: { body: 5120, light: 5120, rollup: 1024 }
+  retentionDays: {
+    body: 3,
+    bodyError: 14,
+    apiCall: 7,
+    apiCallKept: 30,
+    event: 30,
+    action: 180,
+    session: 90,
+    rollup: 90,
+    log: 7,
+    logError: 30,
+    minute: 3,
+    issue: 90,
+    alert: 90,
+    sourcemap: 60
+  },
+  capacityMB: { body: 5120, light: 5120, rollup: 1024, log: 10240, sourcemap: 2048 }
 };
 
 const setting = {
   config,
   limits: Object.assign({}, config, {
     clientSampleRate: 1,
-    retentionDays: { body: 7, bodyError: 30, apiCall: 14, apiCallKept: 60, event: 60, action: 365, session: 180, rollup: 180 },
-    capacityMB: { body: 10240, light: 10240, rollup: 2048 }
+    retentionDays: {
+      body: 7,
+      bodyError: 30,
+      apiCall: 14,
+      apiCallKept: 60,
+      event: 60,
+      action: 365,
+      session: 180,
+      rollup: 180,
+      log: 14,
+      logError: 60,
+      minute: 7,
+      issue: 180,
+      alert: 365,
+      sourcemap: 180
+    },
+    capacityMB: { body: 10240, light: 10240, rollup: 2048, log: 20480, sourcemap: 4096 }
   }),
   capabilities: {
     mode: 'dedicated',
@@ -173,10 +218,14 @@ const setting = {
     storage: true,
     storageProvider: 's3',
     storageReason: null,
-    logs: false,
-    alerts: false,
-    sourcemap: false,
-    replay: false
+    logs: true,
+    logsReason: null,
+    issues: true,
+    alerts: true,
+    sourcemap: true,
+    sourcemapReason: null,
+    replay: false,
+    planned: ['replay']
   },
   health: {
     status: 'ready',
@@ -185,7 +234,7 @@ const setting = {
     queued: 42,
     queuedBytes: 68 * 1024,
     written: 1284300,
-    dropped: { body: 12, normal: 0 },
+    dropped: { body: 12, normal: 0, log: 0 },
     failed: 0,
     breakerOpen: false,
     lastCleanupAt: now - 3 * MINUTE,
@@ -195,16 +244,20 @@ const setting = {
     usage: [
       { category: 'body', dbBytes: 1800 * MB, objectBytes: 2500 * MB, limitBytes: 5120 * MB },
       { category: 'light', dbBytes: 960 * MB, objectBytes: 0, limitBytes: 5120 * MB },
-      { category: 'rollup', dbBytes: 120 * MB, objectBytes: 0, limitBytes: 1024 * MB }
+      { category: 'rollup', dbBytes: 120 * MB, objectBytes: 0, limitBytes: 1024 * MB },
+      { category: 'log', dbBytes: 3600 * MB, objectBytes: 0, limitBytes: 10240 * MB },
+      { category: 'sourcemap', dbBytes: 0, objectBytes: 240 * MB, limitBytes: 2048 * MB }
     ],
-    segments: Array.from({ length: 24 }, (_, i) => ({
-      kind: i % 2 ? 'api_body' : 'event',
-      category: i % 4 === 1 ? 'e' : 'n',
-      tableName: `t_audit_${i % 2 ? 'b' : 'e'}_${i % 4 === 1 ? 'e' : 'n'}_${new Date(now - (i + 1) * DAY).toISOString().slice(0, 13).replace(/[-T]/g, '')}`,
-      startAt: now - (i + 1) * DAY,
-      endAt: now - i * DAY,
-      bytes: (30 + i) * MB
-    })),
+    segments: [{ kind: 'log', category: 'n', tableName: 't_audit_l_n_demo', startAt: now - DAY, endAt: now, bytes: 420 * MB }].concat(
+      Array.from({ length: 24 }, (_, i) => ({
+        kind: i % 2 ? 'api_body' : 'event',
+        category: i % 4 === 1 ? 'e' : 'n',
+        tableName: `t_audit_${i % 2 ? 'b' : 'e'}_${i % 4 === 1 ? 'e' : 'n'}_${new Date(now - (i + 1) * DAY).toISOString().slice(0, 13).replace(/[-T]/g, '')}`,
+        startAt: now - (i + 1) * DAY,
+        endAt: now - i * DAY,
+        bytes: (30 + i) * MB
+      }))
+    ),
     objectBacklog: 3
   }
 };
@@ -213,6 +266,49 @@ const setting = {
 const getScale = ({ app, env }) => (app === 'console' ? 0.3 : 1) * (env === 'staging' ? 0.2 : 1);
 const COUNTS = ['pv', 'uv', 'sessions', 'loginUsers', 'apiCalls', 'apiErrors', 'apiSlow', 'errors'];
 const share = (total, parts) => parts.map(([name, percent]) => ({ name, value: Math.round((total * percent) / 100) })).filter(item => item.value > 0);
+
+const BREAKDOWN_PARTS = {
+  browser: ['browserVersion'],
+  os: ['osVersion'],
+  region: ['city'],
+  source: ['utmCampaign']
+};
+const VERSION_NAMES = {
+  Chrome: ['131.0.0.0', '130.0.0.0', '129.0.0.0'],
+  Safari: ['18.2', '18.1', '17.6'],
+  Edge: ['131.0.0.0', '130.0.0.0'],
+  Windows: ['NT 10.0'],
+  macOS: ['10.15.7'],
+  iOS: ['18.2', '18.1', '17.6'],
+  Android: ['15', '14', '13']
+};
+const splitParts = (total, names) => {
+  let rest = total;
+  return names
+    .map((name, index) => {
+      const value = index === names.length - 1 ? rest : Math.round(rest * 0.6);
+      rest -= value;
+      return { name, value };
+    })
+    .filter(item => item.value > 0);
+};
+const trafficDetail = params => {
+  const { breakdown, sessions: all } = stats(params);
+  const name = params.name || null;
+  const value = breakdown[params.dimension].find(item => item.name === name)?.value || 0;
+  const namesOf = key => {
+    if (key === 'city') return [name];
+    if (key === 'utmCampaign') return name ? ['winter-sale', 'new-user'] : [null];
+    return VERSION_NAMES[name] || [null];
+  };
+  return {
+    dimension: params.dimension,
+    name,
+    sessions: all,
+    value,
+    parts: BREAKDOWN_PARTS[params.dimension].map(key => ({ key, items: splitParts(value, namesOf(key)) }))
+  };
+};
 
 const stats = params => {
   const from = Number(params.from);
@@ -289,7 +385,14 @@ const stats = params => {
       ['resource', 16],
       ['promise', 8]
     ]),
-    apis: { errors: rank('errors'), slow: rank('slow'), calls: rank('calls') },
+    apis: (() => {
+      const ignored = setting.config.ignoredRoutes || [];
+      const visible = list =>
+        list.filter(
+          item => !ignored.some(pattern => item.route === pattern || item.route.endsWith(` ${pattern}`) || item.route.includes(` ${pattern}/`))
+        );
+      return { errors: visible(rank('errors')), slow: visible(rank('slow')), calls: visible(rank('calls')) };
+    })(),
     breakdown: {
       deviceType: share(total.sessions, [
         ['desktop', 64],
@@ -314,6 +417,8 @@ const stats = params => {
         ['深圳', 22],
         [null, 20]
       ]),
+      language: previewShare(total.sessions, previewLanguages().language),
+      systemLanguage: previewShare(total.sessions, previewLanguages().systemLanguage),
       source: share(total.sessions, [
         [null, 55],
         ['newsletter', 27],
@@ -324,21 +429,26 @@ const stats = params => {
   };
 };
 
-const createAudit = ({ events, apiCalls, actions, sessions }, center) => {
+const createAudit = ({ events: sourceEvents, apiCalls: sourceCalls, actions, sessions }, center) => {
+  const { events, issues } = withIssues(sourceEvents, now);
+  const apiCalls = withOutbound(sourceCalls);
   const records = { event: events, api_call: apiCalls, action: actions };
+  const extra = createTroubleshoot({ events, apiCalls, issues }, { center, now, filterList, paginate, required, getScale, share });
   return {
+    ...extra.apis,
     overview: {
       loader: ({ params }) => {
         const { limited, breakdown, ...data } = stats(params);
-        return { ...data, uvDetailLimited: limited, health: setting.health };
+        return { ...data, ...extra.summary(params), uvDetailLimited: limited, health: setting.health };
       }
     },
     traffic: {
       loader: ({ params }) => {
         const { limited, outcomes, errorTypes, apis, ...data } = stats(params);
-        return { ...data, uvDetailLimited: limited };
+        return { ...data, breakdownParts: BREAKDOWN_PARTS, uvDetailLimited: limited };
       }
     },
+    trafficDetail: { loader: ({ params }) => trafficDetail(params) },
     event: resource(events, center),
     action: resource(actions, center),
     apiCall: Object.assign(resource(apiCalls, center), {
@@ -382,7 +492,7 @@ const createAudit = ({ events, apiCalls, actions, sessions }, center) => {
     },
     export: {
       loader: ({ params }) => {
-        const list = filterList(records[params.kind], required(params, center));
+        const list = params.kind === 'log' ? extra.filterLogs(params) : filterList(records[params.kind], required(params, center));
         const keys = ['id', 'occurredAt', 'actorId', 'traceId'];
         const content = [keys.join(','), ...list.map(item => keys.map(key => item[key]).join(','))].join('\n');
         return { filename: `audit-${params.kind}.csv`, content, rows: list.length, truncated: false };
@@ -394,6 +504,8 @@ const createAudit = ({ events, apiCalls, actions, sessions }, center) => {
         loader: ({ data }) => {
           ['retentionDays', 'capacityMB'].forEach(key => (data[key] = Object.assign({}, setting.config[key], data[key])));
           Object.assign(setting.config, data);
+          setting.capabilities.logs = setting.config.logEnabled;
+          setting.capabilities.logsReason = setting.config.logEnabled ? null : '日志采集已关闭';
           return JSON.parse(JSON.stringify(setting));
         }
       }
@@ -406,7 +518,7 @@ const createAudit = ({ events, apiCalls, actions, sessions }, center) => {
         }
       }
     },
-    app: { list: { loader: () => ({ center: false, pageData: [] }) } }
+    app: { list: { loader: () => ({ center: false, features: FEATURES, pageData: [] }) } }
   };
 };
 
@@ -496,7 +608,7 @@ export const auditCenterMock = {
     ),
     {
       app: {
-        list: { loader: () => ({ center: true, selfApp: SELF_APP, pageData: copy(apps) }) },
+        list: { loader: () => ({ center: true, selfApp: SELF_APP, features: FEATURES, pageData: copy(apps) }) },
         create: {
           loader: ({ data }) => {
             if (data.app === SELF_APP || findApp(data)) throw new Error('应用标识已存在');

@@ -1,5 +1,24 @@
-const { Overview, Traffic, Search, SessionDetail, TraceDetail, Actions, ActionDetail, Events, EventDetail, ApiCalls, ApiCallDetail, Settings } =
-  _Audit;
+const {
+  Overview,
+  Traffic,
+  Search,
+  SessionDetail,
+  TraceDetail,
+  Actions,
+  ActionDetail,
+  Events,
+  EventDetail,
+  ApiCalls,
+  ApiCallDetail,
+  ApiStats,
+  Issues,
+  IssueDetail,
+  Logs,
+  LogDetail,
+  Alerts,
+  AlertDetail,
+  Settings
+} = _Audit;
 const { default: mockPreset } = _mockPreset;
 const { createWithRemoteLoader } = remoteLoader;
 const { Navigate, Route, Routes, useLocation, useNavigate } = reactRouterDom;
@@ -12,6 +31,12 @@ const pages = [
   { label: '排障检索', path: '/search', query: '?q=u_10488&range=7d', Page: Search },
   { label: '会话详情', path: '/search/session', query: '?sessionId=5e000000000000000000000000000004', Page: SessionDetail },
   { label: '链路详情', path: '/search/trace', query: '?traceId=7c000000000000000000000000000004', Page: TraceDetail },
+  { label: '错误问题', path: '/issues', Page: Issues },
+  { label: '问题详情', path: '/issues/detail', query: '?id=issue1', Page: IssueDetail },
+  { label: '接口性能', path: '/api-stats', query: '?sort=p95', Page: ApiStats },
+  { label: '服务端日志', path: '/logs', query: '?level=warn,error,fatal', Page: Logs },
+  { label: '告警记录', path: '/alerts', Page: Alerts },
+  { label: '告警详情', path: '/alerts/detail', query: '?id=alert1-0', Page: AlertDetail },
   { label: '操作审计', path: '/actions', Page: Actions },
   { label: '前端事件', path: '/events', query: '?type=error', Page: Events },
   { label: '接口调用', path: '/api-calls', Page: ApiCalls },
@@ -21,7 +46,8 @@ const pages = [
 const detailPages = [
   { path: '/actions/detail', Page: ActionDetail },
   { path: '/events/detail', Page: EventDetail },
-  { path: '/api-calls/detail', Page: ApiCallDetail }
+  { path: '/api-calls/detail', Page: ApiCallDetail },
+  { path: '/logs/detail', Page: LogDetail }
 ];
 const urlOf = page => `${baseUrl}${page.path}${page.query || ''}`;
 

@@ -132,8 +132,8 @@ export const DataBlock = ({ value }) =>
     <TextBlock value={value} />
   );
 
-export const RecordTable = ({ list, columns, rowKey = 'id', emptyText }) => {
+export const RecordTable = ({ list, columns, rowKey = 'id', emptyText, renderMobile = true }) => {
   const { Table } = useAudit();
   if (!list || list.length === 0) return <EmptyHint text={emptyText} />;
-  return <Table rowKey={rowKey} size="small" controllerOpen={false} renderMobile dataSource={list} columns={columns} />;
+  return <Table rowKey={rowKey} size="small" controllerOpen={false} renderMobile={renderMobile} dataSource={list} columns={columns} />;
 };

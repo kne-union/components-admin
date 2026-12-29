@@ -11,7 +11,7 @@ import FormInner from './FormInner';
 import getColumns, { getOnline, getStatus, getUsage } from './getColumns';
 
 const AppList = () => {
-  const { apis, ajax, page, go, setCenter, formatMessage, modal } = useAudit();
+  const { apis, ajax, page, go, center, setCenter, formatMessage, modal } = useAudit();
   const t = id => formatMessage({ id });
   const group = apis.app;
   const open = item => go('/apps/detail', { app: item.app });
@@ -41,7 +41,13 @@ const AppList = () => {
       getFormInner={({ action }) => <FormInner editing={action === 'edit'} />}
       getActionList={({ data, ...props }) => [
         { ...props, data, buttonComponent: ActionButton, children: t('AppManage'), onAction: () => open(data) },
-        { name: 'remove', reset: () => ({ confirmMessage: formatMessage({ id: 'AppRemoveConfirm' }, { app: data.app }) }) }
+        {
+          name: 'remove',
+          reset: () => ({
+            hidden: data.app === center?.selfApp,
+            confirmMessage: formatMessage({ id: 'AppRemoveConfirm' }, { app: data.app })
+          })
+        }
       ]}
       options={{
         bizName: t('AppBiz'),

@@ -1,9 +1,15 @@
 import AppChildrenRouter from '@kne/app-children-router';
 import CenterProvider from './CenterProvider';
+import AlertsContent from './Alerts';
+import AlertDetailContent from './Alerts/Detail';
 import AppsContent from './Apps';
+import IssuesContent from './Issues';
+import IssueDetailContent from './Issues/Detail';
 import Menu from './Menu';
 import createPage from './createPage';
 import AppDetailContent from './Apps/Detail';
+import ApiStatsContent from './components/ApiStats';
+import { LogList } from './components/Logs';
 import OverviewContent from './components/Overview';
 import TrafficContent from './components/Traffic';
 import SearchContent from './components/Search';
@@ -13,20 +19,27 @@ import Records from './components/Records';
 import RecordDetail from './components/RecordDetail';
 import SettingsContent from './components/Settings';
 
-const Overview = createPage({ titleId: 'MenuOverview' }, OverviewContent);
-const Traffic = createPage({ titleId: 'MenuTraffic' }, TrafficContent);
-const Search = createPage({ titleId: 'MenuSearch', needApp: true }, SearchContent);
-const SessionDetail = createPage({ titleId: 'SessionDetail', backPath: '/search' }, SessionContent);
-const TraceDetail = createPage({ titleId: 'TraceDetail', needApp: true, backPath: '/search' }, TraceContent);
-const Actions = createPage({ titleId: 'MenuActions', needApp: true, layout: 'table' }, () => <Records kind="action" />);
-const ActionDetail = createPage({ titleId: 'ActionDetail', backPath: '/actions' }, () => <RecordDetail kind="action" />);
-const Events = createPage({ titleId: 'MenuEvents', needApp: true, layout: 'table' }, () => <Records kind="event" />);
-const EventDetail = createPage({ titleId: 'EventDetail', backPath: '/events' }, () => <RecordDetail kind="event" />);
-const ApiCalls = createPage({ titleId: 'MenuApiCalls', needApp: true, layout: 'table' }, () => <Records kind="api_call" />);
-const ApiCallDetail = createPage({ titleId: 'ApiCallDetail', backPath: '/api-calls' }, () => <RecordDetail kind="api_call" />);
-const Apps = createPage({ titleId: 'MenuApps', layout: 'table' }, AppsContent);
-const AppDetail = createPage({ titleId: 'AppDetail', backPath: '/apps' }, AppDetailContent);
-const Settings = createPage({ titleId: 'MenuSettings' }, SettingsContent);
+const Overview = createPage({}, OverviewContent);
+const Traffic = createPage({}, TrafficContent);
+const Search = createPage({ needApp: true }, SearchContent);
+const SessionDetail = createPage({ backPath: '/search' }, SessionContent);
+const TraceDetail = createPage({ needApp: true, backPath: '/search' }, TraceContent);
+const Actions = createPage({ needApp: true, layout: 'table' }, () => <Records kind="action" />);
+const ActionDetail = createPage({ backPath: '/actions' }, () => <RecordDetail kind="action" />);
+const Events = createPage({ needApp: true, layout: 'table' }, () => <Records kind="event" />);
+const EventDetail = createPage({ backPath: '/events' }, () => <RecordDetail kind="event" />);
+const ApiCalls = createPage({ needApp: true, layout: 'table' }, () => <Records kind="api_call" />);
+const ApiCallDetail = createPage({ backPath: '/api-calls' }, () => <RecordDetail kind="api_call" />);
+const ApiStats = createPage({ feature: 'apiStats' }, ApiStatsContent);
+const Issues = createPage({ feature: 'issues', needApp: true, layout: 'table' }, IssuesContent);
+const IssueDetail = createPage({ feature: 'issues', backPath: '/issues' }, IssueDetailContent);
+const Logs = createPage({ feature: 'logs', needApp: true, layout: 'table' }, LogList);
+const LogDetail = createPage({ feature: 'logs', backPath: '/logs' }, () => <RecordDetail kind="log" />);
+const Alerts = createPage({ feature: 'alerts', layout: 'table' }, AlertsContent);
+const AlertDetail = createPage({ feature: 'alerts', backPath: '/alerts' }, AlertDetailContent);
+const Apps = createPage({ layout: 'table' }, AppsContent);
+const AppDetail = createPage({ backPath: '/apps' }, AppDetailContent);
+const Settings = createPage({}, SettingsContent);
 
 /**
  * 审计管理模块（远程模块 components-admin:Audit），按 baseUrl 挂载子路由。
@@ -52,6 +65,13 @@ const Audit = ({ baseUrl = '', children, pageProps = {}, publicEndpoint, ...prop
           { path: 'events/detail', element: <EventDetail {...shared} /> },
           { path: 'api-calls', element: <ApiCalls {...shared} /> },
           { path: 'api-calls/detail', element: <ApiCallDetail {...shared} /> },
+          { path: 'api-stats', element: <ApiStats {...shared} /> },
+          { path: 'issues', element: <Issues {...shared} /> },
+          { path: 'issues/detail', element: <IssueDetail {...shared} /> },
+          { path: 'logs', element: <Logs {...shared} /> },
+          { path: 'logs/detail', element: <LogDetail {...shared} /> },
+          { path: 'alerts', element: <Alerts {...shared} /> },
+          { path: 'alerts/detail', element: <AlertDetail {...shared} /> },
           { path: 'apps', element: <Apps {...shared} /> },
           { path: 'apps/detail', element: <AppDetail {...shared} /> },
           { path: 'settings', element: <Settings {...shared} /> }
@@ -77,6 +97,13 @@ export {
   EventDetail,
   ApiCalls,
   ApiCallDetail,
+  ApiStats,
+  Issues,
+  IssueDetail,
+  Logs,
+  LogDetail,
+  Alerts,
+  AlertDetail,
   Apps,
   AppDetail,
   Settings

@@ -1,15 +1,18 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { App } from 'antd';
 import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 import { getRecordCards, getRecordColumns } from '../columns';
 import { RECORD_RANGES, buildFilterList, createCursorLoader, fromFilterValue, toFilterValue } from '../filters';
-import { KINDS, getDetailPath, getLabel, getLinkPath, getOptions } from '../schema';
+import { FEATURE_FILTERS, KINDS, getDetailPath, getKindOptions, getLabel, getOptions, getTracePath } from '../schema';
 import { downloadCsv, readQuery, requestApi, toParams, toSearch } from '../utils';
 import { getAppOptions } from './AppScope';
+import { TERMINAL_VIEWS } from './Terminal';
 import { useAudit, useExternalKey, useQuery } from './hooks';
 
 // 游标接口没有总数，隐藏总数与跳页，仅支持顺序翻页
 export const CURSOR_PAGINATION = { paramsType: 'params', showTotal: false, showQuickJumper: false, pageSize: 20 };
+// 终端每行较矮，单页多取一些以铺满首屏
+const TERMINAL_PAGINATION = { ...CURSOR_PAGINATION, pageSize: 50 };
 
 export const useRecordView = (kind, hidden) => {
   const { formatMessage, go, center } = useAudit();
@@ -18,7 +21,7 @@ export const useRecordView = (kind, hidden) => {
     go(target.path, target.query);
   };
   const onTrace = item => {
-    const target = getLinkPath('traceId', item.traceId, center ? item.app : undefined);
+    const target = getTracePath({ ...item, kind }, center ? item.app : undefined);
     go(target.path, target.query);
   };
   return {
@@ -45,38 +48,114 @@ export const useCursorLoader = (api, getParams) => {
   return loader;
 };
 
-/** 记录列表页：条件全部保存在 URL，支持搜索、状态页签、筛选、导出 */
-const Records = ({ kind }) => {
-  const { apis, ajax, formatMessage, app, center, page, PageTable, Filter } = useAudit();
-  const { message } = App.useApp();
-  const { filters, api, tab } = KINDS[kind];
-  const { query, setQuery } = useQuery(filters, RECORD_RANGES);
-  const [exporting, setExporting] = useState(false);
-  const tableRef = useRef(null);
-  const windowRef = useRef(null);
-  const view = useRecordView(kind);
+const identity = value => value;
 
-  const current = app ? { ...query, app } : query;
-  const normalize = value => toSearch(readQuery(new URLSearchParams(toSearch(value)), filters));
+/**
+ * 游标列表页骨架：条件全部保存在 URL，支持搜索、状态页签与筛选。
+ * fields 需为常量；normalizeQuery 在请求前修正条件
+ */
+export const ListPage = ({
+  name,
+  api,
+  fields,
+  tab,
+  multi,
+  options,
+  ranges = RECORD_RANGES,
+  normalizeQuery = identity,
+  searchTip,
+  tableRef,
+  onParams,
+  actions = [],
+  topArea,
+  view,
+  withPage = true,
+  ...rest
+}) => {
+  const { formatMessage, app, center, page, PageTable, TablePage, Filter } = useAudit();
+  const { query, setQuery } = useQuery(fields, ranges);
+
+  const current = normalizeQuery(app ? { ...query, app } : query, ranges);
+  const normalize = value => toSearch(readQuery(new URLSearchParams(toSearch(value)), fields));
   const [tableKey, markWritten] = useExternalKey(normalize(current));
   const withApp = value => (app && !value.app ? { ...value, app } : value);
-  const parse = value => withApp(fromFilterValue(value, filters, current));
+  const parse = value => normalizeQuery(withApp(fromFilterValue(value, fields, current, true, multi)), ranges);
 
-  const loader = useCursorLoader(apis[api]?.list, params => {
-    windowRef.current = toParams(params, RECORD_RANGES);
-    return windowRef.current;
+  const loader = useCursorLoader(api, params => {
+    const fixed = toParams(normalizeQuery(params, ranges), ranges);
+    onParams && onParams(fixed);
+    return fixed;
   });
 
-  const config = { formatMessage, options: center ? { app: getAppOptions(formatMessage, center, app) } : undefined };
+  const config = {
+    formatMessage,
+    multi,
+    ranges,
+    options: Object.assign({}, options, center ? { app: getAppOptions(formatMessage, center, current.app) } : null)
+  };
   const onFilterChange = value => {
     const next = parse(value);
     markWritten(normalize(next));
     setQuery(next);
   };
 
+  const ListTable = withPage ? PageTable : TablePage;
+
+  return (
+    <ListTable
+      key={tableKey}
+      isNext={withPage ? true : undefined}
+      ref={tableRef}
+      name={name}
+      page={withPage ? page : undefined}
+      topArea={withPage ? topArea : undefined}
+      loader={loader}
+      pagination={CURSOR_PAGINATION}
+      search={fields.includes('keyword') ? { name: 'keyword', label: searchTip || getLabel(formatMessage, 'keyword') } : undefined}
+      tab={tab ? { name: tab, label: getLabel(formatMessage, tab), list: config.options[tab] || getOptions(formatMessage, tab) } : undefined}
+      filter={{
+        list: buildFilterList({ ...config, Filter, fields: fields.filter(field => field !== tab && field !== 'keyword') }),
+        value: toFilterValue({ ...config, query: current, fields }),
+        onChange: onFilterChange,
+        mapFilterValue: parse
+      }}
+      buttonGroup={{
+        list: [
+          {
+            icon: <ReloadOutlined />,
+            children: formatMessage({ id: 'Refresh' }),
+            onClick: () => tableRef.current?.reload?.({ params: { currentPage: 1 } })
+          },
+          ...actions
+        ]
+      }}
+      {...view}
+      {...rest}
+    />
+  );
+};
+
+/** 记录列表页：在通用列表之上提供导出 */
+const Records = ({ kind, topArea, normalizeQuery = identity }) => {
+  const { apis, ajax, formatMessage, hasFeature } = useAudit();
+  const { message } = App.useApp();
+  const { api, tab, multi } = KINDS[kind];
+  const filters = useMemo(
+    () => KINDS[kind].filters.filter(field => !FEATURE_FILTERS[field] || hasFeature?.(FEATURE_FILTERS[field])),
+    // 功能列表在页面生命周期内不变
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [kind]
+  );
+  const [exporting, setExporting] = useState(false);
+  const tableRef = useRef(null);
+  const windowRef = useRef(null);
+  const terminal = TERMINAL_VIEWS[kind];
+  const view = { ...useRecordView(kind), ...terminal, pagination: terminal ? TERMINAL_PAGINATION : CURSOR_PAGINATION };
+
   const exportCsv = async () => {
+    if (!windowRef.current) return;
     setExporting(true);
-    const { ok, data } = await requestApi(ajax, apis.export, { params: { ...(windowRef.current || toParams(current, RECORD_RANGES)), kind } });
+    const { ok, data } = await requestApi(ajax, apis.export, { params: { ...windowRef.current, kind } });
     setExporting(false);
     if (!ok || !data) return;
     downloadCsv(data.filename || `audit-${kind}.csv`, data.content);
@@ -86,33 +165,20 @@ const Records = ({ kind }) => {
   };
 
   return (
-    <PageTable
-      key={tableKey}
-      isNext
-      ref={tableRef}
+    <ListPage
       name={`audit-${kind}-list`}
-      page={page}
-      loader={loader}
-      pagination={CURSOR_PAGINATION}
-      search={{ name: 'keyword', label: formatMessage({ id: `SearchTip_${kind}` }) }}
-      tab={{ name: tab, label: getLabel(formatMessage, tab), list: getOptions(formatMessage, tab) }}
-      filter={{
-        list: buildFilterList({ ...config, Filter, fields: filters.filter(name => name !== tab && name !== 'keyword') }),
-        value: toFilterValue({ ...config, query: current, fields: filters }),
-        onChange: onFilterChange,
-        mapFilterValue: parse
-      }}
-      buttonGroup={{
-        list: [
-          { icon: <DownloadOutlined />, children: formatMessage({ id: 'ExportCsv' }), loading: exporting, onClick: exportCsv },
-          {
-            icon: <ReloadOutlined />,
-            children: formatMessage({ id: 'Refresh' }),
-            onClick: () => tableRef.current?.reload?.({ params: { currentPage: 1 } })
-          }
-        ]
-      }}
-      {...view}
+      api={apis[api]?.list}
+      fields={filters}
+      tab={tab}
+      multi={multi}
+      options={getKindOptions(formatMessage, kind)}
+      normalizeQuery={normalizeQuery}
+      searchTip={formatMessage({ id: `SearchTip_${kind}` })}
+      tableRef={tableRef}
+      onParams={params => (windowRef.current = params)}
+      actions={[{ icon: <DownloadOutlined />, children: formatMessage({ id: 'ExportCsv' }), loading: exporting, onClick: exportCsv }]}
+      topArea={topArea}
+      view={view}
     />
   );
 };

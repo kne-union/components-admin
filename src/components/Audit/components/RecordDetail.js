@@ -1,19 +1,22 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, Segmented, Space } from 'antd';
-import { ApiOutlined, AuditOutlined, BugOutlined, FieldTimeOutlined, NodeIndexOutlined, ProfileOutlined } from '@ant-design/icons';
+import { ApiOutlined, AuditOutlined, BugOutlined, FieldTimeOutlined, FileTextOutlined, NodeIndexOutlined, ProfileOutlined } from '@ant-design/icons';
 import { defaultColors } from '@kne/react-box';
 import { Metric, Panel } from '../../../utils/dashboard/ui';
 import webhookStyle from '../../Webhook/style.module.scss';
-import { COMMON_TAIL, KINDS, getChangeRows, getEnum, getLabel, getLinkPath, getRecordStatus, getSummary, isAbnormal } from '../schema';
-import { formatBytes, formatDuration, formatTime, isBlank, toText } from '../utils';
-import { useAudit, useRequest } from './hooks';
-import { KIND_COLORS, RecordLine } from './Timeline';
+import { COMMON_TAIL, KINDS, getChangeRows, getEnum, getLabel, getLinkPath, getRecordStatus, getSummary, getTracePath, isAbnormal } from '../schema';
+import { formatBytes, formatDuration, formatTime, isBlank, requestApi, toText } from '../utils';
+import { getIssueRange } from '../diagnostics';
+import { useAudit, useFeature, useRequest } from './hooks';
+import { LogMain } from './Logs';
+import StackView, { omitStack } from './StackView';
+import { RecordLine, colorOf } from './Timeline';
 import { DataBlock, DetailHero, EmptyHint, FieldList, IdLink, RecordTable, RequestView, StatusTag, TextBlock } from './ui';
 import style from '../style.module.scss';
 
 const ALERT_TYPES = { truncated: 'warning', skipped: 'info', dropped: 'error', forgotten: 'info' };
-const ICONS = { action: <AuditOutlined />, event: <ProfileOutlined />, api_call: <ApiOutlined /> };
+const ICONS = { action: <AuditOutlined />, event: <ProfileOutlined />, api_call: <ApiOutlined />, log: <FileTextOutlined /> };
 const RELATED_LIMIT = 8;
 
 /** 右侧信息分组；已在页头或主区域展示的字段不再重复 */
@@ -26,7 +29,8 @@ const SIDE_FIELDS = {
   api_call: {
     subject: ['actorType', 'actorId', 'bizId', 'sessionId', 'traceId'],
     client: ['ip', 'browser', 'os', 'deviceType', 'country', 'province', 'city', 'ua']
-  }
+  },
+  log: { subject: ['actorId', 'sessionId', 'traceId'], client: [] }
 };
 
 const BodyNotice = ({ state, reason, forgottenAt }) => {
@@ -125,22 +129,28 @@ const Changes = ({ value }) => {
   );
 };
 
+const hasStructuredStack = payload =>
+  !!payload && typeof payload === 'object' && (!!(payload.frames?.length || payload.mappedStack) || !isBlank(payload.componentStack));
+
 /** 事件主体：错误优先展示消息与堆栈，其余数据单独列出 */
 const EventMain = ({ record }) => {
   const { formatMessage } = useAudit();
   const payload = record.payload && typeof record.payload === 'object' && !Array.isArray(record.payload) ? record.payload : null;
-  const { stack, ...rest } = payload || {};
+  const structured = hasStructuredStack(payload);
+  const { stack, ...others } = payload || {};
+  const rest = structured ? omitStack(payload) : others;
+  const hasContent = record.message || stack || structured;
   const extra = payload ? (Object.keys(rest).length ? rest : null) : record.payload;
   return (
     <>
-      {record.message || stack ? (
+      {hasContent ? (
         <Panel
           title={formatMessage({ id: 'ErrorContent' })}
           subtitle={record.errorType ? getEnum(formatMessage, 'errorType', record.errorType).text : undefined}
         >
           <div className={style.stack}>
             {record.message ? <div className={style.errorMessage}>{toText(record.message)}</div> : null}
-            {stack ? <TextBlock value={stack} /> : null}
+            {structured ? <StackView record={record} /> : stack ? <TextBlock value={stack} /> : null}
           </div>
         </Panel>
       ) : null}
@@ -245,13 +255,35 @@ const Related = ({ kind, record, onTrace }) => {
   );
 };
 
+const IgnoreRouteButton = ({ record }) => {
+  const { apis, ajax, formatMessage } = useAudit();
+  const request = useRequest(apis.setting?.detail, apis.setting?.save && record.route ? {} : null, 0, true);
+  const [saving, setSaving] = useState(false);
+  const list = request.data?.config?.ignoredRoutes || [];
+  const ignored = list.includes(record.route);
+  if (!apis.setting?.save || !record.route || request.loading) return null;
+  const toggle = async () => {
+    setSaving(true);
+    const ignoredRoutes = ignored ? list.filter(item => item !== record.route) : [...list, record.route];
+    const { ok } = await requestApi(ajax, apis.setting.save, { data: { ignoredRoutes } });
+    setSaving(false);
+    if (ok) request.reload();
+  };
+  return (
+    <Button loading={saving} onClick={toggle}>
+      {formatMessage({ id: ignored ? 'UnignoreRoute' : 'IgnoreRoute' })}
+    </Button>
+  );
+};
+
 const DetailContent = ({ kind, record }) => {
   const { formatMessage, go, center } = useAudit();
+  const showIssue = useFeature('issues') && kind === 'event' && !!record.issueId;
   const abnormal = isAbnormal({ ...record, kind });
   const side = SIDE_FIELDS[kind];
   const app = center ? record.app : undefined;
   const open = field => {
-    const target = getLinkPath(field, record[field], app);
+    const target = field === 'traceId' ? getTracePath({ ...record, kind }, app) : getLinkPath(field, record[field], app);
     go(target.path, target.query);
   };
   const has = fields => fields.some(field => !isBlank(record[field]));
@@ -260,8 +292,16 @@ const DetailContent = ({ kind, record }) => {
     <>
       <DetailHero
         icon={kind === 'event' && abnormal ? <BugOutlined /> : ICONS[kind]}
-        tone={abnormal ? defaultColors.Red : KIND_COLORS[kind]}
-        title={kind === 'event' ? toText(record.name) : kind === 'action' ? toText(record.action) : getSummary({ ...record, kind })}
+        tone={colorOf({ ...record, kind })}
+        title={
+          kind === 'event'
+            ? toText(record.name)
+            : kind === 'action'
+              ? toText(record.action)
+              : kind === 'log'
+                ? toText(record.module || record.route || record.instanceId)
+                : getSummary({ ...record, kind })
+        }
         tags={
           <>
             <StatusTag {...getRecordStatus(formatMessage, { ...record, kind })} />
@@ -281,6 +321,11 @@ const DetailContent = ({ kind, record }) => {
         ]}
         actions={
           <Space wrap>
+            {showIssue ? (
+              <Button icon={<BugOutlined />} onClick={() => go('/issues/detail', { id: record.issueId, ...getIssueRange(record.occurredAt) })}>
+                {formatMessage({ id: 'ViewIssue' })}
+              </Button>
+            ) : null}
             {record.sessionId ? (
               <Button icon={<FieldTimeOutlined />} onClick={() => open('sessionId')}>
                 {formatMessage({ id: 'ViewSession' })}
@@ -291,6 +336,7 @@ const DetailContent = ({ kind, record }) => {
                 {formatMessage({ id: 'ViewTrace' })}
               </Button>
             ) : null}
+            {kind === 'api_call' ? <IgnoreRouteButton record={record} /> : null}
           </Space>
         }
       />
@@ -300,6 +346,7 @@ const DetailContent = ({ kind, record }) => {
           {kind === 'api_call' ? <ApiBody record={record} /> : null}
           {kind === 'event' ? <EventMain record={record} /> : null}
           {kind === 'action' ? <ActionMain record={record} /> : null}
+          {kind === 'log' ? <LogMain record={record} /> : null}
           <Related kind={kind} record={record} onTrace={() => open('traceId')} />
         </div>
         <div className={webhookStyle['side-stack']}>

@@ -13,15 +13,44 @@ export const ENUMS = {
   },
   level: { info: 'default', warn: 'warning', error: 'error' },
   type: { track: 'default', error: 'error', client_api: 'processing', perf: 'default' },
-  errorType: { js: 'error', promise: 'error', react: 'error', resource: 'error', api: 'error', server: 'error', task: 'error' },
+  errorType: { js: 'error', promise: 'error', react: 'error', resource: 'error', api: 'error', server: 'error', task: 'error', crash: 'error' },
   bodyState: { saved: 'success', truncated: 'warning', skipped: 'default', dropped: 'error', forgotten: 'default' },
   kind: { event: 'processing', api_call: 'warning', action: 'success' },
   healthStatus: { ready: 'success', starting: 'processing', degraded: 'error' },
   mode: { dedicated: 'default', shared: 'default', remote: 'default' },
-  category: { body: 'default', light: 'default', rollup: 'default' },
-  segmentKind: { event: 'default', api_call: 'default', api_body: 'default' },
-  segmentCategory: { n: 'default', k: 'default', e: 'default' }
+  category: { body: 'default', log: 'default', light: 'default', rollup: 'default', sourcemap: 'default' },
+  segmentKind: { event: 'default', api_call: 'default', api_body: 'default', log: 'default' },
+  segmentCategory: { n: 'default', k: 'default', e: 'default' },
+  // 以下几个分组与记录字段不同名，避免改变既有列表的可选项
+  logLevel: { fatal: 'error', error: 'error', warn: 'warning', info: 'processing', debug: 'default', trace: 'default' },
+  logMatch: { word: 'default', substring: 'default' },
+  issueStatus: { open: 'error', resolved: 'success', ignored: 'default' },
+  issueSort: { lastSeen: 'default', firstSeen: 'default', count: 'default' },
+  callDirection: { inbound: 'default', outbound: 'default' },
+  severity: { critical: 'error', warning: 'warning', info: 'processing' },
+  alertStatus: { firing: 'error', resolved: 'success' },
+  ruleState: { ok: 'success', pending: 'warning', firing: 'error' },
+  notifyKind: { fire: 'error', recover: 'success' },
+  alertOperator: { gt: 'default', lt: 'default' },
+  alertChannel: { email: 'default', webhook: 'default' },
+  alertMetric: { pv: 'default', api: 'default', error: 'default' },
+  alertType: {
+    error_rate: 'default',
+    error_count: 'default',
+    new_issue: 'default',
+    regression: 'default',
+    api_error_rate: 'default',
+    api_p95: 'default',
+    event_count: 'default',
+    event_spike: 'default',
+    log_keyword: 'default',
+    dropped: 'default',
+    capacity: 'default'
+  }
 };
+
+/** 需要后端声明对应功能才显示的筛选项 */
+export const FEATURE_FILTERS = { issueId: 'issues', direction: 'apiStats' };
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
@@ -36,7 +65,7 @@ export const getEnum = (formatMessage, group, value) =>
 
 export const getOptions = (formatMessage, field) => {
   if (field === 'method') return METHODS.map(value => ({ value, label: value }));
-  if (field === 'slow') return [{ value: 'true', label: formatMessage({ id: 'Yes' }) }];
+  if (field === 'slow' || field === 'regression') return [{ value: 'true', label: formatMessage({ id: 'Yes' }) }];
   if (!ENUMS[field]) return null;
   // failed 为后端提供的聚合条件，代表全部非成功结果
   if (field === 'outcome') {
@@ -51,7 +80,7 @@ const SOURCE_FIELDS = ['app', 'tenantId', 'instanceId', 'release', 'env'];
 
 export const COMMON_TAIL = [...SOURCE_FIELDS, 'id', 'eventId', 'receivedAt'];
 
-/** 三类记录：api 对应 apis.audit 下的分组，path 为模块内路由 */
+/** 各类记录：api 对应 apis.audit 下的分组，path 为模块内路由；multi 为可多选的筛选项，以逗号拼接 */
 export const KINDS = {
   action: {
     api: 'action',
@@ -67,7 +96,7 @@ export const KINDS = {
     api: 'event',
     path: '/events',
     titleId: 'MenuEvents',
-    filters: ['keyword', 'type', 'name', 'level', 'errorType', 'route', 'visitorId', ...ID_FILTERS],
+    filters: ['keyword', 'type', 'name', 'level', 'errorType', 'route', 'visitorId', ...ID_FILTERS, 'issueId'],
     tab: 'type',
     columns: ['name', 'level', 'message', 'route', 'actorId', 'browser', 'occurredAt'],
     fields: [
@@ -76,6 +105,7 @@ export const KINDS = {
       'level',
       'errorType',
       'message',
+      'issueId',
       'route',
       'pageUrl',
       'referrer',
@@ -101,7 +131,7 @@ export const KINDS = {
     api: 'apiCall',
     path: '/api-calls',
     titleId: 'MenuApiCalls',
-    filters: ['keyword', 'route', 'method', 'outcome', 'statusCode', 'slow', 'minDuration', ...ID_FILTERS],
+    filters: ['keyword', 'route', 'method', 'direction', 'outcome', 'statusCode', 'slow', 'minDuration', ...ID_FILTERS],
     tab: 'outcome',
     columns: ['request', 'outcome', 'statusCode', 'durationMs', 'actorId', 'occurredAt'],
     fields: [
@@ -132,7 +162,24 @@ export const KINDS = {
       'bodyExpiresAt'
     ],
     json: []
+  },
+  log: {
+    api: 'log',
+    path: '/logs',
+    titleId: 'MenuLogs',
+    filters: ['keyword', 'match', 'level', 'module', 'traceId', 'instanceId', 'release', 'app', 'env'],
+    multi: ['level'],
+    columns: ['message', 'level', 'module', 'route', 'instanceId', 'occurredAt'],
+    fields: ['level', 'module', 'message', 'route', 'actorId', 'sessionId', 'traceId', 'truncated'],
+    json: ['payload']
   }
+};
+
+/** 某类记录的筛选项与默认枚举不同时，在此覆盖 */
+export const getKindOptions = (formatMessage, kind) => {
+  if (kind === 'log') return { level: getOptions(formatMessage, 'logLevel'), match: getOptions(formatMessage, 'logMatch') };
+  if (kind === 'api_call') return { direction: getOptions(formatMessage, 'callDirection') };
+  return {};
 };
 
 export const SESSION_FIELDS = [
@@ -164,6 +211,8 @@ export const SESSION_FIELDS = [
   'os',
   'osVersion',
   'deviceType',
+  'language',
+  'systemLanguage',
   'ua',
   ...SOURCE_FIELDS.filter(key => key !== 'instanceId')
 ];
@@ -178,19 +227,26 @@ export const getDetailPath = (kind, id) => ({ path: `${KINDS[kind].path}/detail`
 export const isAbnormal = record => {
   if (record.kind === 'api_call') return record.outcome !== 'success';
   if (record.kind === 'action') return record.result === 'failure';
-  return record.type === 'error' || record.level === 'error';
+  return record.type === 'error' || record.level === 'error' || record.level === 'fatal';
 };
 
 /** 可跳转字段的目标路径；中心模式下传入 app，会话详情不需要 app */
 export const getLinkPath = (field, value, app) => {
+  if (!isBlank(value) && field === 'issueId') return { path: '/issues/detail', query: { id: value } };
   if (isBlank(value) || !SEARCH_FIELDS.includes(field)) return null;
   if (field === 'sessionId') return { path: '/search/session', query: { sessionId: value } };
   const query = isBlank(app) ? { [field]: value } : { [field]: value, app };
   return { path: field === 'traceId' ? '/search/trace' : '/search', query };
 };
 
+/** 从日志进入链路时带上发生时间，链路没有其他记录时据此查找日志 */
+export const getTracePath = (record, app) => {
+  const target = getLinkPath('traceId', record.traceId, app);
+  return target && record.kind === 'log' ? { ...target, query: { ...target.query, at: record.occurredAt } } : target;
+};
+
 export const DEVICES = ['desktop', 'mobile', 'tablet'];
-const COUNT_FIELDS = ['count', 'pvCount', 'pv', 'uv'];
+const COUNT_FIELDS = ['count', 'recent', 'pvCount', 'pv', 'uv'];
 
 export const formatField = (formatMessage, field, value) => {
   if (isBlank(value)) return '-';
@@ -204,11 +260,22 @@ export const formatField = (formatMessage, field, value) => {
     return value.length ? value.map(item => [item?.actorType, item?.actorId].filter(Boolean).join(': ')).join(', ') : '-';
   }
   if (ENUMS[field]) return getEnum(formatMessage, field, value).text;
+  if (field === 'direction') return getEnum(formatMessage, 'callDirection', value).text;
   return toText(value);
+};
+
+/** 日志内容；只有结构化字段时以其中的错误信息或字段本身代替，保证这一行可点 */
+export const getLogText = record => {
+  if (!isBlank(record.message)) return toText(record.message);
+  const payload = record.payload && typeof record.payload === 'object' ? record.payload : null;
+  const fallback = payload?.err?.message || payload?.error?.message;
+  if (!isBlank(fallback)) return toText(fallback);
+  return payload ? JSON.stringify(payload) : '-';
 };
 
 /** 时间线里一行记录的摘要 */
 export const getSummary = record => {
+  if (record.kind === 'log') return getLogText(record);
   if (record.kind === 'api_call') return [record.method, record.route || record.path].filter(Boolean).map(toText).join(' ') || '-';
   if (record.kind === 'action') return [record.action, record.targetType, record.targetId].filter(Boolean).map(toText).join(' · ') || '-';
   return [record.name, record.message || record.route].filter(Boolean).map(toText).join(' · ') || '-';
@@ -217,7 +284,7 @@ export const getSummary = record => {
 export const getRecordStatus = (formatMessage, record) => {
   if (record.kind === 'api_call') return getEnum(formatMessage, 'outcome', record.outcome);
   if (record.kind === 'action') return getEnum(formatMessage, 'result', record.result);
-  return getEnum(formatMessage, 'level', record.level);
+  return getEnum(formatMessage, record.kind === 'log' ? 'logLevel' : 'level', record.level);
 };
 
 const isPlain = value => !!value && typeof value === 'object' && !Array.isArray(value);

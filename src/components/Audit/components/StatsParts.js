@@ -26,12 +26,19 @@ import { STATS_FIELDS, STATS_RANGES, formatCaption, getDrillQuery } from './stat
 import { EmptyHint, RequestView, TipLabel } from './ui';
 import style from '../style.module.scss';
 
-/** 看板外壳：标题、时间切换、刷新与筛选条；重新查询时保留上一次内容 */
-export const StatsShell = ({ api, icon, titleId, children }) => {
+const identity = params => params;
+
+/**
+ * 看板外壳：标题、时间切换、刷新与筛选条；重新查询时保留上一次内容。
+ * fields 之外、keys 之内的条件由 controls 与内容自行切换，修改筛选时保留
+ */
+export const StatsShell = ({ api, icon, titleId, keys = STATS_FIELDS, fields = STATS_FIELDS, mapParams = identity, controls, children }) => {
   const isMobile = useIsMobile();
   const { formatMessage } = useAudit();
-  const { query, params, version, setQuery, refresh } = useQuery(STATS_FIELDS, STATS_RANGES);
-  const request = useRequest(api, params, version);
+  const { query, params, version, setQuery, refresh } = useQuery(keys, STATS_RANGES);
+  const request = useRequest(api, mapParams(params), version);
+  const scope = { query, setQuery };
+  const kept = Object.fromEntries(keys.filter(key => !fields.includes(key)).map(key => [key, query[key]]));
   const data = request.latest;
   const active = getCustomRange(query) ? null : getPresetRange(query, STATS_RANGES);
   const envs = data?.envs || [];
@@ -50,6 +57,7 @@ export const StatsShell = ({ api, icon, titleId, children }) => {
             {data ? ` · ${formatMessage({ id: `Granularity_${data.granularity}` })}` : null}
           </span>
         </div>
+        {controls ? controls(scope) : null}
         <div className={dashboardStyle.rangeSwitch} role="tablist" aria-label={formatMessage({ id: 'TimeRange' })}>
           <div className={style.rangeList} role="none">
             {STATS_RANGES.map(range => (
@@ -79,12 +87,12 @@ export const StatsShell = ({ api, icon, titleId, children }) => {
           </Tooltip>
         </div>
       </div>
-      <FilterBar fields={STATS_FIELDS} query={query} setQuery={setQuery} options={options} showPreset={false} />
+      <FilterBar fields={fields} query={query} setQuery={next => setQuery({ ...next, ...kept })} options={options} showPreset={false} />
       {request.loading && data ? (
-        <div className={style.refreshing}>{children(data, getDrillQuery(query, params))}</div>
+        <div className={style.refreshing}>{children(data, getDrillQuery(query, params), scope)}</div>
       ) : (
         <RequestView request={request} onRetry={refresh}>
-          {result => children(result, getDrillQuery(query, params))}
+          {result => children(result, getDrillQuery(query, params), scope)}
         </RequestView>
       )}
     </>
@@ -175,13 +183,15 @@ export const TrendPanel = ({ title, data, modes }) => {
       title={title}
       subtitle={current.hint}
       extra={
-        <Segmented
-          size="small"
-          className={dashboardStyle.segmented}
-          value={mode}
-          onChange={setMode}
-          options={modes.map(({ value, label }) => ({ value, label }))}
-        />
+        modes.length > 1 ? (
+          <Segmented
+            size="small"
+            className={dashboardStyle.segmented}
+            value={mode}
+            onChange={setMode}
+            options={modes.map(({ value, label }) => ({ value, label }))}
+          />
+        ) : null
       }
     >
       {rows.length ? (

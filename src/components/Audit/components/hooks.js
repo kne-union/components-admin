@@ -5,9 +5,10 @@ import { readQuery, requestApi, toParams, toSearch } from '../utils';
 /** 页面共享上下文，字段见 createPage；app 仅在中心模式且页面必须指定应用时存在 */
 export const AuditContext = createContext({});
 export const useAudit = () => useContext(AuditContext);
+export const useFeature = name => useAudit().hasFeature?.(name) || false;
 
-/** 按参数拉取数据；params 为 null 时不请求，过期响应直接丢弃 */
-export const useRequest = (api, params = {}, nonce = 0) => {
+/** 按参数拉取数据；params 为 null 时不请求，过期响应直接丢弃；silent 用于辅助信息 */
+export const useRequest = (api, params = {}, nonce = 0, silent = false) => {
   const { ajax } = useAudit();
   const [version, setVersion] = useState(0);
   const [state, setState] = useState({ key: null });
@@ -17,7 +18,7 @@ export const useRequest = (api, params = {}, nonce = 0) => {
   useEffect(() => {
     if (key === null) return undefined;
     let active = true;
-    requestApi(ajax, api, { params: JSON.parse(paramsKey) }).then(result => {
+    requestApi(ajax, api, Object.assign({ params: JSON.parse(paramsKey) }, silent ? { showError: false } : null)).then(result => {
       if (active) setState({ key, ok: result.ok, data: result.data });
     });
     return () => {

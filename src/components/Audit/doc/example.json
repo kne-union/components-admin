@@ -3,7 +3,7 @@
   "list": [
     {
       "title": "完整模块",
-      "description": "左侧菜单 + 子路由：概览、流量分析、排障检索、操作审计、前端事件、接口调用与设置。",
+      "description": "左侧菜单 + 子路由：概览、流量分析、接口性能、排障检索、错误问题、操作审计、前端事件、接口调用、服务端日志、告警与设置。",
       "isFull": true,
       "code": "./base.js",
       "scope": [
@@ -22,6 +22,34 @@
         {
           "name": "reactRouterDom",
           "packageName": "react-router-dom"
+        }
+      ]
+    },
+    {
+      "title": "排障与告警",
+      "description": "从一条告警出发，查看相关规则、还原错误堆栈、定位慢接口和外部依赖、检索错误日志，并管理 Source Map。",
+      "isFull": true,
+      "code": "./troubleshoot.js",
+      "scope": [
+        {
+          "name": "_Audit",
+          "packageName": "@components/Audit"
+        },
+        {
+          "name": "_mockPreset",
+          "packageName": "@root/mockPreset"
+        },
+        {
+          "name": "remoteLoader",
+          "packageName": "@kne/remote-loader"
+        },
+        {
+          "name": "reactRouterDom",
+          "packageName": "react-router-dom"
+        },
+        {
+          "name": "antd",
+          "packageName": "antd"
         }
       ]
     },
@@ -51,7 +79,7 @@
     },
     {
       "title": "单独挂载页面",
-      "description": "宿主自行组织路由，通过 URL 参数直达指定用户的记录、会话时间线和链路详情。",
+      "description": "宿主自行组织路由，通过 URL 参数直达指定用户的记录、会话时间线、链路详情、错误问题、告警等页面。",
       "isFull": true,
       "code": "./standalone.js",
       "scope": [
@@ -79,7 +107,7 @@
     },
     {
       "title": "接入宿主菜单",
-      "description": "使用 getMenuItems 生成菜单项，交给宿主后台自己的侧边栏渲染，支持中英文。",
+      "description": "使用 getMenuItems 生成菜单项，交给宿主后台自己的侧边栏渲染，支持中英文，可按后端 features 显示排障菜单。",
       "code": "./menu.js",
       "scope": [
         {
