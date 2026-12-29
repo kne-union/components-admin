@@ -19,7 +19,7 @@ const stores = {};
 const getStore = tenantId => {
   const key = tenantId || 'current';
   if (!stores[key]) {
-    stores[key] = { smtp: Object.assign({}, DEFAULT_SMTP), templates: {} };
+    stores[key] = { smtp: Object.assign({}, DEFAULT_SMTP), templates: {}, tenantOpen: {} };
   }
   return stores[key];
 };
@@ -65,7 +65,7 @@ const customize = (tenantId, code, type) => {
   return store.templates[key];
 };
 
-const createMailSettingMock = () => ({
+const createMailSettingMock = ({ admin = false } = {}) => ({
   smtpDetail: {
     loader: options => toSmtpDetail(getStore(getInput(options).tenantId).smtp)
   },
@@ -103,7 +103,8 @@ const createMailSettingMock = () => ({
             customized: !!own,
             templateId: own ? own.id : null,
             status: own ? own.status : null,
-            updatedAt: own ? own.updatedAt : null
+            updatedAt: own ? own.updatedAt : null,
+            ...(admin ? { platformOpen: true, tenantOpen: store.tenantOpen[templateKey(tpl.code, tpl.type)] !== false } : {})
           };
         })
       };
@@ -148,7 +149,18 @@ const createMailSettingMock = () => ({
       const current = getStore(tenantId).templates[templateKey(code, type)] || findSystemTemplate(code, type);
       return renderPreview(template ? Object.assign({ type: current.type, variables: current.variables }, template) : current, props);
     }
-  }
+  },
+  ...(admin
+    ? {
+        templateSetTenantOpen: {
+          loader: options => {
+            const { tenantId, code, type, tenantOpen } = getInput(options);
+            getStore(tenantId).tenantOpen[templateKey(code, type)] = !!tenantOpen;
+            return {};
+          }
+        }
+      }
+    : {})
 });
 
 export default createMailSettingMock;

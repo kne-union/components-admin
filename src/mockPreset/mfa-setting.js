@@ -20,4 +20,7 @@ const createMfaSettingMock = () => ({
   }
 });
 
+/** oidc.tenantMfa.config：跟随当前租户的 MFA 设置 */
+export const getTenantMfaConfig = () => Object.assign({}, getStore());
+
 export default createMfaSettingMock;

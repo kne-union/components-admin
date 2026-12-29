@@ -16,7 +16,8 @@
       "appManagerEnabled": true,
       "appOpsEnabled": true,
       "mcpEnabled": true,
-      "webhookEnabled": true
+      "webhookEnabled": true,
+      "auditEnabled": true
     }
   }
 }

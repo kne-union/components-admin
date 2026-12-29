@@ -16,6 +16,7 @@ npm run start
 |------|------|
 | [Account](docs/Account.md) | Account 组件提供了完整的用户账号管理功能，包括登录、注册、修改密码、忘记密码、重置密码等功能。支持邮箱和手机号两种账号类型，提供了统一的 UI 风格和交互体验。 |
 | [Admin](docs/Admin.md) | 超管后台的入口组件：初始化系统、管超级管理员账号，以及用 `AdminLayout` 搭一整套通用后台壳。业务只要把自己的菜单和页面挂上去，用户管理与平台管理（含文件、消息、认证、密钥、应用等）这些公共能力已经内置好了。 **核心特性**… |
+| [Audit](docs/Audit.md) | Audit 是面向超级管理员的审计与可观测后台，对接 `@kne/fastify-audit`，把访问流量、操作审计、前端事件和接口调用集中在一个模块里查看。 #### 核心特性 -… |
 | [Authenticate](docs/Authenticate.md) | 用户权限和用户信息管理组件，提供用户信息获取、登录后布局、用户信息编辑等功能。支持普通用户、管理员和自定义用户场景。 |
 | [BizUnit](docs/BizUnit.md) | 高度封装的 CRUD 业务单元组件，内置列表展示、关键字搜索、筛选、创建、编辑、删除、状态切换等完整能力。通过配置 `apis`、`getColumns`、`getFormInner`… |
 | [Editor](docs/Editor.md) | 富文本编辑器字段组件，基于 CKEditor 封装，作为 FormInfo 的字段组件使用，支持文本格式化、图片上传、表格插入等富文本编辑功能。 |

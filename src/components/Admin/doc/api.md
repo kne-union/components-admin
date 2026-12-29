@@ -21,9 +21,9 @@
 | platform | 平台管理 | 本包 `PlatformManagement` | 始终；左栏子项见下 |
 | webhook | Webhook | 本包 `Webhook` | `setting.webhookEnabled` |
 
-平台管理左栏顺序：文件管理 → 消息管理 → 认证管理 → 密钥管理 → 应用管理 → 平台关联 → MCP。子项显隐：`setting.appManagerEnabled`（应用管理）、`setting.appOpsEnabled`（平台关联）、`setting.mcpEnabled`（MCP）。顶栏 Webhook 在平台管理之后，受 `setting.webhookEnabled` 控制。
+平台管理左栏顺序：文件管理 → 消息管理 → 认证管理 → 密钥管理 → 应用管理 → 平台关联 → MCP → 审计管理。子项显隐：`setting.appManagerEnabled`（应用管理）、`setting.appOpsEnabled`（平台关联）、`setting.mcpEnabled`（MCP）、`setting.auditEnabled`（审计管理）。顶栏 Webhook 在平台管理之后，受 `setting.webhookEnabled` 控制。
 
-平台管理路由：`{baseUrl}/platform/file/*`（`components-file-manager:FileListPage`）、`{baseUrl}/platform/message/*`（本包 `MessageManger`）、`{baseUrl}/platform/oidc/*`（原 OidcAdmin 子页）、`{baseUrl}/platform/signature`（本包 `Signature`）、`{baseUrl}/platform/app-manager/*`（`components-app-manager:List/Detail`）、`{baseUrl}/platform/link/*`（`components-app-manager:PlatformLink`）、`{baseUrl}/platform/mcp` / `mcp/keys`。文件、消息、认证、MCP 下的子项为二级。`PlatformManagement` 可传 `mcpServerName`（默认 `mcp`）用于安装配置里的 server 名。
+平台管理路由：`{baseUrl}/platform/file/*`（`components-file-manager:FileListPage`）、`{baseUrl}/platform/message/*`（本包 `MessageManger`）、`{baseUrl}/platform/oidc/*`（原 OidcAdmin 子页）、`{baseUrl}/platform/signature`（本包 `Signature`）、`{baseUrl}/platform/app-manager/*`（`components-app-manager:List/Detail`）、`{baseUrl}/platform/link/*`（`components-app-manager:PlatformLink`）、`{baseUrl}/platform/mcp` / `mcp/keys`、`{baseUrl}/platform/audit/*`（本包 `Audit`，懒加载，子项不含独立审计中心的接入应用）。文件、消息、认证、MCP、审计管理下的子项为二级。`PlatformManagement` 可传 `mcpServerName`（默认 `mcp`）用于安装配置里的 server 名。
 
 依赖：`getSuperAdminInfo` 返回 `{ userInfo, setting }`（`@kne/fastify-account` ≥ 2.0.13 + 宿主 `getAdminSetting` / `adminSetting`）。宿主示例：
 
@@ -32,7 +32,8 @@ getAdminSetting: ({ fastify }) => ({
   appManagerEnabled: !!fastify.config.APP_MANAGER_ENABLED,
   appOpsEnabled: !!fastify.config.APP_OPS_ENABLED,
   mcpEnabled: !!fastify.mcp, // 已注册 @kne/fastify-mcp（默认 name=mcp）
-  webhookEnabled: !!fastify.webhook // 已注册 @kne/fastify-webhook
+  webhookEnabled: !!fastify.webhook, // 已注册 @kne/fastify-webhook
+  auditEnabled: !!fastify.audit // 已注册 @kne/fastify-audit
 })
 ```
 

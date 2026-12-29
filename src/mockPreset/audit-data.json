@@ -1,0 +1,76 @@
+{
+  "users": [
+    {
+      "actorId": "u_10231",
+      "actorType": "user",
+      "tenantId": "t_east",
+      "browser": "Chrome",
+      "os": "Windows",
+      "deviceType": "desktop",
+      "city": "Hangzhou",
+      "ip": "203.0.113.21"
+    },
+    {
+      "actorId": "u_10488",
+      "actorType": "user",
+      "tenantId": "t_north",
+      "browser": "Safari",
+      "os": "iOS",
+      "deviceType": "mobile",
+      "city": "Beijing",
+      "ip": "203.0.113.45"
+    },
+    {
+      "actorId": "u_10002",
+      "actorType": "admin",
+      "tenantId": "t_east",
+      "browser": "Edge",
+      "os": "macOS",
+      "deviceType": "desktop",
+      "city": "Shanghai",
+      "ip": "198.51.100.8"
+    }
+  ],
+  "pages": ["/orders", "/orders/:id", "/products", "/checkout", "/account/profile"],
+  "calls": [
+    { "method": "GET", "route": "/api/v1/order/list", "statusCode": 200, "outcome": "success", "durationMs": 86, "bodyState": "saved" },
+    {
+      "method": "POST",
+      "route": "/api/v1/report/build",
+      "statusCode": 200,
+      "outcome": "success",
+      "durationMs": 1640,
+      "bodyState": "truncated",
+      "bodyReason": "response exceeds 2MB"
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/account/login",
+      "statusCode": 200,
+      "outcome": "success",
+      "durationMs": 132,
+      "bodyState": "skipped",
+      "bodyReason": "sensitive route"
+    },
+    {
+      "method": "POST",
+      "route": "/api/v1/order/pay",
+      "statusCode": 502,
+      "outcome": "server_error",
+      "durationMs": 2310,
+      "bodyState": "dropped",
+      "bodyReason": "queue overflow"
+    },
+    { "method": "PUT", "route": "/api/v1/cart/update", "statusCode": 409, "outcome": "client_error", "durationMs": 64, "bodyState": "forgotten" }
+  ],
+  "actions": [
+    { "action": "order.refund", "targetType": "order", "result": "success" },
+    { "action": "account.login", "targetType": "account", "result": "success" },
+    { "action": "role.update", "targetType": "role", "result": "failure" },
+    { "action": "report.export", "targetType": "report", "result": "success" }
+  ],
+  "body": {
+    "request": { "headers": { "content-type": "application/json" }, "body": { "orderId": "SO202612290001", "phone": "138****0000" } },
+    "response": { "headers": { "content-type": "application/json" }, "body": { "code": 0, "data": { "status": "paid" } } }
+  }
+}
