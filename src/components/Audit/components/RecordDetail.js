@@ -256,8 +256,8 @@ const Related = ({ kind, record, onTrace }) => {
 };
 
 const IgnoreRouteButton = ({ record }) => {
-  const { apis, ajax, formatMessage } = useAudit();
-  const request = useRequest(apis.setting?.detail, apis.setting?.save && record.route ? {} : null, 0, true);
+  const { apis, ajax, formatMessage, center } = useAudit();
+  const request = useRequest(apis.setting?.detail, apis.setting?.save && record.route && (!center || record.app) ? (center ? { app: record.app } : {}) : null, 0, true);
   const [saving, setSaving] = useState(false);
   const list = request.data?.config?.ignoredRoutes || [];
   const ignored = list.includes(record.route);

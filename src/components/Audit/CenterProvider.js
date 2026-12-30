@@ -32,7 +32,9 @@ const Loader = createWithRemoteLoader({ modules: ['components-core:Global@usePre
       for (let attempt = 0; attempt < 3; attempt++) {
         result = await loadProbe(ajax, api);
         if (!result.failed || !active) break;
-        await wait(300 * (attempt + 1));
+        // 超时或最后一次失败后不再空等
+        if (result.timedOut || attempt === 2) break;
+        await wait(500 * (attempt + 1) * (attempt + 1));
         if (!active) break;
       }
       if (active) setState({ loading: false, failed: !!result.failed, center: result.center, features: result.features, setCenter, retry });
