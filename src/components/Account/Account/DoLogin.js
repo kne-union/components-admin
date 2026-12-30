@@ -8,6 +8,7 @@ import { setToken } from '@kne/token-storage';
 import { useIntl } from '@kne/react-intl';
 import withLocale from '../withLocale';
 import { stripPublicUrl } from '../../../utils/publicUrl';
+import { persistJoinInviteFromLocation, readJoinInviteReturnTo } from '../joinInvite';
 
 const DoLoginInner = createWithRemoteLoader({
   modules: ['components-core:Global@usePreset']
@@ -20,7 +21,8 @@ const DoLoginInner = createWithRemoteLoader({
   const { message } = App.useApp();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const referer = searchParams.get('referer');
+  persistJoinInviteFromLocation();
+  const referer = searchParams.get('referer') || readJoinInviteReturnTo();
   return children({
     login: async ({ isTenant, ...formData }) => {
       const { data: resData } = await ajax(

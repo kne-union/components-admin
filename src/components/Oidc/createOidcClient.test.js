@@ -139,6 +139,50 @@ describe('createOidcClient', () => {
     });
   });
 
+  test('unauthenticated join-tenant login goes to register and remembers the invite', async () => {
+    setLocation('https://app.test/join-tenant?invite=AB12CD&language=zh-CN');
+    const client = createClient();
+    client.login();
+    await flush();
+    expect(assign).toHaveBeenCalledTimes(1);
+    const register = new URL(assign.mock.calls[0][0]);
+    expect(register.pathname).toBe('/account/register');
+    expect(register.searchParams.get('invite')).toBe('AB12CD');
+    expect(register.searchParams.get('scene')).toBe('join');
+    expect(JSON.parse(window.sessionStorage.getItem('kne-admin:join-invite'))).toMatchObject({
+      invite: 'AB12CD',
+      returnTo: '/join-tenant?invite=AB12CD&language=zh-CN'
+    });
+  });
+
+  test('login returnTo falls back to the pending join-tenant page after account switching drops the query', async () => {
+    setLocation('https://app.test/join-tenant?invite=AB12CD&language=zh-CN');
+    const client = createClient();
+    client.login();
+    await flush();
+    assign.mockReset();
+    setLocation('https://app.test/account/login');
+    client.login();
+    await flush();
+    expect(JSON.parse(window.sessionStorage.getItem('kne-oidc:hr-portal:tx'))).toMatchObject({
+      returnTo: '/join-tenant?invite=AB12CD&language=zh-CN'
+    });
+  });
+
+  test('login without returnTo stays on the current app page even if a join invite is still stored', async () => {
+    window.sessionStorage.setItem(
+      'kne-admin:join-invite',
+      JSON.stringify({ invite: 'AB12CD', language: 'zh-CN', scene: 'join', returnTo: '/join-tenant?invite=AB12CD&language=zh-CN' })
+    );
+    setLocation('https://app.test/admin/tenant/1?tab=permission');
+    const client = createClient();
+    client.login();
+    await flush();
+    expect(JSON.parse(window.sessionStorage.getItem('kne-oidc:hr-portal:tx'))).toMatchObject({
+      returnTo: '/admin/tenant/1?tab=permission'
+    });
+  });
+
   test('handleCallback exchanges code, stores tokens and exposes tenant claim', async () => {
     const client = createClient();
     client.login();
@@ -330,6 +374,23 @@ describe('createOidcClient', () => {
     await flush();
     expect(assign).toHaveBeenCalledTimes(1);
     expect(new URL(assign.mock.calls[0][0]).pathname).toBe('/oidc/session/end');
+    expect(window.localStorage.getItem('kne-oidc:hr-portal:token')).toBeNull();
+  });
+
+  test('successful authed request clears the relogin guard so a later permission revoke can silent-login again', async () => {
+    window.sessionStorage.setItem('kne-oidc:hr-portal:relogin-at', String(Date.now()));
+    const onResponse = registerUnauthorizedHandler();
+    onResponse({
+      status: 200,
+      data: { code: 0 },
+      config: { headers: { Authorization: 'Bearer at-1' } }
+    });
+    expect(window.sessionStorage.getItem('kne-oidc:hr-portal:relogin-at')).toBeNull();
+    const response = onResponse({ status: 401, data: {} });
+    expect(response.showError).toBe(false);
+    await flush();
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(new URL(assign.mock.calls[0][0]).pathname).toBe('/oidc/auth');
     expect(window.localStorage.getItem('kne-oidc:hr-portal:token')).toBeNull();
   });
 

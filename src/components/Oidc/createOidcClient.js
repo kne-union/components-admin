@@ -5,6 +5,7 @@ import { registerOidcClient } from '../../utils/accountLogout';
 import AUTH_ACTION_CODES from './authActionCodes';
 import createThirdLoginStore, { isMemberSubject } from './thirdLoginStore';
 import { followAuthorization } from './authorizationFetch';
+import { persistJoinInviteFromLocation, resolveJoinLoginReturnTo } from '../Account/joinInvite';
 
 const SILENT_LOGIN_ERRORS = ['login_required', 'interaction_required', 'consent_required', 'account_selection_required'];
 const RELOGIN_GUARD_MS = 10 * 1000;
@@ -28,6 +29,17 @@ const readJson = (storage, key) => {
 };
 
 const currentLocation = () => `${window.location.pathname}${window.location.search}${window.location.hash}`;
+
+const requestHadAuth = config => {
+  const headers = config?.headers;
+  if (!headers) {
+    return false;
+  }
+  if (typeof headers.get === 'function') {
+    return !!(headers.get('Authorization') || headers.get('authorization'));
+  }
+  return !!(headers.Authorization || headers.authorization);
+};
 
 const withLock = (name, fn) => (navigator.locks ? navigator.locks.request(name, fn) : fn());
 
@@ -259,6 +271,7 @@ const createOidcClient = options => {
     // 仅未登录：打开短链邀请先去注册页。已登录（如加入后 switchTenant）仍在 /join-tenant?invite= 时不得劫持
     const current = new URL(window.location.href);
     const alreadyAuthed = !!tokenSet && (!isExpiring(tokenSet) || !!tokenSet.refreshToken);
+    persistJoinInviteFromLocation();
     if (!alreadyAuthed && current.pathname.endsWith('/join-tenant') && current.searchParams.get('invite')) {
       const register = new URL(`${appBase}/account/register`);
       register.searchParams.set('scene', 'join');
@@ -268,10 +281,11 @@ const createOidcClient = options => {
         register.searchParams.set('language', language);
       }
       register.searchParams.set('invite', current.searchParams.get('invite'));
+      persistJoinInviteFromLocation();
       window.location.assign(register.toString());
       return new Promise(() => {});
     }
-    window.location.assign(await rememberAuthorization({ returnTo, prompt, tenantId, loginHint, params, stepUp }));
+    window.location.assign(await rememberAuthorization({ returnTo: resolveJoinLoginReturnTo(returnTo || currentLocation()), prompt, tenantId, loginHint, params, stepUp }));
     return new Promise(() => {});
   };
 
@@ -469,6 +483,9 @@ const createOidcClient = options => {
           response.config.showError = false;
         }
         stepUp(action, body);
+      } else if (requestHadAuth(response.config) && response.status >= 200 && response.status < 300 && (body.code === undefined || body.code === null || body.code === '' || Number(body.code) === 0)) {
+        // 带令牌的请求已成功，说明上次 401 后换到的令牌可用；清掉重登时间戳，避免权限保存等正常吊销被当成「新令牌仍无效」而退出登录
+        window.sessionStorage.removeItem(reloginKey);
       }
       return response;
     });

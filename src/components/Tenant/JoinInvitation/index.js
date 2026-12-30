@@ -1,6 +1,6 @@
 import classnames from 'classnames';
 import { createWithRemoteLoader } from '@kne/remote-loader';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Result, Typography } from 'antd';
 import { ArrowRightOutlined, MailOutlined } from '@ant-design/icons';
 import Fetch from '@kne/react-fetch';
@@ -14,6 +14,7 @@ import isManagedTenant from '../isManagedTenant';
 
 import withLocale from '../withLocale';
 import { withPublicUrl } from '../../../utils/publicUrl';
+import { clearJoinInvite, invalidateJoinInvite, persistJoinInviteFromLocation, readJoinInvite } from '../../Account/joinInvite';
 import { useIntl } from '@kne/react-intl';
 import style from './style.module.scss';
 
@@ -36,6 +37,17 @@ const StepProgress = withLocale(({ current }) => {
   );
 });
 
+const InviteExpired = ({ invite, title, subTitle, wrapContent }) => {
+  useEffect(() => {
+    invalidateJoinInvite(invite);
+  }, [invite]);
+  return wrapContent(
+    <div className={style.errorCenter}>
+      <Result status="error" title={title} subTitle={subTitle} />
+    </div>
+  );
+};
+
 const JoinInvitation = createWithRemoteLoader({
   modules: ['components-core:Global@usePreset', 'components-core:LoadingButton']
 })(({ remoteModules, baseUrl = '', tenantPath: propsTenantPath, invite: propsInvite, systemName, systemLogo, embedded, children }) => {
@@ -48,8 +60,12 @@ const JoinInvitation = createWithRemoteLoader({
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const invite = propsInvite || searchParams.get('invite');
+  const invite = propsInvite || searchParams.get('invite') || readJoinInvite()?.invite;
   const tenantPath = withPublicUrl(propsTenantPath || `${baseUrl}/tenant`);
+
+  useEffect(() => {
+    persistJoinInviteFromLocation();
+  }, []);
 
   // embedded：嵌入宿主 Page（如 @kne/system-layout）时只渲染内容，不带登录外壳
   // footer 挂在 SimpleBar 外，避免操作条跟着内容滚走
@@ -62,12 +78,9 @@ const JoinInvitation = createWithRemoteLoader({
       </TenantPageShell>
     );
 
-  const renderError = (title, subTitle) =>
-    wrapContent(
-      <div className={style.errorCenter}>
-        <Result status="error" title={title} subTitle={subTitle} />
-      </div>
-    );
+  const renderError = (title, subTitle) => (
+    <InviteExpired invite={invite} title={title} subTitle={subTitle} wrapContent={wrapContent} />
+  );
 
   // 与 SelectTenant 一致：先写默认租户，再按是否托管决定 OIDC 换令牌或直进
   const enterJoinedTenant = async tenant => {
@@ -115,9 +128,11 @@ const JoinInvitation = createWithRemoteLoader({
                 })
               );
               if (resData.code !== 0) {
+                invalidateJoinInvite(invite);
                 navigate(`${baseUrl}/login-tenant`);
                 return;
               }
+              clearJoinInvite();
               // 加入成功立刻写入默认租户，进入系统时不会落回旧租户
               const joinedId = resData.data?.tenantId || resData.data?.tenant?.id || tenant?.id;
               if (joinedId) {

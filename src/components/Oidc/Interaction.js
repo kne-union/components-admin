@@ -19,6 +19,7 @@ import FactorStep, { StepFooter, StepLeading, MfaTenantHeader, TenantAvatar } fr
 import AUTH_ACTION_CODES from './authActionCodes';
 import withLocale from './withLocale';
 import { withPublicUrl } from '../../utils/publicUrl';
+import { resolveJoinLoginReturnTo } from '../Account/joinInvite';
 import style from './style.module.scss';
 
 const defaultLeftInner = <LoginIllustration type="workforce" />;
@@ -44,13 +45,14 @@ const isInteractionSessionLost = resData => {
 };
 
 const resumeLogin = oidc => {
+  const returnTo = resolveJoinLoginReturnTo('/') || '/';
   if (oidc?.restartLogin) {
-    return oidc.restartLogin({ returnTo: '/' });
+    return oidc.restartLogin({ returnTo });
   }
   if (oidc?.login) {
-    return oidc.login({ returnTo: '/', prompt: 'login' });
+    return oidc.login({ returnTo, prompt: 'login' });
   }
-  window.location.assign(withPublicUrl('/'));
+  window.location.assign(withPublicUrl(returnTo === '/' ? '/' : returnTo));
 };
 
 /** details 失败或缺少 uid：自动 restartLogin，按钮仅作跳转失败时的兜底 */

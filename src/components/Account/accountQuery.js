@@ -1,3 +1,5 @@
+import { mergeJoinInviteQuery, persistJoinInviteFromLocation } from './joinInvite';
+
 const LOCALE_STORAGE_KEY = 'X-User-Locale';
 const ACCOUNT_LANGUAGES = ['zh-CN', 'en-US'];
 
@@ -32,6 +34,7 @@ export const resolveAccountLanguage = searchParams => {
 };
 
 export const pickAccountQuery = searchParams => {
+  persistJoinInviteFromLocation();
   const query = {};
   ['referer', 'scene', 'invite'].forEach(key => {
     const value = searchParams?.get?.(key);
@@ -43,7 +46,7 @@ export const pickAccountQuery = searchParams => {
   if (language) {
     query.language = language;
   }
-  return query;
+  return mergeJoinInviteQuery(query);
 };
 
 export const assignAccountLink = (url, searchParams) => appendAccountQuery(url, pickAccountQuery(searchParams));

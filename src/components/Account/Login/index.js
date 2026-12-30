@@ -6,13 +6,15 @@ import commonStyle from '../style.module.scss';
 import { useIntl } from '@kne/react-intl';
 import withLocale from '../withLocale';
 import { withPublicUrl } from '../../../utils/publicUrl';
+import { appendJoinInviteQuery } from '../joinInvite';
 
 /** OIDC 交互页内 SPA 跳到 /account/* 会卸载 Interaction 并触发重新授权；注册/找回须整页打开 */
 const goPublicAccountPage = url => {
   if (!url) {
     return;
   }
-  const target = /^https?:\/\//i.test(url) ? url : withPublicUrl(url);
+  const withInvite = appendJoinInviteQuery(url);
+  const target = /^https?:\/\//i.test(withInvite) ? withInvite : withPublicUrl(withInvite);
   window.location.assign(target);
 };
 
