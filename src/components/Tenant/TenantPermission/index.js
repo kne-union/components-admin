@@ -168,6 +168,7 @@ const TenantPermissionEditor = ({ ajax, apis, permissions, codes, disabled, relo
   const { message } = App.useApp();
   const [value, setValue] = useState(codes);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const dirty = !isSameCodes(value, codes);
   const showFooter = !disabled && dirty;
   const editorRef = useRef(null);
@@ -259,6 +260,10 @@ const TenantPermissionEditor = ({ ajax, apis, permissions, codes, disabled, relo
               type="primary"
               loading={saving}
               onClick={async () => {
+                if (savingRef.current) {
+                  return;
+                }
+                savingRef.current = true;
                 setSaving(true);
                 try {
                   const { data: resData } = await ajax(merge({}, apis.save, { data: { permissions: [...new Set(value)] } }));
@@ -268,6 +273,7 @@ const TenantPermissionEditor = ({ ajax, apis, permissions, codes, disabled, relo
                   message.success(formatMessage({ id: 'SaveSuccess' }));
                   reload();
                 } finally {
+                  savingRef.current = false;
                   setSaving(false);
                 }
               }}

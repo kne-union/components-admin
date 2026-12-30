@@ -10,6 +10,7 @@ import ResultPanel from './ResultPanel';
 import withOidcClient from './withOidcClient';
 import withLocale from './withLocale';
 import { stripPublicUrl } from '../../utils/publicUrl';
+import { persistJoinInviteFromLocation, resolveJoinLoginReturnTo } from '../Account/joinInvite';
 import style from './style.module.scss';
 
 const defaultLeftInner = <LoginIllustration type="workforce" />;
@@ -37,12 +38,14 @@ const Callback = withOidcClient(
             onSuccess(result);
             return;
           }
-          navigate(stripPublicUrl(result.returnTo), { replace: true });
+          persistJoinInviteFromLocation();
+          navigate(stripPublicUrl(resolveJoinLoginReturnTo(result.returnTo) || result.returnTo || '/'), { replace: true });
         })
         .catch(e => {
           // 登录成功后刷新回调页：临时状态已用掉，但令牌仍有效
           if (e.error === 'login_state_expired' && client.isAuthenticated()) {
-            navigate('/', { replace: true });
+            persistJoinInviteFromLocation();
+            navigate(stripPublicUrl(resolveJoinLoginReturnTo('/') || '/'), { replace: true });
             return;
           }
           console.error(e);
@@ -69,7 +72,10 @@ const Callback = withOidcClient(
               title={formatMessage({ id: messageIds[0] })}
               description={formatMessage({ id: messageIds[1] })}
               actionText={formatMessage({ id: 'OidcRetryLogin' })}
-              onAction={() => (client.restartLogin ? client.restartLogin({ returnTo: '/' }) : client.login({ returnTo: '/', prompt: 'login' }))}
+              onAction={() => {
+                const returnTo = resolveJoinLoginReturnTo('/') || '/';
+                return client.restartLogin ? client.restartLogin({ returnTo }) : client.login({ returnTo, prompt: 'login' });
+              }}
             />
           ) : (
             <div className={style['callback-loading']}>

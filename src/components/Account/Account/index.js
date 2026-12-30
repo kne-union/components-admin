@@ -15,6 +15,7 @@ import { createWithRemoteLoader } from '@kne/remote-loader';
 import { useIntl } from '@kne/react-intl';
 import withLocale from '../withLocale';
 import { appendAccountQuery, pickAccountQuery, resolveAccountLanguage, writeStoredLanguage } from '../accountQuery';
+import { persistJoinInviteFromLocation } from '../joinInvite';
 
 const defaultLeftInner = <LoginIllustration type="workforce" />;
 
@@ -50,6 +51,7 @@ const AccountLocaleSync = createWithRemoteLoader({
 const AccountInner = ({ className, ...p }) => {
   const { formatMessage } = useIntl();
   const [searchParams] = useSearchParams();
+  persistJoinInviteFromLocation();
   const accountQuery = pickAccountQuery(searchParams);
   const { baseUrl, ...props } = merge(
     {},
@@ -100,7 +102,7 @@ const AccountInner = ({ className, ...p }) => {
             <div className={className}>
               <Routes>
                 <Route element={<Layout />}>
-                  <Route index element={<Navigate to={props.loginUrl} />} />
+                  <Route index element={<Navigate to={loginUrl} replace />} />
                   <Route path={props.loginPath} element={<Login />} />
                   <Route path={props.registerPath} element={passwordPage(<Register />)} />
                   <Route path={props.forgetPath} element={passwordPage(<Forget />)} />

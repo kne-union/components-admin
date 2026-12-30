@@ -4,13 +4,15 @@ import { useSearchParams } from 'react-router-dom';
 import { useIntl } from '@kne/react-intl';
 import withLocale from '../withLocale';
 import { stripPublicUrl, withPublicUrl } from '../../../utils/publicUrl';
+import { persistJoinInviteFromLocation, readJoinInviteReturnTo } from '../joinInvite';
 import style from './style.module.scss';
 
 // 登录页 ?referer= 转为 IdP 回调后要回到的地址（client.login 的 returnTo 需带 publicUrl 前缀）
 const useReturnTo = targetUrl => {
   const [searchParams] = useSearchParams();
   const fallback = targetUrl || '/';
-  const referer = searchParams.get('referer');
+  persistJoinInviteFromLocation();
+  const referer = searchParams.get('referer') || readJoinInviteReturnTo();
   if (!referer) {
     return withPublicUrl(fallback);
   }
