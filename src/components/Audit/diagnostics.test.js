@@ -3,8 +3,8 @@ import getApis from '../Apis/getApis';
 import auditMock, { auditCenterMock } from '../../mockPreset/audit';
 import { FEATURES, loadFeatures, loadMenuProbe, loadProbe, readCachedCenter, readCachedFeatures, readFeatures } from './center';
 import { CAPACITY, RETENTION, SWITCHES, getCapabilities, getCapacity, getConfigPatch, getSwitches, toFormData } from './config';
-import { RECORD_RANGES, buildFilterList, fromFilterValue, toFilterValue } from './filters';
-import { getApiDrillQuery } from './components/statsData';
+import { RECORD_RANGES, buildFilterList, fromFilterValue, needsFilterReplay, toFilterValue } from './filters';
+import { getApiDrillQuery, getPageSpeed, splitFile } from './components/statsData';
 import { ENUMS, KINDS, getKindOptions, getLinkPath, getLogText, getOptions, getTracePath, isAbnormal } from './schema';
 import {
   API_FIELDS,
@@ -70,8 +70,8 @@ describe('功能探测', () => {
   it('缺失或失败时视为不支持', async () => {
     expect(readFeatures({})).toEqual([]);
     expect(readFeatures({ features: ['alerts', 'unknown', 'logs'] })).toEqual(['logs', 'alerts']);
-    expect(await loadProbe(reply({ center: false, features: ['logs'] }), api('/a'))).toEqual({ center: null, features: ['logs'] });
-    expect(await loadProbe(() => Promise.reject(new Error('404')), api('/a'))).toEqual({ center: null, features: [] });
+    expect(await loadProbe(reply({ center: false, features: ['logs'] }), api('/a'))).toEqual({ center: null, features: ['logs'], failed: false });
+    expect(await loadProbe(() => Promise.reject(new Error('404')), api('/a'))).toEqual({ center: null, features: [], failed: true });
   });
 
   it('缓存成功结果，失败后可重试', async () => {
@@ -118,6 +118,13 @@ describe('日志', () => {
     const value = toFilterValue({ ...config, query: { level: 'error,fatal' }, fields: ['level'] });
     expect(value[1].value.map(item => item.value)).toEqual(['error', 'fatal']);
     expect(fromFilterValue(value, ['level'], {}, true, config.multi)).toEqual({ level: 'error,fatal', range: '24h' });
+    expect(fromFilterValue(value.filter(item => item.name !== 'range'), ['level'], { range: '24h', level: 'error,fatal' }, true, config.multi)).toEqual({
+      level: 'error,fatal'
+    });
+    expect(fromFilterValue([], ['level'], { range: '7d' }, true, config.multi)).toEqual({});
+    expect(toFilterValue({ ...config, query: {}, fields: ['level'] })[0]).toMatchObject({ name: 'range', value: { value: '24h' } });
+    expect(needsFilterReplay(value.filter(item => item.name !== 'range'), toFilterValue({ ...config, query: { level: 'error,fatal' }, fields: ['level'] }))).toBe(true);
+    expect(needsFilterReplay(value, toFilterValue({ ...config, query: { range: '24h', level: 'error,fatal' }, fields: ['level'] }))).toBe(false);
     const list = buildFilterList({ ...config, Filter: { fields: {} }, fields: ['level'] });
     expect(list[2].props.single).toBe(false);
     expect(getOptions(formatMessage, 'level')).toHaveLength(Object.keys(ENUMS.level).length);
@@ -306,7 +313,7 @@ describe('配置与文案', () => {
     expect(getSwitches({})).not.toContain('logEnabled');
     expect(getSwitches({ logEnabled: false })).toContain('logEnabled');
     expect(getCapacity({})).toEqual(['body', 'light', 'rollup']);
-    expect(getCapacity({ capacityMB: { log: 1 } }, { usage: [{ category: 'sourcemap' }] })).toEqual(CAPACITY);
+    expect(getCapacity({ capacityMB: { log: 1, perf: 1 } }, { usage: [{ category: 'sourcemap' }] })).toEqual(CAPACITY);
     expect(getCapabilities({ replay: false })).toContain('replay');
     expect(getCapabilities({ issues: true, planned: ['replay'] })).toEqual(['body', 'storage', 'issues', 'logs', 'alerts', 'sourcemap']);
     const config = { logEnabled: true, retentionDays: { log: 7 } };
@@ -374,6 +381,9 @@ describe('配置与文案', () => {
     expect(log.context.loader({ params: { id: entry.id, size: 5 } }).before).toHaveLength(5);
     expect(apiStats.loader({ params: { ...range, direction: 'outbound' } }).routes.length).toBeGreaterThan(0);
     expect(overview.loader({ params: range }).activeAlertCount).toBe(alert.list.loader({ params: { status: 'firing' } }).pageData.length);
+    expect(overview.loader({ params: range }).frontend.calls).toBeGreaterThan(0);
+    expect(overview.loader({ params: range }).frontend.pages.domReady).toBeGreaterThan(0);
+    expect(overview.loader({ params: range }).frontend.trend).toHaveLength(overview.loader({ params: range }).trend.length);
   });
 });
 
@@ -381,6 +391,23 @@ it('示例引用的数据存在', () => {
   const { issue, alert } = auditMock.audit;
   expect(issue.detail.loader({ params: { id: 'issue1' } }).latest.payload.frames.length).toBeGreaterThan(0);
   expect(alert.detail.loader({ params: { id: 'alert1-0' } }).status).toBe('firing');
+});
+
+describe('前端性能', () => {
+  it('按用户看到内容的时间给出结论与原因', () => {
+    expect(getPageSpeed({ ttfb: 200, fcp: 900, lcp: 2500 })).toMatchObject({ level: 'good', cause: null });
+    expect(getPageSpeed({ ttfb: 200, fcp: 900, lcp: 3100 })).toMatchObject({ level: 'fair', cause: 'files' });
+    expect(getPageSpeed({ ttfb: 2000, fcp: 3500, lcp: null })).toMatchObject({ level: 'poor', cause: 'server' });
+    expect(getPageSpeed({ load: 900, fcp: null })).toEqual({ stages: [{ key: 'load', value: 900, target: undefined, level: null }], level: null, cause: null });
+    expect(getPageSpeed(undefined).stages).toEqual([]);
+  });
+
+  it('拆分文件名与位置', () => {
+    expect(splitFile('https://cdn.example.com/a/b/app.js')).toEqual({ name: 'app.js', place: 'cdn.example.com/a/b/' });
+    expect(splitFile('/index.html')).toEqual({ name: 'index.html', place: '/' });
+    expect(splitFile('GET /*')).toEqual({ name: 'GET /*', place: '' });
+    expect(splitFile('/')).toEqual({ name: '/', place: '' });
+  });
 });
 
 describe('Source Map 批量上传', () => {

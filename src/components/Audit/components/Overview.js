@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Segmented } from 'antd';
-import { AlertFilled, CheckCircleOutlined, DashboardOutlined, ExclamationCircleFilled, RightOutlined } from '@ant-design/icons';
+import { AlertFilled, BugOutlined, CheckCircleOutlined, DashboardOutlined, ExclamationCircleFilled, RightOutlined } from '@ant-design/icons';
 import { defaultColors } from '@kne/react-box';
 import { Legend, Panel, StackBar, formatPercent } from '../../../utils/dashboard/ui';
 import { pickMetricState } from '../../../utils/dashboard/chart';
@@ -10,7 +10,8 @@ import { IssueTags, getIssueTitle } from '../Issues/parts';
 import { getEnum } from '../schema';
 import { formatDuration, formatNumber, formatTime, pickRange, sumDropped, toText } from '../utils';
 import { useAudit, useFeature } from './hooks';
-import { Delta, DrillList, StatMetric, StatsShell, TrendPanel } from './StatsParts';
+import FrontendPerf from './FrontendPerf';
+import { Delta, DrillList, StatMetric, StatsSection, StatsShell, TrendPanel } from './StatsParts';
 import { getAttentions, rate, splitRoute } from './statsData';
 import { EmptyHint, StatusTag, TipLabel } from './ui';
 import style from '../style.module.scss';
@@ -240,7 +241,7 @@ const HealthStrip = ({ health }) => {
   );
 };
 
-const OverviewContent = ({ data, drill }) => {
+const OverviewContent = ({ data, drill, scope }) => {
   const { formatMessage } = useAudit();
   const { go } = useAudit();
   const showAlerts = useFeature('alerts') && (Array.isArray(data.activeAlerts) || data.activeAlertCount != null);
@@ -345,50 +346,53 @@ const OverviewContent = ({ data, drill }) => {
         />
       </div>
       <TrendPanel title={t('RunTrend')} data={data} modes={modes} />
-      {showIssues ? (
-        <div className={style.overviewGrid}>
-          <div className={style.overviewIssues}>
-            <TopIssues list={data.topIssues} drill={drill} />
+      <FrontendPerf data={data.frontend} granularity={data.granularity} scope={scope} />
+      <StatsSection icon={<BugOutlined />} tone={defaultColors.Red} title={t('ProblemAnalysis')} caption={t('ProblemAnalysisHint')}>
+        {showIssues ? (
+          <div className={style.overviewGrid}>
+            <div className={style.overviewIssues}>
+              <TopIssues list={data.topIssues} drill={drill} />
+            </div>
+            <div className={style.overviewRank}>
+              <ApiRank data={data} drill={drill} />
+            </div>
+            <div className={style.overviewFailure}>
+              <Composition
+                titleId="FailureComposition"
+                group="outcome"
+                list={data.outcomes}
+                onView={() => go('/api-calls', { ...drill, outcome: 'failed' })}
+              />
+            </div>
+            <div className={style.overviewError}>
+              <Composition
+                titleId="ErrorComposition"
+                group="errorType"
+                list={data.errorTypes}
+                onView={() => go('/events', { ...drill, type: 'error' })}
+              />
+            </div>
           </div>
-          <div className={style.overviewRank}>
+        ) : (
+          <div className={dashboardStyle.mainGrid}>
             <ApiRank data={data} drill={drill} />
+            <div className={dashboardStyle.sideStack}>
+              <Composition
+                titleId="FailureComposition"
+                group="outcome"
+                list={data.outcomes}
+                onView={() => go('/api-calls', { ...drill, outcome: 'failed' })}
+              />
+              <Composition
+                titleId="ErrorComposition"
+                group="errorType"
+                list={data.errorTypes}
+                onView={() => go('/events', { ...drill, type: 'error' })}
+              />
+            </div>
           </div>
-          <div className={style.overviewFailure}>
-            <Composition
-              titleId="FailureComposition"
-              group="outcome"
-              list={data.outcomes}
-              onView={() => go('/api-calls', { ...drill, outcome: 'failed' })}
-            />
-          </div>
-          <div className={style.overviewError}>
-            <Composition
-              titleId="ErrorComposition"
-              group="errorType"
-              list={data.errorTypes}
-              onView={() => go('/events', { ...drill, type: 'error' })}
-            />
-          </div>
-        </div>
-      ) : (
-        <div className={dashboardStyle.mainGrid}>
-          <ApiRank data={data} drill={drill} />
-          <div className={dashboardStyle.sideStack}>
-            <Composition
-              titleId="FailureComposition"
-              group="outcome"
-              list={data.outcomes}
-              onView={() => go('/api-calls', { ...drill, outcome: 'failed' })}
-            />
-            <Composition
-              titleId="ErrorComposition"
-              group="errorType"
-              list={data.errorTypes}
-              onView={() => go('/events', { ...drill, type: 'error' })}
-            />
-          </div>
-        </div>
-      )}
+        )}
+      </StatsSection>
       <HealthStrip health={data.health} />
     </>
   );
@@ -396,7 +400,7 @@ const OverviewContent = ({ data, drill }) => {
 
 const Overview = () => (
   <StatsShell api={useAudit().apis.overview} icon={<DashboardOutlined />} titleId="OverviewTitle">
-    {(data, drill) => <OverviewContent data={data} drill={drill} />}
+    {(data, drill, scope) => <OverviewContent data={data} drill={drill} scope={scope} />}
   </StatsShell>
 );
 

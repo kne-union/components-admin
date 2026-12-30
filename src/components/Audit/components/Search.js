@@ -161,12 +161,12 @@ const Probe = ({ value, params, query, setQuery }) => {
 };
 
 const RecentRecords = ({ kind, titleId, emptyId }) => {
-  const { apis, app, formatMessage, go } = useAudit();
+  const { apis, app, center, formatMessage, go } = useAudit();
   const [window] = useState(() => {
     const to = Date.now();
     return { from: to - 24 * 3600 * 1000, to };
   });
-  const request = useRequest(apis[KINDS[kind].api]?.list, { ...PREVIEW, ...ABNORMAL[kind], ...window, ...(app ? { app } : {}) });
+  const request = useRequest(apis[KINDS[kind].api]?.list, center && !app ? null : { ...PREVIEW, ...ABNORMAL[kind], ...window, ...(app ? { app } : {}) });
   return (
     <Panel
       title={formatMessage({ id: titleId })}
@@ -254,7 +254,7 @@ const SessionTable = ({ params, hidden }) => {
 
 /** 某个用户、访客或业务单据的全部线索 */
 const Identity = ({ field, value, query, params, version, setQuery }) => {
-  const { formatMessage, StateBar, app } = useAudit();
+  const { formatMessage, StateBar, app, center } = useAudit();
   const tabs = ['session', ...Object.keys(KINDS).filter(kind => KINDS[kind].filters.includes(field))];
   const tab = tabs.includes(query.tab) ? query.tab : tabs[0];
   const abnormal = query.abnormal === '1' && tab !== 'session';

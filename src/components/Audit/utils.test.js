@@ -74,7 +74,7 @@ describe('Audit 配置', () => {
   });
 
   it('只提交变化项，采样率 0 与清空列表有效', () => {
-    const form = { ...toFormData(config), apiSampleRate: 0, excludeRoutes: '', redactKeys: 'a\n b ', retentionDays_body: 5 };
+    const form = { ...toFormData(config), apiSampleRate: 0, excludeRoutes: [], redactKeys: [{ value: 'a' }, { value: ' b ' }], retentionDays_body: 5 };
     expect(getConfigPatch(config, form)).toEqual({
       apiSampleRate: 0,
       excludeRoutes: [],

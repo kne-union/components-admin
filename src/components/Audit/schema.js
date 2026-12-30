@@ -18,9 +18,9 @@ export const ENUMS = {
   kind: { event: 'processing', api_call: 'warning', action: 'success' },
   healthStatus: { ready: 'success', starting: 'processing', degraded: 'error' },
   mode: { dedicated: 'default', shared: 'default', remote: 'default' },
-  category: { body: 'default', log: 'default', light: 'default', rollup: 'default', sourcemap: 'default' },
+  category: { body: 'default', log: 'default', light: 'default', perf: 'default', rollup: 'default', sourcemap: 'default' },
   segmentKind: { event: 'default', api_call: 'default', api_body: 'default', log: 'default' },
-  segmentCategory: { n: 'default', k: 'default', e: 'default' },
+  segmentCategory: { n: 'default', k: 'default', e: 'default', p: 'default' },
   // 以下几个分组与记录字段不同名，避免改变既有列表的可选项
   logLevel: { fatal: 'error', error: 'error', warn: 'warning', info: 'processing', debug: 'default', trace: 'default' },
   logMatch: { word: 'default', substring: 'default' },

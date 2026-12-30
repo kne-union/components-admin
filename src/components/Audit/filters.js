@@ -123,6 +123,12 @@ export const fromFilterValue = (value, fields, prev = {}, showPreset = true, mul
   return toCompact(result);
 };
 
+/** 用户删掉的条件若查询仍会带上默认值，已选标签要按实际条件重新展示 */
+export const needsFilterReplay = (requested, applied) => {
+  const kept = new Set((requested || []).map(item => item && item.name).filter(Boolean));
+  return (applied || []).some(item => item && item.name && !kept.has(item.name));
+};
+
 /**
  * 游标接口适配 TablePage 的页码分页：接口不返回总数，按已知游标推算到「下一页」为止。
  * 相对时间在第一页换算并固定，翻页期间沿用同一时间窗。

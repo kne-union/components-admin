@@ -2,7 +2,7 @@ import isEqual from 'lodash/isEqual';
 import { isBlank } from './utils';
 
 export const SWITCHES = ['enabled', 'bodyEnabled', 'clientEnabled', 'logEnabled'];
-export const RATES = ['apiSampleRate', 'clientSampleRate'];
+export const RATES = ['apiSampleRate', 'clientSampleRate', 'perfSampleRate'];
 export const LISTS = ['excludeRoutes', 'countOnlyRoutes', 'ignoredRoutes', 'redactKeys'];
 export const RETENTION = [
   'body',
@@ -12,6 +12,7 @@ export const RETENTION = [
   'apiCall',
   'apiCallKept',
   'event',
+  'perfEvent',
   'action',
   'session',
   'issue',
@@ -21,10 +22,11 @@ export const RETENTION = [
   'minute'
 ];
 const BASE_CAPACITY = ['body', 'light', 'rollup'];
-export const CAPACITY = [...BASE_CAPACITY, 'log', 'sourcemap'];
+export const CAPACITY = [...BASE_CAPACITY, 'perf', 'log', 'sourcemap'];
 const CAPABILITIES = ['body', 'storage', 'issues', 'logs', 'alerts', 'sourcemap', 'replay'];
 // 后加入的配置项仅在后端返回时展示
-const OPTIONAL = ['logEnabled', 'issues'];
+// 后加入的配置项仅在后端返回时展示
+const OPTIONAL = ['logEnabled', 'issues', 'perfSampleRate', 'perfEvent'];
 
 const GROUPS = { retentionDays: RETENTION, capacityMB: CAPACITY };
 
@@ -43,19 +45,20 @@ export const getCapabilities = (capabilities = {}) => {
 
 export const groupField = (group, key) => `${group}_${key}`;
 
-const splitList = value =>
-  String(value || '')
-    .split(/\s+/)
+const readList = value =>
+  (Array.isArray(value) ? value : String(value || '').split(/\s+/))
+    .map(item => (item && typeof item === 'object' ? item.value : item))
+    .map(item => String(item ?? '').trim())
     .filter(Boolean);
 
 const toNumber = value => (isBlank(value) ? undefined : Number(value));
 
-/** 表单使用平铺字段；列表按换行编辑，避免拆坏路由里的字符 */
+/** 表单使用平铺字段；列表按表单项编辑 */
 export const toFormData = (config = {}) => {
   const data = { slowThresholdMs: config.slowThresholdMs };
   SWITCHES.forEach(key => (data[key] = !!config[key]));
   RATES.forEach(key => (data[key] = config[key]));
-  LISTS.forEach(key => (data[key] = (config[key] || []).join('\n')));
+  LISTS.forEach(key => (data[key] = (config[key] || []).map(value => ({ value }))));
   Object.keys(GROUPS).forEach(group => GROUPS[group].forEach(key => (data[groupField(group, key)] = config[group]?.[key])));
   return data;
 };
@@ -68,7 +71,9 @@ export const getConfigPatch = (config = {}, form = {}) => {
   };
   SWITCHES.forEach(key => put(key, !!form[key], !!config[key]));
   [...RATES, 'slowThresholdMs'].forEach(key => put(key, toNumber(form[key])));
-  LISTS.forEach(key => put(key, splitList(form[key]), config[key] || []));
+  LISTS.forEach(key => {
+    if (key in form) put(key, readList(form[key]), config[key] || []);
+  });
   Object.keys(GROUPS).forEach(group => {
     const prev = config[group] || {};
     GROUPS[group].forEach(key => {
