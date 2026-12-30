@@ -393,6 +393,61 @@ const stats = params => {
         );
       return { errors: visible(rank('errors')), slow: visible(rank('slow')), calls: visible(rank('calls')) };
     })(),
+    frontend: (() => {
+      const calls = Math.round(total.pv * 3);
+      const resources = [
+        'https://cdn.example.com/static/js/main.js',
+        'https://cdn.example.com/static/js/vendor.js',
+        'https://cdn.example.com/static/css/main.css',
+        '/assets/logo.png'
+      ].map((route, i) => {
+        const count = Math.round(calls / (i + 2));
+        return {
+          route,
+          calls: count,
+          errors: i === 3 ? Math.round(count * 0.04) : 0,
+          slow: Math.round(count * 0.03),
+          avgMs: 20 + i * 18,
+          avgBytes: [286720, 911360, 48128, null][i]
+        };
+      });
+      const rankRes = key => resources.filter(item => item[key] > 0).sort((a, b) => b[key] - a[key]);
+      return {
+        calls,
+        errors: resources.reduce((sum, item) => sum + item.errors, 0),
+        slow: resources.reduce((sum, item) => sum + item.slow, 0),
+        avgMs: 36,
+        pages: { samples: Math.max(1, Math.round(total.pv / 2)), ttfb: 320, fp: 1180, fcp: 1240, lcp: 3100, domReady: 1650, load: 3900 },
+        previousPages: { samples: Math.max(1, Math.round(total.pv / 2.2)), ttfb: 300, fp: 1100, fcp: 1160, lcp: 2700, domReady: 1580, load: 3500 },
+        trend: trend.map((row, i) => {
+          const wave = 1 + Math.sin(i / 2) * 0.2;
+          const at = value => (row.pv ? Math.round(value * wave) : null);
+          return {
+            time: row.time,
+            samples: Math.round(row.pv / 2),
+            ttfb: at(320),
+            fp: at(1180),
+            fcp: at(1240),
+            lcp: at(3100),
+            domReady: at(1650),
+            load: at(3900),
+            calls: row.pv * 3,
+            errors: Math.round(row.pv * 0.03),
+            slow: Math.round(row.pv * 0.06)
+          };
+        }),
+        byApp: [
+          { app: 'console', samples: 86, ttfb: 1420, fcp: 2600, lcp: 4600, load: 5200 },
+          { app: 'storefront', samples: 412, ttfb: 180, fcp: 960, lcp: 2100, load: 3100 }
+        ],
+        byPage: [
+          { app: 'console', route: '/reports', samples: 24, ttfb: 1900, fcp: 3200, lcp: 5400, load: 6100 },
+          { app: 'storefront', route: '/products/:id', samples: 168, ttfb: 210, fcp: 1300, lcp: 3200, load: 4100 },
+          { app: 'storefront', route: '/', samples: 244, ttfb: 160, fcp: 720, lcp: 1340, load: 2400 }
+        ],
+        resources: { errors: rankRes('errors'), slow: rankRes('slow'), calls: rankRes('calls'), size: rankRes('avgBytes') }
+      };
+    })(),
     breakdown: {
       deviceType: share(total.sessions, [
         ['desktop', 64],
@@ -444,7 +499,7 @@ const createAudit = ({ events: sourceEvents, apiCalls: sourceCalls, actions, ses
     },
     traffic: {
       loader: ({ params }) => {
-        const { limited, outcomes, errorTypes, apis, ...data } = stats(params);
+        const { limited, outcomes, errorTypes, apis, frontend, ...data } = stats(params);
         return { ...data, breakdownParts: BREAKDOWN_PARTS, uvDetailLimited: limited };
       }
     },

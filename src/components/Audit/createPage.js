@@ -41,7 +41,7 @@ const createPage = ({ backPath, needApp, layout, feature }, Content) => {
       const confirmModal = useConfirmModal();
       const navigate = useNavigate();
       const location = useLocation();
-      const { loading, center, setCenter, features = [] } = useCenter();
+      const { loading, failed, center, setCenter, retry, features = [] } = useCenter();
 
       // 记住来源地址，详情页返回时恢复原来的筛选条件
       const go = (path, query, { replace, back = `${location.pathname}${location.search}` } = {}) =>
@@ -91,6 +91,14 @@ const createPage = ({ backPath, needApp, layout, feature }, Content) => {
       let content = layout === 'table' ? <Content /> : renderPage(<Content />);
       if (loading) content = renderLoading();
       else if (feature && !value.hasFeature(feature)) content = renderPage(<EmptyHint text={formatMessage({ id: 'FeatureDisabled' })} />);
+      else if (needApp && failed)
+        content = renderPage(
+          <EmptyHint text={formatMessage({ id: 'LoadFailed' })}>
+            <Button size="small" onClick={retry}>
+              {formatMessage({ id: 'Retry' })}
+            </Button>
+          </EmptyHint>
+        );
       else if (needApp && center) content = <AppScope fallback={renderLoading()}>{content}</AppScope>;
 
       return <AuditContext.Provider value={value}>{content}</AuditContext.Provider>;

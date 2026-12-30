@@ -144,26 +144,26 @@ const useSaveConfig = ({ config, onSaved }) => {
 
 const useEditor = ({ config, limits, onSaved }) => {
   const { formatMessage, FormInfo } = useAudit();
-  const { useFormModal } = FormInfo;
-  const { InputNumber, TextArea } = FormInfo.fields;
+  const { useFormModal, TableList } = FormInfo;
+  const { Input, InputNumber } = FormInfo.fields;
   const formModal = useFormModal();
   const save = useSaveConfig({ config, onSaved });
   const t = id => formatMessage({ id });
 
-  const open = ({ title, fields, tip }) => {
+  const open = ({ title, fields, tip, size = 'small', data, onSubmit = save, children }) => {
     const all = toFormData(config);
     formModal({
       title,
-      size: 'small',
+      size,
       autoClose: true,
       formProps: {
-        data: Object.fromEntries(fields.map(field => [field.props.name, all[field.props.name]])),
-        onSubmit: save
+        data: data || Object.fromEntries(fields.map(field => [field.props.name, all[field.props.name]])),
+        onSubmit
       },
       children: (
         <div className={style.stack}>
           {tip ? <Alert type="info" showIcon title={tip} /> : null}
-          <FormInfo column={1} list={fields} />
+          {children || <FormInfo column={1} list={fields} />}
         </div>
       )
     });
@@ -201,8 +201,22 @@ const useEditor = ({ config, limits, onSaved }) => {
     editList: key =>
       open({
         title: t(`Cfg_${key}`),
-        tip: limits[key]?.length ? formatMessage({ id: 'FixedListTip' }, { list: limits[key].map(toText).join(', ') }) : undefined,
-        fields: [<TextArea key={key} name={key} label={t(`Cfg_${key}`)} tips={t('ListTip')} autoSize={{ minRows: 6, maxRows: 14 }} />]
+        size: 'default',
+        tip: [t('ListTip'), limits[key]?.length ? formatMessage({ id: 'FixedListTip' }, { list: limits[key].map(toText).join(', ') }) : null]
+          .filter(Boolean)
+          .join(' '),
+        data: { [key]: (config[key] || []).map(value => ({ value })) },
+        // 删光后表单可能不带这个字段，按空列表提交，才能清掉已保存的项
+        onSubmit: values => save({ [key]: Array.isArray(values?.[key]) ? values[key] : [] }),
+        children: (
+          <TableList
+            name={key}
+            title={t(`Cfg_${key}`)}
+            maxLength={200}
+            minLength={0}
+            list={[<Input key="value" name="value" label={t(`Cfg_${key}`)} rule="REQ LEN-1-200" />]}
+          />
+        )
       }),
     editGroup: (group, keys) =>
       open({

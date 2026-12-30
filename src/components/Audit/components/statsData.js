@@ -73,3 +73,32 @@ export const getApiDrillQuery = (drill, direction, route, extra) => ({
   ...(route ? splitRoute(route) : {}),
   ...extra
 });
+
+/** 页面打开的各个阶段；limits 为 [良好上限, 较慢下限]，没有通用标准的阶段不评价 */
+const PAGE_STAGES = [
+  { key: 'ttfb', limits: [800, 1800] },
+  { key: 'fcp', limits: [1800, 3000] },
+  { key: 'domReady' },
+  { key: 'lcp', limits: [2500, 4000] },
+  { key: 'load' }
+];
+const LEVELS = ['good', 'fair', 'poor'];
+
+/** 页面打开速度：以用户能看到内容的两个阶段定结论，服务器响应慢时指明原因 */
+export const getPageSpeed = pages => {
+  const stages = PAGE_STAGES.filter(({ key }) => pages?.[key] != null).map(({ key, limits }) => {
+    const value = Number(pages[key]);
+    return { key, value, target: limits?.[0], level: limits ? LEVELS[value <= limits[0] ? 0 : value <= limits[1] ? 1 : 2] : null };
+  });
+  const seen = stages.filter(({ key }) => key === 'fcp' || key === 'lcp');
+  const level = seen.length ? LEVELS[Math.max(...seen.map(item => LEVELS.indexOf(item.level)))] : null;
+  const server = stages.find(({ key }) => key === 'ttfb');
+  const cause = !level || level === 'good' ? null : server && server.level !== 'good' ? 'server' : 'files';
+  return { stages, level, cause };
+};
+
+/** 资源地址 → 文件名与所在位置；不是文件地址时原样返回 */
+export const splitFile = route => {
+  const match = /^(?:https?:\/\/([^/]+))?(\/(?:.*\/)?)([^/]+)$/.exec(String(route || ''));
+  return match ? { name: match[3], place: `${match[1] || ''}${match[2]}` } : { name: String(route || ''), place: '' };
+};

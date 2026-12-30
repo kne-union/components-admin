@@ -233,6 +233,132 @@ $mono: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   grid-row: 2;
 }
 
+// 看板内的独立分区
+.statsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  margin-top: 24px;
+}
+
+.statsSectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.speed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 24px 40px;
+}
+
+.speedMain {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  p {
+    margin: 0 0 6px;
+    font-size: 14px;
+    line-height: 22px;
+    color: $ink;
+  }
+}
+
+.speedLabel {
+  font-size: 13px;
+  line-height: 20px;
+  color: $text;
+}
+
+.speedValue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+
+  strong {
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 40px;
+    letter-spacing: -0.02em;
+    color: $ink;
+  }
+}
+
+.level {
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.levelGood {
+  background: $good-soft;
+  color: #1f6b45;
+}
+
+.levelFair {
+  background: #fff4e5;
+  color: #9a4d00;
+}
+
+.levelPoor {
+  background: $danger-soft;
+  color: #b42d0a;
+}
+
+.stageList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stageRow {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) 64px 96px;
+  align-items: center;
+  gap: 4px 16px;
+  font-size: 13px;
+  line-height: 20px;
+  color: $ink;
+
+  > b {
+    font-weight: 600;
+    text-align: right;
+  }
+}
+
+.stageNote {
+  color: $text;
+}
+
+.perfPanel > header {
+  flex-wrap: wrap;
+
+  > :first-child {
+    min-width: 200px;
+  }
+}
+
+.perfMeta {
+  @include ellipsis;
+  display: block;
+}
+
+.perfMore {
+  margin-top: 8px;
+}
+
 .tabRow {
   display: flex;
   flex-wrap: wrap;
@@ -1433,6 +1559,19 @@ button.shareRow {
   .capabilities,
   .strip3.strip3 {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .speed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stageRow {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+
+    > :nth-child(2) {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
   }
 
   .waterfallHead,

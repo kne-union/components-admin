@@ -99,6 +99,20 @@ export const StatsShell = ({ api, icon, titleId, keys = STATS_FIELDS, fields = S
   );
 };
 
+/** 看板内的独立分区：带图标标题，与相邻分区拉开距离 */
+export const StatsSection = ({ icon, tone, title, caption, children }) => (
+  <section className={style.statsSection}>
+    <div className={style.statsSectionHead}>
+      <h3 className={dashboardStyle.sectionTitle}>
+        <SectionIcon icon={icon} tone={tone} />
+        {title}
+      </h3>
+      <span className={dashboardStyle.sectionCaption}>{caption}</span>
+    </div>
+    {children}
+  </section>
+);
+
 /** 与上一周期对比；worse 指明数值上升是否为坏事，未指明时只用中性色 */
 export const Delta = ({ value, previous, worse }) => {
   const { formatMessage } = useAudit();

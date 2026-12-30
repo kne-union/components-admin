@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { App } from 'antd';
 import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 import { getRecordCards, getRecordColumns } from '../columns';
-import { RECORD_RANGES, buildFilterList, createCursorLoader, fromFilterValue, toFilterValue } from '../filters';
+import { RECORD_RANGES, buildFilterList, createCursorLoader, fromFilterValue, needsFilterReplay, toFilterValue } from '../filters';
 import { FEATURE_FILTERS, KINDS, getDetailPath, getKindOptions, getLabel, getOptions, getTracePath } from '../schema';
 import { downloadCsv, readQuery, requestApi, toParams, toSearch } from '../utils';
 import { getAppOptions } from './AppScope';
@@ -74,6 +74,7 @@ export const ListPage = ({
 }) => {
   const { formatMessage, app, center, page, PageTable, TablePage, Filter } = useAudit();
   const { query, setQuery } = useQuery(fields, ranges);
+  const [filterEpoch, setFilterEpoch] = useState(0);
 
   const current = normalizeQuery(app ? { ...query, app } : query, ranges);
   const normalize = value => toSearch(readQuery(new URLSearchParams(toSearch(value)), fields));
@@ -82,7 +83,8 @@ export const ListPage = ({
   const parse = value => normalizeQuery(withApp(fromFilterValue(value, fields, current, true, multi)), ranges);
 
   const loader = useCursorLoader(api, params => {
-    const fixed = toParams(normalizeQuery(params, ranges), ranges);
+    // TablePage 首包或刷新可能不带筛选里的 app；中心模式下列表接口要求必须带上
+    const fixed = toParams(normalizeQuery(withApp(params), ranges), ranges);
     onParams && onParams(fixed);
     return fixed;
   });
@@ -97,13 +99,15 @@ export const ListPage = ({
     const next = parse(value);
     markWritten(normalize(next));
     setQuery(next);
+    // 关掉标签后组件会把该项藏起来；查询若仍使用默认时间或必选应用，需要重新挂上才能显示
+    if (needsFilterReplay(value, toFilterValue({ ...config, query: next, fields }))) setFilterEpoch(count => count + 1);
   };
 
   const ListTable = withPage ? PageTable : TablePage;
 
   return (
     <ListTable
-      key={tableKey}
+      key={`${tableKey}-${filterEpoch}`}
       isNext={withPage ? true : undefined}
       ref={tableRef}
       name={name}
@@ -185,9 +189,9 @@ const Records = ({ kind, topArea, normalizeQuery = identity }) => {
 
 /** 嵌入其他页面的记录列表；params 需包含固定的时间窗 */
 export const EmbeddedRecords = ({ kind, params, hidden }) => {
-  const { apis, TablePage } = useAudit();
+  const { apis, app, TablePage } = useAudit();
   const view = useRecordView(kind, hidden);
-  const loader = useCursorLoader(apis[KINDS[kind].api]?.list, () => params);
+  const loader = useCursorLoader(apis[KINDS[kind].api]?.list, () => (app && !params.app ? { ...params, app } : params));
   return <TablePage isNext name={`audit-embed-${kind}`} loader={loader} pagination={CURSOR_PAGINATION} {...view} />;
 };
 

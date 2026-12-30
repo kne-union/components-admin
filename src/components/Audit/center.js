@@ -14,10 +14,11 @@ export const readFeatures = data => (Array.isArray(data?.features) ? FEATURES.fi
 /** 一次请求探测模式与可用功能；只有明确处于中心模式时才返回中心信息 */
 export const loadProbe = async (ajax, api, { silent = true } = {}) => {
   const { ok, data } = await requestApi(ajax, api, silent ? { showError: false } : {});
-  if (!ok) return { center: null, features: [] };
+  if (!ok) return { center: null, features: [], failed: true };
   return {
     center: data?.center === true ? { apps: Array.isArray(data.pageData) ? data.pageData : [], selfApp: data.selfApp || null } : null,
-    features: readFeatures(data)
+    features: readFeatures(data),
+    failed: false
   };
 };
 
