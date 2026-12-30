@@ -2,7 +2,7 @@ const locale = {
   MfaSetting: 'MFA Settings',
   MfaDescription:
     'When enabled, members must complete one of the selected methods to enter this tenant. Authenticator secrets and device credentials belong to the account and are shared across tenants. SMS remains the default.',
-  Status: 'Status',
+  MfaTitle: 'Two-step verification',
   Enabled: 'Enabled',
   Disabled: 'Disabled',
   MfaEnabled: 'Require verification',

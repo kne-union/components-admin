@@ -1,12 +1,13 @@
 import { createWithRemoteLoader } from '@kne/remote-loader';
 import { useState } from 'react';
 import Fetch from '@kne/react-fetch';
-import { Alert, App, Button, Descriptions, Flex, Tag } from 'antd';
-import { FormOutlined } from '@ant-design/icons';
+import { App, Button, Card, Flex, Tag } from 'antd';
+import { FormOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { useIntl } from '@kne/react-intl';
 import withLocale from './withLocale';
 import { createRequest } from '../MailSetting/utils';
 import { MFA_METHODS, splitDuration, toMfaFormData, toMfaPayload } from './utils';
+import style from './style.module.scss';
 
 const METHOD_LABELS = { sms: 'MethodSms', email: 'MethodEmail', totp: 'MethodTotp', webauthn: 'MethodWebauthn' };
 
@@ -76,44 +77,38 @@ const MfaForm = createWithRemoteLoader({
 const MfaView = ({ data, hasEdit, onEdit }) => {
   const { formatMessage } = useIntl();
   return (
-    <Flex vertical gap={12}>
-      <Alert
-        type="info"
-        showIcon
-        message={formatMessage({ id: 'MfaDescription' })}
-        action={
-          hasEdit ? (
-            <Button type="primary" size="small" icon={<FormOutlined />} onClick={onEdit}>
-              {formatMessage({ id: 'Edit' })}
-            </Button>
-          ) : null
-        }
-      />
-      <Descriptions
-        column={1}
-        size="small"
-        bordered
-        items={[
-          {
-            key: 'enabled',
-            label: formatMessage({ id: 'Status' }),
-            children: data?.enabled ? <Tag color="green">{formatMessage({ id: 'Enabled' })}</Tag> : <Tag>{formatMessage({ id: 'Disabled' })}</Tag>
-          },
-          {
-            key: 'methods',
-            label: formatMessage({ id: 'MfaMethods' }),
-            children: (
-              <Flex gap={8} wrap>
-                {(data?.methods || ['sms']).map(item => (
-                  <Tag key={item}>{formatMessage({ id: METHOD_LABELS[item] || 'MethodSms' })}</Tag>
-                ))}
-              </Flex>
-            )
-          },
-          { key: 'maxAge', label: formatMessage({ id: 'MaxAge' }), children: formatMaxAge(formatMessage, data?.maxAge) }
-        ]}
-      />
-    </Flex>
+    // part：system-layout 页面内渲染为玻璃卡片
+    <Card className="part">
+      <div className={style.header}>
+        <span className={data?.enabled ? `${style.icon} ${style.iconEnabled}` : style.icon}>
+          <SafetyCertificateOutlined />
+        </span>
+        <div className={style.main}>
+          <div className={style.title}>
+            {formatMessage({ id: 'MfaTitle' })}
+            {data?.enabled ? <Tag color="green">{formatMessage({ id: 'Enabled' })}</Tag> : <Tag>{formatMessage({ id: 'Disabled' })}</Tag>}
+          </div>
+          <div className={style.description}>{formatMessage({ id: 'MfaDescription' })}</div>
+        </div>
+        {hasEdit ? (
+          <Button type="primary" className={style.edit} icon={<FormOutlined />} onClick={onEdit}>
+            {formatMessage({ id: 'Edit' })}
+          </Button>
+        ) : null}
+      </div>
+      <dl className={style.fields}>
+        <dt>{formatMessage({ id: 'MfaMethods' })}</dt>
+        <dd>
+          <Flex gap={8} wrap>
+            {(data?.methods || ['sms']).map(item => (
+              <Tag key={item}>{formatMessage({ id: METHOD_LABELS[item] || 'MethodSms' })}</Tag>
+            ))}
+          </Flex>
+        </dd>
+        <dt>{formatMessage({ id: 'MaxAge' })}</dt>
+        <dd>{formatMaxAge(formatMessage, data?.maxAge)}</dd>
+      </dl>
+    </Card>
   );
 };
 

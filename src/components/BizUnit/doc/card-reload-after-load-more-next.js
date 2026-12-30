@@ -87,7 +87,7 @@ const CardReloadAfterLoadMoreExample = createWithRemoteLoader({
   const scrollRef = React.useRef(null);
 
   const getColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'title', title: '题目', width: 240, renderType: 'main' },
     { name: 'language', title: '语言', width: 100 },
     { name: 'createdAt', title: '创建时间', width: 180, format: 'datetime' }

@@ -23,6 +23,7 @@ const getDeadLetterColumns = ({ formatMessage }) => {
     {
       name: 'originalId',
       title: formatMessage({ id: 'OriginalMessageId' }),
+      renderType: 'id',
       ellipsis: true,
       copyable: true
     },

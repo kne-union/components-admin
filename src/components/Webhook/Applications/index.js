@@ -45,7 +45,13 @@ const Applications = createWithRemoteLoader({
             renderType: 'main',
             onClick: ({ colItem }) => toPage('endpoints', colItem)
           },
-          { name: 'uid', width: COLUMN_WIDTH.id, title: formatMessage({ id: 'ExternalId' }), getValueOf: item => <CopyText value={item.uid} /> },
+          {
+            name: 'uid',
+            width: COLUMN_WIDTH.id,
+            title: formatMessage({ id: 'ExternalId' }),
+            renderType: 'id',
+            getValueOf: item => <CopyText value={item.uid} />
+          },
           { name: 'description', width: COLUMN_WIDTH.description, title: formatMessage({ id: 'Description' }), renderType: 'description' },
           {
             name: 'throttleRate',

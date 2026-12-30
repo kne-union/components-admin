@@ -27,6 +27,21 @@
   padding: 0 16px;
 }
 
+.info-action {
+  cursor: pointer;
+  border-radius: var(--radius-default, 2px);
+
+  &:hover,
+  &:focus-visible {
+    background: #f8f8f8;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
 .tenant {
   background: var(--primary-color-1);
   border: 1px solid var(--primary-color-2);

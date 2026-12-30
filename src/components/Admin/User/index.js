@@ -13,12 +13,7 @@ import md5 from 'md5';
 import get from 'lodash/get';
 
 const UserInner = createWithRemoteLoader({
-  modules: [
-    'components-core:Layout@TablePage',
-    'components-core:Filter',
-    'components-core:FormInfo@useFormModal',
-    'components-core:Global@usePreset'
-  ]
+  modules: ['components-core:Layout@TablePage', 'components-core:Filter', 'components-core:FormInfo@useFormModal', 'components-core:Global@usePreset']
 })(({ remoteModules, pageProps: propsPageProps, showLength, optionsColumn }) => {
   const [TablePage, Filter, useFormModal, usePreset] = remoteModules;
   const { formatMessage } = useIntl();
@@ -228,9 +223,7 @@ const UserInner = createWithRemoteLoader({
   );
 
   const renderMobile = useCallback(
-    ({ dataSource } = {}) => (
-      <UserMobileList dataSource={dataSource ?? mobileListRef.current} getActions={getActions} showLength={showLength} />
-    ),
+    ({ dataSource } = {}) => <UserMobileList dataSource={dataSource ?? mobileListRef.current} getActions={getActions} showLength={showLength} />,
     [getActions, showLength]
   );
 
@@ -256,6 +249,10 @@ const UserInner = createWithRemoteLoader({
           filter: (getFv || getFilterValue)(filterValue || [])
         }),
         list: [
+          {
+            type: InputFilterItem,
+            props: { label: formatMessage({ id: 'FilterId' }), name: 'id' }
+          },
           {
             type: InputFilterItem,
             props: { label: formatMessage({ id: 'FilterEmail' }), name: 'email' }

@@ -103,7 +103,7 @@ const getRecordColumns = ({ formatMessage, onSuccess, onDetail }) => [
     title: formatMessage({ id: 'Type' }),
     getValueOf: item => renderEnumTag({ formatMessage, value: item.type, moduleName: 'messageManagerType' })
   },
-  { name: 'templateId', title: formatMessage({ id: 'TemplateId' }) },
+  { name: 'templateId', title: formatMessage({ id: 'TemplateId' }), renderType: 'id' },
   { name: 'createdAt', title: formatMessage({ id: 'CreatedAt' }), format: 'datetime' },
   {
     name: 'options',

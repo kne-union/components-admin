@@ -2,7 +2,7 @@
 
 ### 概述
 
-用户工具组件，显示用户头像和名称，点击展开下拉菜单，包含用户信息、自定义操作列表和退出登录功能。适用于系统顶部导航栏的用户区域。同时提供 RightOptions 组合组件，包含语言切换和用户工具。
+用户工具组件，显示用户头像和名称，点击展开下拉菜单，包含用户信息、自定义操作列表和退出登录功能。点击用户信息卡片或个人资料可修改当前用户的昵称和头像。适用于系统顶部导航栏的用户区域。同时提供 RightOptions 组合组件，包含语言切换和用户工具。
 
 
 ### 示例
@@ -23,10 +23,6 @@ const BaseExample = createWithRemoteLoader({
 })(({ remoteModules }) => {
   const [PureGlobal] = remoteModules;
 
-  const handleEditProfile = () => {
-    console.log('编辑个人资料');
-  };
-
   const handleChangePassword = () => {
     console.log('修改密码');
   };
@@ -38,10 +34,7 @@ const BaseExample = createWithRemoteLoader({
           avatar="https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan"
           name="张三"
           email="zhangsan@example.com"
-          list={[
-            { iconType: 'icon-gerenziliao', label: '个人资料', onClick: handleEditProfile },
-            { iconType: 'icon-xiugaimima', label: '修改密码', onClick: handleChangePassword }
-          ]}
+          list={[{ iconType: 'icon-xiugaimima', label: '修改密码', onClick: handleChangePassword }]}
         />
       </div>
     </PureGlobal>
@@ -154,6 +147,7 @@ render(<MinimalExample />);
 |name|用户名称，不传或为空时显示"未命名"|string|-|
 |email|用户邮箱|string|-|
 |list|操作列表，每项包含 iconType、label、onClick|Array<{iconType: string, label: string, onClick: function}>|-|
+|showProfile|是否在用户信息卡片和个人资料入口中提供修改昵称、头像|boolean|true|
 |children|自定义子元素，显示在下拉菜单的用户信息和操作列表之间|ReactNode|-|
 |storeKeys|退出登录时清除的存储 key|object|{ token: 'X-User-Token' }|
 |domain|退出登录时跳转的域名|string|-|

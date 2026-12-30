@@ -58,6 +58,7 @@ const locale = {
   SetStatusSuccess: '设置成功',
 
   // Filter labels
+  FilterId: 'ID',
   FilterEmail: '邮箱',
   FilterPhone: '手机',
   FilterStatus: '状态',

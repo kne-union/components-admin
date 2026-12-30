@@ -450,8 +450,36 @@
   overflow-wrap: anywhere;
 }
 
+.setting-card-value-action {
+  min-width: 0;
+}
+
 .setting-card-footer {
   margin-top: 12px;
+}
+
+.setting-link-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.setting-channel-lock {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  border: 1px solid var(--font-color-grey-3, #f0f0f0);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.setting-channel-lock .setting-source-item {
+  width: fit-content;
+  max-width: 100%;
+  background: var(--bg-color-grey-1, #f7f8fa);
+  border-color: transparent;
 }
 
 .setting-source-list {
@@ -597,7 +625,7 @@
 .split-tree-body {
   flex: 1;
   max-height: 640px;
-  padding: 0 8px 12px;
+  padding: 4px 12px 12px;
   overflow-y: auto;
 }
 
@@ -1143,6 +1171,7 @@
   .import-preview-nested-table {
     overflow-x: auto;
   }
+
 }
 
 .form-context {

@@ -111,12 +111,7 @@ const renderEmployeeCard = ({ dataSource = [] }) => (
 );
 
 const SystemLayoutNextExample = createWithRemoteLoader({
-  modules: [
-    'components-core:Global@PureGlobal',
-    'components-core:FormInfo',
-    'components-core:Filter',
-    'components-core:TablePage@Table'
-  ]
+  modules: ['components-core:Global@PureGlobal', 'components-core:FormInfo', 'components-core:Filter', 'components-core:TablePage@Table']
 })(({ remoteModules }) => {
   const [PureGlobal, FormInfo, Filter, Table] = remoteModules;
   const { Input, TextArea, SuperSelect } = FormInfo.fields;
@@ -145,7 +140,7 @@ const SystemLayoutNextExample = createWithRemoteLoader({
   };
 
   const getEmployeeColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'name', title: '姓名', width: 120, renderType: 'main' },
     { name: 'employeeNo', title: '工号', width: 120 },
     { name: 'department', title: '部门', width: 140 },
@@ -201,10 +196,7 @@ const SystemLayoutNextExample = createWithRemoteLoader({
   const getPositionFormInner = () => (
     <FormInfo
       column={1}
-      list={[
-        <Input name="name" label="岗位名称" rule="REQ LEN-2-100" />,
-        <TextArea name="description" label="岗位描述" rule="LEN-0-500" />
-      ]}
+      list={[<Input name="name" label="岗位名称" rule="REQ LEN-2-100" />, <TextArea name="description" label="岗位描述" rule="LEN-0-500" />]}
     />
   );
 

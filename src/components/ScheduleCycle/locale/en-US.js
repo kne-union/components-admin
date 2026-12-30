@@ -1,0 +1,31 @@
+const locale = {
+  ScheduleCycleLabel: 'Schedule',
+  ScheduleCyclePrefix: 'Every',
+  ScheduleCycleSuffix: '',
+  ScheduleCycleDateHint: 'The date is counted from the day of the last run',
+  ScheduleCycleEvery: 'Every',
+  ScheduleCycleUnit: 'Cycle',
+  ScheduleCycleUnitHour: 'hour(s)',
+  ScheduleCycleUnitDay: 'day(s)',
+  ScheduleCycleUnitWeek: 'week(s)',
+  ScheduleCycleUnitMonth: 'month(s)',
+  ScheduleCycleUnitYear: 'year(s)',
+  ScheduleCycleWeekday: 'Weekday',
+  ScheduleCycleWeekday1: 'Monday',
+  ScheduleCycleWeekday2: 'Tuesday',
+  ScheduleCycleWeekday3: 'Wednesday',
+  ScheduleCycleWeekday4: 'Thursday',
+  ScheduleCycleWeekday5: 'Friday',
+  ScheduleCycleWeekday6: 'Saturday',
+  ScheduleCycleWeekday7: 'Sunday',
+  ScheduleCycleTime: 'Run at',
+  ScheduleCycleRepeatHour: '{count, plural, =1 {Every hour} other {Every # hours}}',
+  ScheduleCycleRepeatDay: '{count, plural, =1 {Every day} other {Every # days}}',
+  ScheduleCycleRepeatWeek: '{count, plural, =1 {Every week} other {Every # weeks}}',
+  ScheduleCycleRepeatMonth: '{count, plural, =1 {Every month} other {Every # months}}',
+  ScheduleCycleRepeatYear: '{count, plural, =1 {Every year} other {Every # years}}',
+  ScheduleCycleRuleAt: '{rule} {time}',
+  ScheduleCycleWeekAt: '{rule} {weekday} {time}'
+};
+
+export default locale;

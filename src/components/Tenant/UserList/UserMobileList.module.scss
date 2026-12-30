@@ -6,6 +6,9 @@
   max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
+  box-sizing: border-box;
+  padding: 2px 8px;
+  line-height: 20px;
 }
 
 .actions {

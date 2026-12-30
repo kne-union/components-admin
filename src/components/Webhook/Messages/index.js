@@ -84,7 +84,13 @@ const MessageList = createWithRemoteLoader({
           renderType: 'main',
           onClick: ({ colItem }) => toDetail(colItem)
         },
-        { name: 'eventId', width: COLUMN_WIDTH.id, title: formatMessage({ id: 'EventId' }), getValueOf: item => <CopyText value={item.eventId} /> },
+        {
+          name: 'eventId',
+          width: COLUMN_WIDTH.id,
+          title: formatMessage({ id: 'EventId' }),
+          renderType: 'id',
+          getValueOf: item => <CopyText value={item.eventId} />
+        },
         {
           name: 'applicationId',
           width: COLUMN_WIDTH.application,

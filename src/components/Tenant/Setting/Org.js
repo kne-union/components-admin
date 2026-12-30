@@ -58,6 +58,7 @@ const OrgInner = createWithRemoteLoader({
                         linkSettingProps={syncSupported && !managed ? {
                           tenantId: global.tenant?.id,
                           envArgs: global.tenant?.tenantSetting?.args || [],
+                          lockLinkedChannel: true,
                           onLinkChange: () => {
                             reloadLinkConfig();
                             reload();
@@ -65,6 +66,8 @@ const OrgInner = createWithRemoteLoader({
                         } : null}
                         thirdLoginSettingProps={!managed ? {
                           envArgs: global.tenant?.tenantSetting?.args || [],
+                          allowAdd: false,
+                          showTargetKey: false,
                           onChange: () => {
                             reloadLinkConfig();
                           }

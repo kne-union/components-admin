@@ -58,6 +58,7 @@ const locale = {
   SetStatusSuccess: 'Set status successfully',
 
   // Filter labels
+  FilterId: 'ID',
   FilterEmail: 'Email',
   FilterPhone: 'Phone',
   FilterStatus: 'Status',

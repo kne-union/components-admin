@@ -36,7 +36,7 @@ const dataScopeTypeLabels = {
  * 受控 value：[{ moduleCode, access: 'read' | 'write' }]。可直接点击「只读/读写」以选中该模块。
  */
 const SharedGroupModulesField = withLocale(({ permissions, value = [], onChange, disabled, layout = 'card' }) => {
-  const { formatMessage } = useIntl();
+  const { formatMessage, messages } = useIntl();
   const options = useMemo(() => collectDataScopeModules(permissions || { modules: [] }), [permissions]);
 
   const byCode = useMemo(() => {
@@ -118,14 +118,14 @@ const SharedGroupModulesField = withLocale(({ permissions, value = [], onChange,
         rows.push({
           type: 'section',
           key: `s-${sectionKey}`,
-          label: formatPermissionLabel(sectionKey, sectionFallback, formatMessage)
+          label: formatPermissionLabel(sectionKey, sectionFallback, formatMessage, messages)
         });
         lastSectionKey = sectionKey;
       }
       rows.push({ type: 'item', key: item.moduleCode, item });
     }
     return rows;
-  }, [options, formatMessage]);
+  }, [options, formatMessage, messages]);
 
   const body = (
     <>
@@ -153,7 +153,7 @@ const SharedGroupModulesField = withLocale(({ permissions, value = [], onChange,
                 <div className={styles.rowMain}>
                   <Checkbox checked={checked} disabled={disabled} onChange={e => toggleModule(item, e.target.checked)}>
                     <span className={styles.moduleTitle}>
-                      <strong>{formatPermissionLabel(item.moduleCode, item.name, formatMessage)}</strong>
+                      <strong>{formatPermissionLabel(item.moduleCode, item.name, formatMessage, messages)}</strong>
                       <Tag className={styles.scopeTag} color="processing">
                         {formatMessage({
                           id:
@@ -181,8 +181,8 @@ const SharedGroupModulesField = withLocale(({ permissions, value = [], onChange,
                 {item.namePath.length > 1 && (
                   <div className={styles.rowMeta}>
                     {[
-                      formatPermissionBreadcrumb(item.moduleCode, item.namePath, formatMessage),
-                      formatPermissionLabel(item.moduleCode, item.name, formatMessage)
+                      formatPermissionBreadcrumb(item.moduleCode, item.namePath, formatMessage, messages),
+                      formatPermissionLabel(item.moduleCode, item.name, formatMessage, messages)
                     ]
                       .filter(Boolean)
                       .join(' → ') || item.namePath.join(' / ')}

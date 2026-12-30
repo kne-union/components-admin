@@ -1,4 +1,4 @@
-import formatRepeatLabel, { formatRepeatRule } from './formatRepeatLabel';
+import formatRepeatLabel, { formatRepeatRule, resolveRepeatDisplay } from './formatRepeatLabel';
 
 /** 周期计划状态：fastify-task listSchedules 的 status */
 export const SCHEDULE_STATUS = {
@@ -16,8 +16,11 @@ export const LAST_RUN_STATUS = {
 /** 「每3小时执行 / 每2天 09:00 执行 / 按计划执行（0 9 * * 1-5）」 */
 export const formatScheduleTitle = (schedule, formatMessage) => {
   if (!schedule) return '-';
-  if (schedule.cron) return formatMessage({ id: 'ScheduleCronTitle' }, { label: formatRepeatLabel(schedule, formatMessage), cron: schedule.cron });
-  return formatMessage({ id: 'ScheduleTitle' }, { rule: formatRepeatRule(schedule, formatMessage) });
+  const display = resolveRepeatDisplay(schedule);
+  if (display.cron && !(Number.isInteger(display.every) && display.every > 0 && display.unit)) {
+    return formatMessage({ id: 'ScheduleCronTitle' }, { label: formatRepeatLabel(display, formatMessage), cron: display.cron });
+  }
+  return formatMessage({ id: 'ScheduleTitle' }, { rule: formatRepeatRule(display, formatMessage) });
 };
 
 /** 周期任务（@kne/fastify-task 当前生效的周期计划）列表列 */

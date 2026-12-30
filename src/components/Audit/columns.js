@@ -13,7 +13,7 @@ export const getColumns = (formatMessage, fields, renders = {}) =>
     if (renders[name]) return { ...column, ...renders[name] };
     if (ENUMS[name])
       return { ...column, renderType: 'status', getValueOf: item => (isBlank(item[name]) ? null : getEnum(formatMessage, name, item[name])) };
-    if (LINKS.includes(name)) return { ...column, getValueOf: item => <IdLink field={name} value={item[name]} app={item.app} /> };
+    if (LINKS.includes(name)) return { ...column, renderType: 'id', getValueOf: item => <IdLink field={name} value={item[name]} app={item.app} /> };
     return { ...column, ellipsis: true, getValueOf: item => formatField(formatMessage, name, item[name]) };
   });
 

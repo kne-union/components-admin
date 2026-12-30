@@ -1,0 +1,31 @@
+const locale = {
+  ScheduleCycleLabel: '执行周期',
+  ScheduleCyclePrefix: '每',
+  ScheduleCycleSuffix: '执行',
+  ScheduleCycleDateHint: '日期从上次执行当天开始顺延',
+  ScheduleCycleEvery: '间隔',
+  ScheduleCycleUnit: '周期',
+  ScheduleCycleUnitHour: '小时',
+  ScheduleCycleUnitDay: '天',
+  ScheduleCycleUnitWeek: '周',
+  ScheduleCycleUnitMonth: '个月',
+  ScheduleCycleUnitYear: '年',
+  ScheduleCycleWeekday: '星期',
+  ScheduleCycleWeekday1: '周一',
+  ScheduleCycleWeekday2: '周二',
+  ScheduleCycleWeekday3: '周三',
+  ScheduleCycleWeekday4: '周四',
+  ScheduleCycleWeekday5: '周五',
+  ScheduleCycleWeekday6: '周六',
+  ScheduleCycleWeekday7: '周日',
+  ScheduleCycleTime: '执行时间',
+  ScheduleCycleRepeatHour: '{count, plural, =1 {每小时} other {每#小时}}',
+  ScheduleCycleRepeatDay: '{count, plural, =1 {每天} other {每#天}}',
+  ScheduleCycleRepeatWeek: '{count, plural, =1 {每周} other {每#周}}',
+  ScheduleCycleRepeatMonth: '{count, plural, =1 {每月} other {每#个月}}',
+  ScheduleCycleRepeatYear: '{count, plural, =1 {每年} other {每#年}}',
+  ScheduleCycleRuleAt: '{rule} {time}',
+  ScheduleCycleWeekAt: '{rule} {weekday} {time}'
+};
+
+export default locale;

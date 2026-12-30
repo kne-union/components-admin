@@ -43,12 +43,7 @@ const modelList = [
  * 上方 Alert 展示最近一次 list 请求参数；type 缺失时为 error
  */
 const MapFilterNoListNextExample = createWithRemoteLoader({
-  modules: [
-    'components-core:Global@PureGlobal',
-    'components-core:FormInfo',
-    'components-core:Layout',
-    'components-core:StateBar'
-  ]
+  modules: ['components-core:Global@PureGlobal', 'components-core:FormInfo', 'components-core:Layout', 'components-core:StateBar']
 })(({ remoteModules }) => {
   const [PureGlobal, FormInfo, Layout, StateBar] = remoteModules;
   const { Input, TextArea } = FormInfo.fields;
@@ -70,7 +65,7 @@ const MapFilterNoListNextExample = createWithRemoteLoader({
   };
 
   const getColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'name', title: '模型名称', width: 180, renderType: 'main' },
     {
       name: 'type',
@@ -90,13 +85,7 @@ const MapFilterNoListNextExample = createWithRemoteLoader({
   ];
 
   const getFormInner = () => (
-    <FormInfo
-      column={1}
-      list={[
-        <Input name="name" label="模型名称" rule="REQ LEN-2-50" />,
-        <TextArea name="description" label="描述" />
-      ]}
-    />
+    <FormInfo column={1} list={[<Input name="name" label="模型名称" rule="REQ LEN-2-50" />, <TextArea name="description" label="描述" />]} />
   );
 
   const readRequestParams = payload => {

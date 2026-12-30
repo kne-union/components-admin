@@ -606,6 +606,7 @@ const OrgInfo = createWithRemoteLoader({
                       apis={apis}
                       tenantId={linkSettingProps.tenantId}
                       envArgs={linkSettingProps.envArgs}
+                      lockLinkedChannel={linkSettingProps.lockLinkedChannel}
                       onSuccess={() => {
                         linkSettingProps.onLinkChange && linkSettingProps.onLinkChange();
                       }}
@@ -628,6 +629,8 @@ const OrgInfo = createWithRemoteLoader({
                     <ThirdLoginSetting
                       apis={apis}
                       envArgs={thirdLoginSettingProps.envArgs}
+                      allowAdd={thirdLoginSettingProps.allowAdd !== false}
+                      showTargetKey={thirdLoginSettingProps.showTargetKey !== false}
                       onSuccess={() => {
                         thirdLoginSettingProps.onChange && thirdLoginSettingProps.onChange();
                       }}

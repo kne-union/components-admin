@@ -11,8 +11,7 @@ const getColumns = ({ formatMessage }) => {
     {
       name: 'clientId',
       title: formatMessage({ id: 'ClientId' }),
-      renderType: 'small',
-      width: 200
+      renderType: 'id'
     },
     {
       name: 'clientType',
@@ -44,7 +43,9 @@ const getColumns = ({ formatMessage }) => {
       renderType: 'tag',
       width: 100,
       getValueOf: item =>
-        item.status === 'open' ? { type: 'success', text: formatMessage({ id: 'StatusOpen' }) } : { type: 'danger', text: formatMessage({ id: 'StatusClosed' }) }
+        item.status === 'open'
+          ? { type: 'success', text: formatMessage({ id: 'StatusOpen' }) }
+          : { type: 'danger', text: formatMessage({ id: 'StatusClosed' }) }
     },
     {
       name: 'createdAt',
