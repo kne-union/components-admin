@@ -90,8 +90,7 @@ const createPage = ({ backPath, needApp, layout, feature }, Content) => {
 
       let content = layout === 'table' ? <Content /> : renderPage(<Content />);
       if (loading) content = renderLoading();
-      else if (feature && !value.hasFeature(feature)) content = renderPage(<EmptyHint text={formatMessage({ id: 'FeatureDisabled' })} />);
-      else if (needApp && failed)
+      else if (failed)
         content = renderPage(
           <EmptyHint text={formatMessage({ id: 'LoadFailed' })}>
             <Button size="small" onClick={retry}>
@@ -99,6 +98,7 @@ const createPage = ({ backPath, needApp, layout, feature }, Content) => {
             </Button>
           </EmptyHint>
         );
+      else if (feature && !value.hasFeature(feature)) content = renderPage(<EmptyHint text={formatMessage({ id: 'FeatureDisabled' })} />);
       else if (needApp && center) content = <AppScope fallback={renderLoading()}>{content}</AppScope>;
 
       return <AuditContext.Provider value={value}>{content}</AuditContext.Provider>;

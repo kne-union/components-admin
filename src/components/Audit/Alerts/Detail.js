@@ -185,10 +185,10 @@ const AlertContent = ({ alert, reload }) => {
 };
 
 const AlertDetail = () => {
-  const { apis, formatMessage } = useAudit();
+  const { apis, formatMessage, center, app } = useAudit();
   const [searchParams] = useSearchParams();
   const id = searchParams.get('id');
-  const request = useRequest(apis.alert?.detail, id ? { id } : null);
+  const request = useRequest(apis.alert?.detail, id && (!center || app) ? Object.assign({ id }, center ? { app } : null) : null);
   if (!id) return <EmptyHint text={formatMessage({ id: 'RecordMissing' })} />;
   return <RequestView request={request}>{alert => <AlertContent key={alert.id} alert={alert} reload={request.reload} />}</RequestView>;
 };

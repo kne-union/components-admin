@@ -52,7 +52,7 @@ describe('Audit 中心模式探测', () => {
   it('仅 center=true 时启用', async () => {
     const ajax = jest.fn(reply({ center: true, pageData: [{ app: 'a' }], selfApp: 'self' }));
     expect(await loadCenter(ajax, api)).toEqual({ apps: [{ app: 'a' }], selfApp: 'self' });
-    expect(ajax).toHaveBeenCalledWith({ ...api, showError: false });
+    expect(ajax).toHaveBeenCalledWith(expect.objectContaining({ ...api, showError: false, timeout: 8000 }));
     expect(await loadCenter(reply({ center: false, pageData: [] }), api)).toBeNull();
     expect(await loadCenter(async () => ({ data: '<html>' }), api)).toBeNull();
     expect(await loadCenter(() => Promise.reject(new Error('404')), api)).toBeNull();

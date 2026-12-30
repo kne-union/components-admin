@@ -70,8 +70,27 @@ describe('功能探测', () => {
   it('缺失或失败时视为不支持', async () => {
     expect(readFeatures({})).toEqual([]);
     expect(readFeatures({ features: ['alerts', 'unknown', 'logs'] })).toEqual(['logs', 'alerts']);
-    expect(await loadProbe(reply({ center: false, features: ['logs'] }), api('/a'))).toEqual({ center: null, features: ['logs'], failed: false });
-    expect(await loadProbe(() => Promise.reject(new Error('404')), api('/a'))).toEqual({ center: null, features: [], failed: true });
+    expect(await loadProbe(reply({ center: false, features: ['logs'] }), api('/a'))).toEqual({ center: null, features: ['logs'], failed: false, timedOut: false });
+    expect(await loadProbe(() => Promise.reject(new Error('404')), api('/a'))).toEqual({ center: null, features: [], failed: true, timedOut: false });
+  });
+
+  it('超时会中止底层请求', async () => {
+    jest.useFakeTimers();
+    try {
+      let seen;
+      const ajax = jest.fn(opts => {
+        seen = opts;
+        return new Promise(() => {});
+      });
+      const pending = loadProbe(ajax, api('/timeout'));
+      await Promise.resolve();
+      jest.advanceTimersByTime(8000);
+      await expect(pending).resolves.toEqual({ center: null, features: [], failed: true, timedOut: true });
+      expect(seen.signal.aborted).toBe(true);
+      expect(seen.timeout).toBe(8000);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('缓存成功结果，失败后可重试', async () => {

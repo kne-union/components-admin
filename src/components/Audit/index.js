@@ -19,8 +19,8 @@ import Records from './components/Records';
 import RecordDetail from './components/RecordDetail';
 import SettingsContent from './components/Settings';
 
-const Overview = createPage({}, OverviewContent);
-const Traffic = createPage({}, TrafficContent);
+const Overview = createPage({ needApp: true }, OverviewContent);
+const Traffic = createPage({ needApp: true }, TrafficContent);
 const Search = createPage({ needApp: true }, SearchContent);
 const SessionDetail = createPage({ backPath: '/search' }, SessionContent);
 const TraceDetail = createPage({ needApp: true, backPath: '/search' }, TraceContent);
@@ -30,16 +30,16 @@ const Events = createPage({ needApp: true, layout: 'table' }, () => <Records kin
 const EventDetail = createPage({ backPath: '/events' }, () => <RecordDetail kind="event" />);
 const ApiCalls = createPage({ needApp: true, layout: 'table' }, () => <Records kind="api_call" />);
 const ApiCallDetail = createPage({ backPath: '/api-calls' }, () => <RecordDetail kind="api_call" />);
-const ApiStats = createPage({ feature: 'apiStats' }, ApiStatsContent);
+const ApiStats = createPage({ feature: 'apiStats', needApp: true }, ApiStatsContent);
 const Issues = createPage({ feature: 'issues', needApp: true, layout: 'table' }, IssuesContent);
 const IssueDetail = createPage({ feature: 'issues', backPath: '/issues' }, IssueDetailContent);
 const Logs = createPage({ feature: 'logs', needApp: true, layout: 'table' }, LogList);
 const LogDetail = createPage({ feature: 'logs', backPath: '/logs' }, () => <RecordDetail kind="log" />);
-const Alerts = createPage({ feature: 'alerts', layout: 'table' }, AlertsContent);
-const AlertDetail = createPage({ feature: 'alerts', backPath: '/alerts' }, AlertDetailContent);
+const Alerts = createPage({ feature: 'alerts', needApp: true, layout: 'table' }, AlertsContent);
+const AlertDetail = createPage({ feature: 'alerts', needApp: true, backPath: '/alerts' }, AlertDetailContent);
 const Apps = createPage({ layout: 'table' }, AppsContent);
 const AppDetail = createPage({ backPath: '/apps' }, AppDetailContent);
-const Settings = createPage({}, SettingsContent);
+const Settings = createPage({ needApp: true }, SettingsContent);
 
 /**
  * 审计管理模块（远程模块 components-admin:Audit），按 baseUrl 挂载子路由。

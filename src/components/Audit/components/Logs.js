@@ -13,9 +13,9 @@ import style from '../style.module.scss';
 
 /** 日志列表：未开启采集时说明原因，历史日志仍可查询；可在表格和终端间切换 */
 export const LogList = () => {
-  const { apis, formatMessage } = useAudit();
+  const { apis, formatMessage, center, app } = useAudit();
   const { query } = useQuery(KINDS.log.filters, RECORD_RANGES);
-  const capabilities = useRequest(apis.setting?.detail, apis.setting?.detail ? {} : null, 0, true).data?.capabilities;
+  const capabilities = useRequest(apis.setting?.detail, apis.setting?.detail && (!center || app) ? (app ? { app } : {}) : null, 0, true).data?.capabilities;
   const disabled = capabilities?.logs === false;
   const notices = [
     (disabled || !!capabilities?.logsReason) && (

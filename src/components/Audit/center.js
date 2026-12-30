@@ -12,14 +12,32 @@ export const FEATURES = ['logs', 'issues', 'sourcemap', 'apiStats', 'alerts'];
 export const readFeatures = data => (Array.isArray(data?.features) ? FEATURES.filter(name => data.features.includes(name)) : []);
 
 /** 一次请求探测模式与可用功能；只有明确处于中心模式时才返回中心信息 */
+const PROBE_TIMEOUT = 8000;
+
 export const loadProbe = async (ajax, api, { silent = true } = {}) => {
-  const { ok, data } = await requestApi(ajax, api, silent ? { showError: false } : {});
-  if (!ok) return { center: null, features: [], failed: true };
-  return {
-    center: data?.center === true ? { apps: Array.isArray(data.pageData) ? data.pageData : [], selfApp: data.selfApp || null } : null,
-    features: readFeatures(data),
-    failed: false
-  };
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer;
+  let timedOut = false;
+  const timeout = new Promise(resolve => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller?.abort();
+      resolve({ ok: false, data: null });
+    }, PROBE_TIMEOUT);
+  });
+  const options = Object.assign(silent ? { showError: false } : {}, { timeout: PROBE_TIMEOUT }, controller ? { signal: controller.signal } : null);
+  try {
+    const { ok, data } = await Promise.race([requestApi(ajax, api, options), timeout]);
+    if (!ok) return { center: null, features: [], failed: true, timedOut };
+    return {
+      center: data?.center === true ? { apps: Array.isArray(data.pageData) ? data.pageData : [], selfApp: data.selfApp || null } : null,
+      features: readFeatures(data),
+      failed: false,
+      timedOut: false
+    };
+  } finally {
+    clearTimeout(timer);
+  }
 };
 
 export const loadCenter = async (ajax, api, options) => (await loadProbe(ajax, api, options)).center;

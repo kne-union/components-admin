@@ -392,10 +392,10 @@ const Retention = ({ config, limits, storage, onSaved }) => {
 };
 
 const Settings = () => {
-  const { apis, formatMessage, StateBar } = useAudit();
+  const { apis, formatMessage, StateBar, center, app } = useAudit();
   const { state } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const request = useRequest(apis.setting?.detail);
+  const request = useRequest(apis.setting?.detail, apis.setting?.detail && (!center || app) ? (app ? { app } : {}) : null);
   const showSourcemap = useFeature('sourcemap') && !!apis.sourcemap?.list;
   const tabs = TABS.filter(key => (key !== 'privacy' || apis.privacy?.remove) && (key !== 'sourcemap' || showSourcemap));
   const tab = tabs.includes(searchParams.get('tab')) ? searchParams.get('tab') : tabs[0];
