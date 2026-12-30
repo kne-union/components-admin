@@ -1134,11 +1134,11 @@ render(<MenuExample />);
 
 ##### 独立审计中心
 
-模块加载时静默请求 `apis.audit.app.list`。仅当返回 `center: true` 时启用下列能力；未配置、接口不存在、请求失败或 `center` 为 `false` 时保持普通模式。探测请求带 `showError: false`，宿主 ajax 应据此跳过错误提示。
+模块加载时静默请求 `apis.audit.app.list`。仅当返回 `center: true` 时启用下列能力；未配置、接口不存在或 `center` 为 `false` 时保持普通模式。探测失败时页面提示重试，不会按普通模式继续请求。探测请求带 `showError: false`，宿主 ajax 应据此跳过错误提示。
 
 - 菜单新增「接入应用」。
-- 各类记录、错误问题、Source Map、排障检索和链路详情需指定应用，选择写入 URL 的 `app` 并记在 `localStorage`，默认取第一个应用。
-- 概览、流量分析、接口性能与告警列表可不选应用，查看全部应用的数据；删除用户数据和新建告警规则时需选择应用。
+- 概览、流量分析、接口性能、告警、设置，以及各类记录、错误问题、Source Map、排障检索和链路详情需指定应用。选择写入 URL 的 `app` 并记在 `localStorage`，默认取第一个应用。
+- 删除用户数据和新建告警规则时需选择应用。
 - `publicEndpoint` 为采集端访问的地址，如 `https://audit.example.com/api/v1/audit`。未传时取 `window.location.origin`、`window.runtimeApiUrl`（没有则用 `window.runtimePublicUrl` 的挂载前缀）和接口前缀拼接。
 
 ##### 排障功能
