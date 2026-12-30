@@ -7,10 +7,6 @@ const BaseExample = createWithRemoteLoader({
 })(({ remoteModules }) => {
   const [PureGlobal] = remoteModules;
 
-  const handleEditProfile = () => {
-    console.log('编辑个人资料');
-  };
-
   const handleChangePassword = () => {
     console.log('修改密码');
   };
@@ -22,10 +18,7 @@ const BaseExample = createWithRemoteLoader({
           avatar="https://api.dicebear.com/7.x/avataaars/svg?seed=zhangsan"
           name="张三"
           email="zhangsan@example.com"
-          list={[
-            { iconType: 'icon-gerenziliao', label: '个人资料', onClick: handleEditProfile },
-            { iconType: 'icon-xiugaimima', label: '修改密码', onClick: handleChangePassword }
-          ]}
+          list={[{ iconType: 'icon-xiugaimima', label: '修改密码', onClick: handleChangePassword }]}
         />
       </div>
     </PureGlobal>

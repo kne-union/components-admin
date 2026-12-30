@@ -1,7 +1,7 @@
 const locale = {
   MfaSetting: 'MFA 设置',
   MfaDescription: '开启后，成员通过统一登录进入本租户时需完成下方勾选的一种验证。验证器密钥和本机凭证按账号保存，不随租户各存一份。默认仍只有短信。',
-  Status: '状态',
+  MfaTitle: '二次验证',
   Enabled: '已开启',
   Disabled: '未开启',
   MfaEnabled: '开启验证',

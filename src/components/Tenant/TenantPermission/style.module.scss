@@ -11,6 +11,7 @@
   min-width: 200px;
   padding: 0 12px;
   border-inline-end: none !important;
+  background: #fff;
 }
 
 .permission-panel {
@@ -42,6 +43,62 @@
   min-width: 0;
 }
 
+.tenant-permission-fill {
+  margin-top: 0;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tenant-permission-fill .editor {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.tenant-permission-fill .permission-panel-scroller {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+
+  :global(.simplebar-wrapper),
+  :global(.simplebar-mask),
+  :global(.simplebar-offset),
+  :global(.simplebar-content-wrapper),
+  :global(.simplebar-content) {
+    height: 100%;
+    min-height: 0;
+  }
+
+  :global(.simplebar-content) {
+    box-sizing: border-box;
+  }
+
+  :global(.simplebar-content-wrapper) {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+}
+
+.tenant-permission-fill .permission-panel-wrapper {
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.tenant-permission-fill .permission-panel-col {
+  align-self: stretch;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .footer-placeholder {
   flex: none;
   height: 80px;
@@ -61,6 +118,16 @@
   border-radius: 8px;
   background: #fff;
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.12);
+}
+
+.footer-overlay {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 12px;
+  width: auto;
+  margin-top: 0;
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
 }
 
 .footer-tip {
@@ -109,7 +176,13 @@
   border-radius: 8px;
   width: 100%;
   min-width: 0;
+  background: #fff;
   @include resp.responsive-container;
+}
+
+.tenant-permission-fill > :global(.ant-spin),
+.tenant-permission-fill > :global(.ant-empty) {
+  margin: auto;
 }
 
 @mixin permission-panel-mobile {
@@ -179,6 +252,12 @@
     padding: 12px;
   }
 
+  .footer-overlay {
+    left: 12px;
+    right: 12px;
+    bottom: 8px;
+  }
+
   .footer-tip-desc {
     display: block;
     margin-left: 0;
@@ -197,4 +276,25 @@
 
 @include resp.mobile-container {
   @include permission-panel-mobile;
+
+  .tenant-permission-fill .permission-panel-scroller {
+    :global(.simplebar-content) {
+      height: auto;
+    }
+
+    :global(.simplebar-content-wrapper) {
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+    }
+  }
+
+  .tenant-permission-fill .permission-panel-wrapper {
+    height: auto;
+  }
+
+  .tenant-permission-fill .permission-panel-col {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
 }

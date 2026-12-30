@@ -93,6 +93,7 @@ const UserList = createWithRemoteLoader({
 
       const mapFilterValue = useMemo(() => {
         const mapper = createFilterValueMapper({
+          id: 'string',
           userId: 'string',
           email: 'string',
           phone: 'string',
@@ -102,10 +103,10 @@ const UserList = createWithRemoteLoader({
         });
         return (filterValue, getFv) => {
           const value = mapper(filterValue, getFv || getFilterValue);
-          if (value.userId != null && value.userId !== '') {
+          if ((value.id == null || value.id === '') && value.userId != null && value.userId !== '') {
             value.id = value.userId;
-            delete value.userId;
           }
+          delete value.userId;
           return { filter: value };
         };
       }, [createFilterValueMapper, getFilterValue]);
@@ -118,9 +119,7 @@ const UserList = createWithRemoteLoader({
         [formatMessage]
       );
 
-      const [seedSearchParams] = useState(() =>
-        normalizeUserSearchParams(searchParams, { allowQueryIdForUserFilter })
-      );
+      const [seedSearchParams] = useState(() => normalizeUserSearchParams(searchParams, { allowQueryIdForUserFilter }));
 
       const stripUserListUrlParams = useCallback(
         (_next, opts) => {
@@ -284,19 +283,7 @@ const UserList = createWithRemoteLoader({
           }
           return list;
         },
-        [
-          FormInfo,
-          Editor,
-          ajax,
-          apis,
-          clearSelection,
-          formModal,
-          formatMessage,
-          message,
-          plugins,
-          selectedRowKeys,
-          selectedRows
-        ]
+        [FormInfo, Editor, ajax, apis, clearSelection, formModal, formatMessage, message, plugins, selectedRowKeys, selectedRows]
       );
 
       const handlerMount = useRefCallback(() => {

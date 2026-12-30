@@ -48,7 +48,7 @@ const FormOptionsNextExample = createWithRemoteLoader({
   };
 
   const getColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'name', title: '产品名称', width: 200, renderType: 'main' },
     { name: 'sku', title: 'SKU', width: 160 },
     {
@@ -106,7 +106,7 @@ const FormOptionsNextExample = createWithRemoteLoader({
           options={{
             bizName: '产品',
             formSize: 'medium',
-            saveData: (data) => {
+            saveData: data => {
               const { _readOnly, ...editable } = data;
               return editable;
             },

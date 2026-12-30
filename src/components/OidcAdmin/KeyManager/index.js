@@ -76,7 +76,7 @@ const KeyManager = createWithRemoteLoader({
           }
         }}
         getColumns={() => [
-          { name: 'kid', title: formatMessage({ id: 'Kid' }), renderType: 'main', width: 320 },
+          { name: 'kid', title: formatMessage({ id: 'Kid' }), renderType: 'id' },
           { name: 'alg', title: formatMessage({ id: 'Alg' }), width: 100 },
           {
             name: 'status',

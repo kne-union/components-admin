@@ -146,7 +146,13 @@ const Environments = createWithRemoteLoader({
         getColumns={() => [
           { name: 'name', width: COLUMN_WIDTH.name, title: formatMessage({ id: 'EnvironmentName' }), renderType: 'main' },
           { name: 'region', width: COLUMN_WIDTH.kind, title: formatMessage({ id: 'Region' }) },
-          { name: 'uid', width: COLUMN_WIDTH.id, title: formatMessage({ id: 'ExternalId' }), getValueOf: item => <CopyText value={item.uid} /> },
+          {
+            name: 'uid',
+            width: COLUMN_WIDTH.id,
+            title: formatMessage({ id: 'ExternalId' }),
+            renderType: 'id',
+            getValueOf: item => <CopyText value={item.uid} />
+          },
           {
             name: 'settings',
             width: COLUMN_WIDTH.description,

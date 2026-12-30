@@ -1,6 +1,11 @@
 const getColumns = ({ formatMessage }) => {
   return [
     {
+      name: 'id',
+      title: 'ID',
+      renderType: 'id'
+    },
+    {
       name: 'avatar',
       title: formatMessage({ id: 'Avatar' }),
       renderType: 'avatar',

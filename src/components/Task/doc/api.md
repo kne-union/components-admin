@@ -32,7 +32,7 @@ URL 带 `?id=<任务ID>` 进入时，首屏只按该任务 ID 筛选（不再默
 
 |列|字段|说明|
 |  ---  | ---  | --- |
-|执行计划|schedule|标题，如「每3小时执行」「每2天 09:00执行」，cron 显示「按计划执行（表达式）」|
+|执行计划|schedule|标题，如「每3小时执行」「每2天 09:00执行」；能对上间隔的 cron（如 `*/5 * * * *`）显示「每5分钟执行」，其余 cron 显示「按计划执行（表达式）」|
 |目标名称|name|周期计划所属目标的名称，如项目名|
 |状态|status|运行中 / 已暂停 / 已结束 / 未启动（当前服务进程定时器未启动）|
 |上次结果|lastRun.status|最近一次执行结果：成功 / 失败|
@@ -105,7 +105,7 @@ URL 带 `?id=<任务ID>` 进入时，首屏只按该任务 ID 筛选（不再默
 |options 字段|说明|
 |  ---  | ---  |
 |schedule.every + schedule.unit|间隔模式，unit 为 minute / hour / day / week / month / quarter / year|
-|schedule.cron|cron 模式，标签显示「按计划执行」，hover 显示表达式|
+|schedule.cron|cron 模式；能对上分钟 / 小时 / 每天定点的表达式按间隔文案显示，其余标签显示「按计划执行」，hover 显示表达式|
 |schedule.sendAt|可选，按天及以上周期的发送时间，如 `09:00`|
 |schedule.timezone|可选，时区|
 |schedule.nextRunAt|可选，下次执行时间|

@@ -51,12 +51,14 @@ const getColumns = ({ formatMessage }) => {
     {
       name: 'traceId',
       title: formatMessage({ id: 'TraceId' }),
+      renderType: 'id',
       ellipsis: true,
       copyable: true
     },
     {
       name: 'consumerId',
       title: formatMessage({ id: 'ConsumerId' }),
+      renderType: 'id',
       ellipsis: true
     },
     {

@@ -4,7 +4,8 @@ const getColumns = ({ formatMessage }) => {
   return [
     {
       name: 'appId',
-      title: 'AppId'
+      title: 'AppId',
+      renderType: 'id'
     },
     {
       name: 'secretKey',

@@ -121,7 +121,7 @@ const BaseNextExample = createWithRemoteLoader({
   };
 
   const getColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'name', title: '角色名称', width: 160, renderType: 'main' },
     { name: 'code', title: '角色编码', width: 140 },
     {
@@ -275,7 +275,7 @@ const WithFilterNextExample = createWithRemoteLoader({
   };
 
   const getColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'name', title: '姓名', width: 120, renderType: 'main' },
     { name: 'employeeNo', title: '工号', width: 120 },
     {
@@ -463,12 +463,7 @@ const modelList = [
  * 上方 Alert 展示最近一次 list 请求参数；type 缺失时为 error
  */
 const MapFilterNoListNextExample = createWithRemoteLoader({
-  modules: [
-    'components-core:Global@PureGlobal',
-    'components-core:FormInfo',
-    'components-core:Layout',
-    'components-core:StateBar'
-  ]
+  modules: ['components-core:Global@PureGlobal', 'components-core:FormInfo', 'components-core:Layout', 'components-core:StateBar']
 })(({ remoteModules }) => {
   const [PureGlobal, FormInfo, Layout, StateBar] = remoteModules;
   const { Input, TextArea } = FormInfo.fields;
@@ -490,7 +485,7 @@ const MapFilterNoListNextExample = createWithRemoteLoader({
   };
 
   const getColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'name', title: '模型名称', width: 180, renderType: 'main' },
     {
       name: 'type',
@@ -510,13 +505,7 @@ const MapFilterNoListNextExample = createWithRemoteLoader({
   ];
 
   const getFormInner = () => (
-    <FormInfo
-      column={1}
-      list={[
-        <Input name="name" label="模型名称" rule="REQ LEN-2-50" />,
-        <TextArea name="description" label="描述" />
-      ]}
-    />
+    <FormInfo column={1} list={[<Input name="name" label="模型名称" rule="REQ LEN-2-50" />, <TextArea name="description" label="描述" />]} />
   );
 
   const readRequestParams = payload => {
@@ -721,7 +710,7 @@ const CardReloadAfterLoadMoreExample = createWithRemoteLoader({
   const scrollRef = React.useRef(null);
 
   const getColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'title', title: '题目', width: 240, renderType: 'main' },
     { name: 'language', title: '语言', width: 100 },
     { name: 'createdAt', title: '创建时间', width: 180, format: 'datetime' }
@@ -880,7 +869,7 @@ const FormOptionsNextExample = createWithRemoteLoader({
   };
 
   const getColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'name', title: '产品名称', width: 200, renderType: 'main' },
     { name: 'sku', title: 'SKU', width: 160 },
     {
@@ -938,7 +927,7 @@ const FormOptionsNextExample = createWithRemoteLoader({
           options={{
             bizName: '产品',
             formSize: 'medium',
-            saveData: (data) => {
+            saveData: data => {
               const { _readOnly, ...editable } = data;
               return editable;
             },
@@ -1147,7 +1136,7 @@ const SearchOptionsNextExample = createWithRemoteLoader({
   };
 
   const getColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'name', title: '供应商名称', width: 240, renderType: 'main' },
     { name: 'code', title: '编码', width: 140 },
     {
@@ -1253,7 +1242,7 @@ const CustomActionsNextExample = createWithRemoteLoader({
   };
 
   const getColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'name', title: '角色名称', width: 160, renderType: 'main' },
     { name: 'code', title: '角色编码', width: 140 },
     {
@@ -1495,7 +1484,7 @@ const LayoutNextExample = createWithRemoteLoader({
   );
 
   const getDepartmentColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'name', title: '部门名称', width: 160, renderType: 'main' },
     { name: 'code', title: '部门编码', width: 120 },
     { name: 'leader', title: '负责人', width: 120 },
@@ -1511,7 +1500,7 @@ const LayoutNextExample = createWithRemoteLoader({
   ];
 
   const getCategoryColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'name', title: '分类名称', width: 160, renderType: 'main' },
     { name: 'parent', title: '上级分类', width: 140 },
     { name: 'sort', title: '排序', width: 80 },
@@ -1840,12 +1829,7 @@ const renderEmployeeCard = ({ dataSource = [] }) => (
 );
 
 const SystemLayoutNextExample = createWithRemoteLoader({
-  modules: [
-    'components-core:Global@PureGlobal',
-    'components-core:FormInfo',
-    'components-core:Filter',
-    'components-core:TablePage@Table'
-  ]
+  modules: ['components-core:Global@PureGlobal', 'components-core:FormInfo', 'components-core:Filter', 'components-core:TablePage@Table']
 })(({ remoteModules }) => {
   const [PureGlobal, FormInfo, Filter, Table] = remoteModules;
   const { Input, TextArea, SuperSelect } = FormInfo.fields;
@@ -1874,7 +1858,7 @@ const SystemLayoutNextExample = createWithRemoteLoader({
   };
 
   const getEmployeeColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'name', title: '姓名', width: 120, renderType: 'main' },
     { name: 'employeeNo', title: '工号', width: 120 },
     { name: 'department', title: '部门', width: 140 },
@@ -1930,10 +1914,7 @@ const SystemLayoutNextExample = createWithRemoteLoader({
   const getPositionFormInner = () => (
     <FormInfo
       column={1}
-      list={[
-        <Input name="name" label="岗位名称" rule="REQ LEN-2-100" />,
-        <TextArea name="description" label="岗位描述" rule="LEN-0-500" />
-      ]}
+      list={[<Input name="name" label="岗位名称" rule="REQ LEN-2-100" />, <TextArea name="description" label="岗位描述" rule="LEN-0-500" />]}
     />
   );
 
@@ -2347,7 +2328,7 @@ const StatusControlNextExample = createWithRemoteLoader({
   };
 
   const getColumns = () => [
-    { name: 'id', title: 'ID', width: 80, renderType: 'id' },
+    { name: 'id', title: 'ID', renderType: 'id' },
     { name: 'name', title: '项目名称', width: 180, renderType: 'main' },
     { name: 'code', title: '项目编码', width: 140 },
     {

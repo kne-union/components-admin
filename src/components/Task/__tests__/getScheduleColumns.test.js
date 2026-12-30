@@ -11,6 +11,8 @@ describe('getScheduleColumns', () => {
   test('formats the schedule title', () => {
     expect(valueOf('schedule', { schedule: { every: 3, unit: 'hour' } })).toBe('ScheduleTitle:RepeatEveryHour:3');
     expect(valueOf('schedule', { schedule: { every: 2, unit: 'day', sendAt: '09:00' } })).toBe('ScheduleTitle:RepeatRuleAt:RepeatEveryDay:2:09:00');
+    expect(valueOf('schedule', { schedule: { cron: '*/5 * * * *' } })).toBe('ScheduleTitle:RepeatEveryMinute:5');
+    expect(valueOf('schedule', { schedule: { cron: '0 8 * * *' } })).toBe('ScheduleTitle:RepeatRuleAt:RepeatEveryDay:1:08:00');
     expect(valueOf('schedule', { schedule: { cron: '0 9 * * 1-5' } })).toBe('ScheduleCronTitle:RepeatCron:0 9 * * 1-5');
     expect(valueOf('schedule', { schedule: null })).toBe('-');
   });

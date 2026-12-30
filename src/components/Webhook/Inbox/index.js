@@ -48,7 +48,7 @@ const Inbox = createWithRemoteLoader({
             name: 'webhookId',
             width: COLUMN_WIDTH.id,
             title: formatMessage({ id: 'WebhookId' }),
-            renderType: 'main',
+            renderType: 'id',
             onClick: ({ colItem }) => showPayload(colItem)
           },
           {

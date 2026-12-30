@@ -19,6 +19,8 @@ const SetRolePermissionInner = createWithRemoteLoader({
           title: formatMessage({ id: readOnly ? 'ViewRolePermission' : 'SetRolePermission' }),
           size: 'large',
           footer: null,
+          bodyScroll: false,
+          noPadding: false,
           children: (
             <TenantPermission
               disabled={readOnly}

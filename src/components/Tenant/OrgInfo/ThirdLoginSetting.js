@@ -56,7 +56,7 @@ const LinkFormInner = withLocale(
 
 const ThirdLoginSetting = createWithRemoteLoader({
   modules: ['components-core:Global@usePreset', 'components-core:FormInfo@useFormModal']
-})(({ remoteModules, apis, envArgs, onSuccess }) => {
+})(({ remoteModules, apis, envArgs, onSuccess, allowAdd = true, showTargetKey = true }) => {
   const [usePreset, useFormModal] = remoteModules;
   const { ajax } = usePreset();
   const { formatMessage } = useIntl();
@@ -88,7 +88,7 @@ const ThirdLoginSetting = createWithRemoteLoader({
         const availableTargets = getLinkedEnvArgs(envArgs).filter(item => !usedTargetIds.includes(item.key));
 
         const targetNameMap = new Map(getLinkedEnvArgs(envArgs).map(item => [item.key, item.name]));
-        const canAdd = availableTargets.length > 0 && sourceOptions.length > 0;
+        const canAdd = allowAdd && availableTargets.length > 0 && sourceOptions.length > 0;
 
         const handleAdd = () => {
           formModal({
@@ -135,6 +135,7 @@ const ThirdLoginSetting = createWithRemoteLoader({
               <Flex vertical gap={8}>
                 {list.map(item => {
                   const targetName = targetNameMap.get(item.targetId);
+                  const targetLabel = showTargetKey ? targetName || item.targetId : targetName && targetName !== item.targetId ? targetName : null;
                   return (
                     <Flex key={`${item.source}-${item.targetId}`} className={style['setting-card']} gap={12} align="center">
                       <span className={style['setting-card-icon']}>{getSourceIcon(item.source)}</span>
@@ -142,9 +143,11 @@ const ThirdLoginSetting = createWithRemoteLoader({
                         <span className={style['setting-card-name']}>
                           {formatSyncSourceLabel(item.source, formatMessage)}
                         </span>
-                        <Tooltip title={targetName ? item.targetId : null}>
-                          <span className={style['setting-card-sub']}>{targetName || item.targetId}</span>
-                        </Tooltip>
+                        {targetLabel ? (
+                          <Tooltip title={showTargetKey && targetName ? item.targetId : null}>
+                            <span className={style['setting-card-sub']}>{targetLabel}</span>
+                          </Tooltip>
+                        ) : null}
                       </Flex>
                       <Popconfirm
                         title={formatMessage({ id: 'ThirdLoginConfigCancelConfirm' })}
@@ -162,7 +165,7 @@ const ThirdLoginSetting = createWithRemoteLoader({
               <Empty
                 className={style['setting-empty']}
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={formatMessage({ id: canAdd ? 'ThirdLoginConfigEmpty' : 'ThirdLoginConfigNoTarget' })}
+                description={formatMessage({ id: canAdd || !allowAdd ? 'ThirdLoginConfigEmpty' : 'ThirdLoginConfigNoTarget' })}
               >
                 {canAdd ? (
                   <Button type="primary" size="small" icon={<PlusOutlined />} onClick={handleAdd}>

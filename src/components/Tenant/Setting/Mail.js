@@ -13,7 +13,7 @@ const MailInner = createWithRemoteLoader({
     'components-core:Permissions',
     'components-core:Permissions@usePermissionsPass'
   ]
-})(({ remoteModules, menu, pageProps: originPageProps, children }) => {
+})(({ remoteModules, menu, pageProps: originPageProps, children, renderFooter }) => {
   const [Page, usePreset, useGlobalContext, Permissions, usePermissionsPass] = remoteModules;
   const { formatMessage } = useIntl();
   const { apis } = usePreset();
@@ -39,6 +39,7 @@ const MailInner = createWithRemoteLoader({
           <MailSetting
             apis={apis.tenant.mailSetting}
             permissions={{ smtp: { view: smtpView, edit: smtpEdit }, template: { view: templateView, edit: templateEdit } }}
+            renderFooter={renderFooter}
           />
         </>
       ) : (

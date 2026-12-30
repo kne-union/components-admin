@@ -59,6 +59,7 @@ const UserMobileList = createWithRemoteLoader({
             muted: Number(item.status) !== 0,
             description: typeof item.description === 'string' ? item.description.trim() : undefined,
             fields: [
+              { label: 'ID', value: item.id || '-' },
               { label: formatMessage({ id: 'Email' }), value: item.email || '-' },
               item.phone && { label: formatMessage({ id: 'Phone' }), value: item.phone }
             ].filter(Boolean),

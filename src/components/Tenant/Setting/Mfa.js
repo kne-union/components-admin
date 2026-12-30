@@ -13,7 +13,7 @@ const MfaInner = createWithRemoteLoader({
     'components-core:Permissions',
     'components-core:Permissions@usePermissionsPass'
   ]
-})(({ remoteModules, menu, pageProps: originPageProps, children }) => {
+})(({ remoteModules, menu, pageProps: originPageProps, children, renderFooter }) => {
   const [Page, usePreset, useGlobalContext, Permissions, usePermissionsPass] = remoteModules;
   const { formatMessage } = useIntl();
   const { apis } = usePreset();
@@ -30,7 +30,7 @@ const MfaInner = createWithRemoteLoader({
     children: hasView ? (
       <>
         {managed && <ManagedTenantAlert />}
-        <MfaSetting apis={apis.tenant.mfaSetting} hasEdit={hasEdit} />
+        <MfaSetting apis={apis.tenant.mfaSetting} hasEdit={hasEdit} renderFooter={renderFooter} />
       </>
     ) : (
       <Permissions request={['setting:mfa-setting:view']} type="error" />

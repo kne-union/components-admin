@@ -4,6 +4,7 @@ import Fetch from '@kne/react-fetch';
 import { App, Menu, Checkbox, Flex, Divider, Empty, Button } from 'antd';
 import flattenPermissions from './flattenPermissions';
 import { useState, useRef, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import get from 'lodash/get';
 import merge from 'lodash/merge';
 import { useIntl } from '@kne/react-intl';
@@ -18,7 +19,7 @@ export const PermissionPanel = createWithRemoteLoader({
   withLocale(({ remoteModules, settings, disabled = false, ...props }) => {
     const [value, onChange] = useControlValue(props);
     const [SimpleBar] = remoteModules;
-    const { formatMessage } = useIntl();
+    const { formatMessage, messages } = useIntl();
     const [currentList, setCurrentList] = useState([0]);
     const allPermission = flattenPermissions(settings).map(({ code }) => code);
     const onCheckedChange = ({ itemCode, checked, parentCodeList }) => {
@@ -41,16 +42,19 @@ export const PermissionPanel = createWithRemoteLoader({
       level = 0
     }) => {
       const valueCode = `${parentCodeString ? `${parentCodeString}:` : ''}${code}`;
+      const activeIndex = modules && modules.length > 0 ? Math.min(Math.max(currentIndex, 0), modules.length - 1) : 0;
       return (
         <>
           <Flex vertical className={style['permission-panel-col']} key={code || 'root'}>
             {modules && modules.length > 0 && (
               <Menu
                 className={style['modules-menu']}
-                selectedKeys={[modules[currentIndex].code]}
+                selectedKeys={modules[activeIndex] ? [modules[activeIndex].code] : []}
                 onSelect={({ key }) => {
-                  const currentIndex = modules.findIndex(item => item.code === key);
-                  onActiveChange(currentIndex, level);
+                  const nextIndex = modules.findIndex(item => item.code === key);
+                  if (nextIndex > -1) {
+                    onActiveChange(nextIndex, level);
+                  }
                 }}
                 items={modules.map(({ code, name }) => {
                   const itemCode = `${valueCode ? `${valueCode}:` : ''}${code}`;
@@ -72,7 +76,7 @@ export const PermissionPanel = createWithRemoteLoader({
                               })
                             }
                           />
-                          <div>{formatPermissionLabel(itemCode, name, formatMessage)}</div>
+                          <div>{formatPermissionLabel(itemCode, name, formatMessage, messages)}</div>
                         </Flex>
                         {!disabled && !hasAllChildren && (
                           <Button
@@ -112,7 +116,7 @@ export const PermissionPanel = createWithRemoteLoader({
                         })
                       }
                     >
-                      {formatPermissionLabel(itemCode, item.name, formatMessage)}
+                      {formatPermissionLabel(itemCode, item.name, formatMessage, messages)}
                     </Checkbox>
                   );
                 })}
@@ -122,7 +126,7 @@ export const PermissionPanel = createWithRemoteLoader({
           {modules &&
             modules.length > 0 &&
             renderCol(
-              Object.assign({}, get(modules, `[${currentIndex}]`), {
+              Object.assign({}, get(modules, `[${activeIndex}]`), {
                 currentIndex: currentList[level + 1] || 0,
                 level: level + 1,
                 parentCodeString: valueCode,
@@ -167,14 +171,32 @@ const TenantPermissionEditor = ({ ajax, apis, permissions, codes, disabled, relo
   const dirty = !isSameCodes(value, codes);
   const showFooter = !disabled && dirty;
   const editorRef = useRef(null);
+  const footerRef = useRef(null);
   const [footerRect, setFooterRect] = useState(null);
+  const [footerReserve, setFooterReserve] = useState(0);
+  const [overlayBody, setOverlayBody] = useState(null);
 
-  // 布局里 sticky 绑定的祖先不滚动，只能 fixed，并跟随编辑区的水平位置
+  // 页面里 sticky 绑不到滚动祖先，只能 fixed 并跟随编辑区。弹窗关掉 body 滚动后，面板自己吃满剩余高度，操作条仍钉在弹窗底部。
   useLayoutEffect(() => {
-    if (!showFooter || !editorRef.current) {
+    const target = editorRef.current;
+    if (!target) {
       return;
     }
-    const target = editorRef.current;
+    const body = target.closest('.modal-container, .drawer-container') || target.closest('.modal-body, .drawer-body');
+    setOverlayBody(body);
+    if (body) {
+      const previousPosition = body.style.position;
+      if (getComputedStyle(body).position === 'static') {
+        body.style.position = 'relative';
+      }
+      return () => {
+        body.style.position = previousPosition;
+      };
+    }
+    if (!showFooter) {
+      setFooterRect(null);
+      return;
+    }
     const update = () => {
       const { left, width } = target.getBoundingClientRect();
       setFooterRect({ left, width });
@@ -189,12 +211,39 @@ const TenantPermissionEditor = ({ ajax, apis, permissions, codes, disabled, relo
     };
   }, [showFooter]);
 
-  return (
-    <Flex vertical className={style['editor']} ref={editorRef}>
-      <PermissionPanel settings={permissions} value={value} disabled={disabled || saving} onChange={setValue} />
-      {showFooter && <div className={style['footer-placeholder']} />}
-      {showFooter && (
-        <div className={style['footer']} style={footerRect ? { left: footerRect.left, width: footerRect.width } : undefined}>
+  useLayoutEffect(() => {
+    if (!overlayBody || !showFooter) {
+      setFooterReserve(0);
+      return;
+    }
+    const footerEl = footerRef.current;
+    const scrollBody = overlayBody.querySelector('.modal-body, .drawer-body') || overlayBody;
+    if (!footerEl || !scrollBody) {
+      setFooterReserve(0);
+      return;
+    }
+    const update = () => {
+      const bodyRect = scrollBody.getBoundingClientRect();
+      const nextFooterRect = footerEl.getBoundingClientRect();
+      setFooterReserve(Math.max(0, Math.ceil(bodyRect.bottom - nextFooterRect.top + 8)));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(footerEl);
+    observer.observe(scrollBody);
+    window.addEventListener('resize', update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [overlayBody, showFooter]);
+
+  const footer = showFooter ? (
+        <div
+          ref={footerRef}
+          className={overlayBody ? `${style['footer']} ${style['footer-overlay']}` : style['footer']}
+          style={!overlayBody && footerRect ? { left: footerRect.left, width: footerRect.width } : undefined}
+        >
           <Flex align="flex-start" gap={8} className={style['footer-tip']}>
             <ExclamationCircleFilled className={style['footer-tip-icon']} />
             <div className={style['footer-tip-text']}>
@@ -227,7 +276,13 @@ const TenantPermissionEditor = ({ ajax, apis, permissions, codes, disabled, relo
             </Button>
           </Flex>
         </div>
-      )}
+  ) : null;
+
+  return (
+    <Flex vertical className={style['editor']} ref={editorRef} style={overlayBody && footerReserve ? { paddingBottom: footerReserve } : undefined}>
+      <PermissionPanel settings={permissions} value={value} disabled={disabled || saving} onChange={setValue} />
+      {showFooter && !overlayBody && <div className={style['footer-placeholder']} />}
+      {overlayBody && footer ? createPortal(footer, overlayBody) : footer}
     </Flex>
   );
 };
@@ -238,8 +293,15 @@ const TenantPermission = createWithRemoteLoader({
   withLocale(({ remoteModules, apis, disabled = false, children }) => {
     const [usePreset] = remoteModules;
     const { ajax } = usePreset();
+    const rootRef = useRef(null);
+    useLayoutEffect(() => {
+      const root = rootRef.current;
+      if (root && root.closest('.modal-body, .drawer-body')) {
+        root.classList.add(style['tenant-permission-fill']);
+      }
+    }, []);
     const target = (
-      <div className={style['tenant-permission']}>
+      <div ref={rootRef} className={style['tenant-permission']}>
         <Fetch
           {...Object.assign({}, apis.list)}
           render={({ data, reload }) => {

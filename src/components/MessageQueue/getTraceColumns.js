@@ -12,6 +12,7 @@ const getTraceColumns = ({ formatMessage }) => {
     {
       name: 'traceId',
       title: formatMessage({ id: 'TraceId' }),
+      renderType: 'id',
       ellipsis: true,
       copyable: true
     },
@@ -35,6 +36,7 @@ const getTraceColumns = ({ formatMessage }) => {
     {
       name: 'messageId',
       title: formatMessage({ id: 'MessageId' }),
+      renderType: 'id',
       ellipsis: true,
       copyable: true
     },
